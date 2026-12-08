@@ -1,4 +1,4 @@
-# SłupŻB 1.4 – obliczenia słupów żelbetowych wg PN-EN 1992-1-1
+# SłupŻB 1.5 – obliczenia słupów żelbetowych wg PN-EN 1992-1-1
 
 Program analogiczny do BelkaŻB (ten sam układ, wygląd i sposób pracy), przeznaczony do wymiarowania i sprawdzania słupów żelbetowych.
 
@@ -6,6 +6,16 @@ Trzy postacie tej samej aplikacji (wspólny kod z katalogu `web/`):
 - `SlupZB.exe` – program dla Windows 10/11 (jeden plik, bez instalacji, WebView2); projekty `*.slup`, autozapis w `%LOCALAPPDATA%\SlupZB`,
 - `app/app.html` – plik do otwarcia w dowolnej przeglądarce (offline),
 - `webapp/slupzb.html` – wersja do publikacji jako strona claude.ai (artefakt): „Moje projekty” na koncie, pobieranie projektu i raportu.
+
+## Poprawki 1.5 – funkcje z BelkaŻB 2.11–2.18
+
+- **Obciążenia jak w BelkaŻB 2.18:** kafelki rodzajów (siła pionowa z mimośrodem, siła pozioma w głowicy, obciążenie rozłożone, trapezowe, trójkątne, moment skupiony, siły z analizy ramy, temperatura ΔT), okno obciążenia z podglądem geometrii na żywo, „Grupa obciążeń” jako pierwsze pole okna (rodzaj wynika z grupy), „Dodaj” zamyka okno.
+- **Grupy obciążeń:** zmienne – jedno oddziaływanie (wspólne ψ, razem obecne lub nie, razem wiodące); stałe – opcja „osobne źródło” (PN-EN 1990, tabl. A1.2(B), uw. 3): obciążenia grupy z γ<sub>G,sup</sub> albo γ<sub>G,inf</sub> niezależnie od pozostałych. Informacja w raporcie.
+- **Obwiednie i reakcje (zakładka Wykresy):** obwiednie SGN max/min – M<sub>Ed</sub> z efektami II rzędu, M<sub>0Ed</sub>, M<sub>k</sub>, V<sub>Ed</sub>, N<sub>Ed</sub>; wybór źródła: obwiednia, kombinacja albo pojedyncze obciążenie; tryb „bez kombinacji” – wykresy od poszczególnych obciążeń; reakcje podporowe (podstawa, głowica) – rysunek i tabela. Rozdział obwiedni i reakcji w raporcie.
+- **Zakładka Optymalizacja:** zakres wariantów (b, h / D, klasy betonu, średnice prętów i strzemion), 11 celów (koszt, masa stali, objętość betonu, η, …), limit η, ceny jednostkowe; obliczenia w wątkach roboczych z postępem i przerwaniem, najlepszy wariant, ranking, tabela z sortowaniem, „Zastosuj” / „Przywróć poprzedni projekt”.
+- **Osie konstrukcyjne i koty wysokościowe** (jak 2.12–2.13): przyciski „Osie” i „Kota i osie…” w zakładce Zbrojenie słupa; oś słupa w widoku (kółko z oznaczeniem), osie przez środek przekroju (np. B/3) z przerwami na opisach wymiarów; koty: góra fundamentu / stropu niższego, spód i góra stropu nad słupem – rzędne m n.p.m. i względem ±0,000. Na rysunkach, w raporcie i DXF (warstwy OSIE, KOTY).
+- **Wyciągi prętów jak w programach zbrojarskich:** strzemię zamknięte z odchylonym ramieniem (oba haki widoczne osobno), wymiary zewnętrzne i długości haków opisane wzdłuż odcinków, φ<sub>m</sub> i rozwinięcie długości w osi; szpilki z hakami owiniętymi wokół prętów; strzemiona okrągłe; pręty startowe ze stopką (φ<sub>m</sub>) i pręty odgięte 1:6. Wyciągi także w DXF (pręty podłużne w skali widoku, strzemiona w skali przekroju).
+- **Widok 3D – strzemiona jak w rzeczywistości:** jeden pręt dookoła przekroju, naroża zaokrąglone promieniem osi gięcia, oba końce owinięte wokół pręta narożnego o kąt haka (zakład haków – drugi przebieg przesunięty o ⌀); szpilki z hakami wokół prętów skrajnych; strzemiona okrągłe z zakładem końców; gięcia prętów startowych i odgięć w stropie z rzeczywistym promieniem.
 
 ## Poprawki 1.4 – schemat, zmienny przekrój, haki i odgięcia prętów
 

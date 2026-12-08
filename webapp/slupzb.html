@@ -7574,6 +7574,16 @@ function draw3D(cv) {
   const cx0 = g.round ? g.D / 2 : g.isPoly ? g.xc : g.b / 2, cy0 = g.round ? g.D / 2 : g.isPoly ? g.yc : g.h / 2;
   const main = R.sched.rows.find(r => r.kind === 'main') || { leg: 0 }, start = R.sched.rows.find(r => r.kind === 'start');
   const zEnd = cont ? zTop : L + hTop - cov.cnom - lay.dt - lay.dmax;
+  // łamana 3D z zaokrąglonymi narożami (promień osi gięcia r, łuk co ≤ 15°) – pręty z odgięciem / stopką
+  const bend3 = (P, r, col, w) => { const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], ln = v => Math.hypot(v[0], v[1], v[2]) || 1, nz = v => { const l = ln(v); return [v[0] / l, v[1] / l, v[2] / l]; };
+    const out = [P[0]];
+    for (let i = 1; i < P.length - 1; i++) { const V = P[i], d1 = nz(sub(V, P[i - 1])), d2 = nz(sub(P[i + 1], V)), cs = Math.max(-1, Math.min(1, d1[0] * d2[0] + d1[1] * d2[1] + d1[2] * d2[2])), phi = Math.acos(cs);
+      if (phi < 1e-3) { out.push(V); continue; }
+      const t = Math.min(r * Math.tan(phi / 2), 0.45 * Math.min(ln(sub(V, P[i - 1])), ln(sub(P[i + 1], V)))), rr = t / Math.tan(phi / 2), T1 = V.map((q, k) => q - d1[k] * t), bis = nz(d2.map((q, k) => q - d1[k])), T2 = V.map((q, k) => q + d2[k] * t);
+      const C2 = V.map((q, k) => q + bis[k] * rr / Math.cos(phi / 2)), a = sub(T1, C2), b2 = sub(T2, C2), th = phi, n = Math.max(2, Math.ceil(th / (Math.PI / 12)));
+      for (let k = 0; k <= n; k++) { const s2 = k / n, f1 = Math.sin((1 - s2) * th) / Math.sin(th), f2 = Math.sin(s2 * th) / Math.sin(th); out.push([C2[0] + f1 * a[0] + f2 * b2[0], C2[1] + f1 * a[1] + f2 * b2[1], C2[2] + f1 * a[2] + f2 * b2[2]]); } }
+    out.push(P[P.length - 1]);
+    for (let i = 0; i < out.length - 1; i++) lines.push([out[i], out[i + 1], col, w]); };
   lay.bars.forEach(b => {
     const w = Math.max(1.2, b.d / 9), vx = cx0 - b.x, vy = cy0 - b.y, Ln = Math.hypot(vx, vy) || 1, ux = vx / Ln, uy = vy / Ln;
     const CK = R.crank;
@@ -7582,28 +7592,49 @@ function draw3D(cv) {
       let ox = 0, oy = 0;
       if (g.round) { ox = ux * CK.ek; oy = uy * CK.ek; } else { const xs = lay.bars.map(q => q.x), ys = lay.bars.map(q => q.y); if (Math.abs(b.x - Math.min(...xs)) < 1) ox = CK.ek; else if (Math.abs(b.x - Math.max(...xs)) < 1) ox = -CK.ek; if (Math.abs(b.y - Math.min(...ys)) < 1) oy = CK.ek; else if (Math.abs(b.y - Math.max(...ys)) < 1) oy = -CK.ek; }
       lines.push([[b.x, 0, b.y], [b.x, CK.z0, b.y], COL.main, w]); lines.push([[b.x, CK.z0, b.y], [b.x + ox, CK.z1, b.y + oy], COL.main, w]); lines.push([[b.x + ox, CK.z1, b.y + oy], [b.x + ox, zEnd, b.y + oy], COL.main, w]);
-    } else lines.push([[b.x, 0, b.y], [b.x, zEnd, b.y], COL.main, w]);
-    if (!cont && main.leg) lines.push([[b.x, zEnd, b.y], [b.x + ux * main.leg, zEnd, b.y + uy * main.leg], COL.main, w]);
+    } else if (!cont && main.leg) bend3([[b.x, 0, b.y], [b.x, zEnd, b.y], [b.x + ux * main.leg, zEnd, b.y + uy * main.leg]], E.mandrelMin(b.d) / 2 + b.d / 2, COL.main, w);
+    else lines.push([[b.x, 0, b.y], [b.x, zEnd, b.y], COL.main, w]);
     const sx = b.x + ux * b.d * 1.05, sy = b.y + uy * b.d * 1.05;
-    if (found && start) { const zb = -(det.hF - det.cF - 20); lines.push([[sx, zb, sy], [sx, A.l0, sy], COL.start, w]); lines.push([[sx, zb, sy], [sx - ux * start.leg, zb, sy - uy * start.leg], COL.start, w]); }
+    if (found && start) { const zb = -(det.hF - det.cF - 20); bend3([[sx, A.l0, sy], [sx, zb, sy], [sx - ux * start.leg, zb, sy - uy * start.leg]], E.mandrelMin(start.d) / 2 + start.d / 2, COL.start, w); }
     else lines.push([[sx, zBot, sy], [sx, A.l0, sy], COL.start, w]);
   });
-  const c = cov.cnom, dt = lay.dt, tw = Math.max(1, dt / 7);
-  const loops = [];
-  if (g.round) { loops.push({ circ: lay.Rt }); if (lay.Rti) loops.push({ circ: lay.Rti }); }
-  else if (g.isPoly) g.ties.forEach(t => loops.push({ r: [t.x0 + c + dt / 2, t.y0 + c + dt / 2, t.x1 - c - dt / 2, t.y1 - c - dt / 2] }));
-  else loops.push({ r: [c + dt / 2, c + dt / 2, g.b - c - dt / 2, g.h - c - dt / 2] });
-  T.pos.forEach(z => {
-    loops.forEach(lp => {
-      if (lp.circ) { const n = 20; for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b2 = (i + 1) / n * 2 * Math.PI; lines.push([[cx0 + lp.circ * Math.cos(a), z, cy0 + lp.circ * Math.sin(a)], [cx0 + lp.circ * Math.cos(b2), z, cy0 + lp.circ * Math.sin(b2)], COL.tie, tw]); } }
-      else { const [x0, y0, x1, y1] = lp.r, P = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; for (let i = 0; i < 4; i++) lines.push([[P[i][0], z, P[i][1]], [P[(i + 1) % 4][0], z, P[(i + 1) % 4][1]], COL.tie, tw]); }
-    });
-    lay.pins.forEach(p => {
-      if (g.isPoly) { if (p.dir === 'v') lines.push([[p.x, z, p.y0], [p.x, z, p.y1], COL.pin, tw]); else lines.push([[p.x0, z, p.y], [p.x1, z, p.y], COL.pin, tw]); }
-      else if (p.dir === 'h') lines.push([[p.x, z, c + dt], [p.x, z, g.h - c - dt], COL.pin, tw]);
-      else lines.push([[c + dt, z, p.y], [g.b - c - dt, z, p.y], COL.pin, tw]);
-    });
+  // strzemiona i szpilki – rzeczywisty kształt (jak w BelkaŻB 2.18): naroża zaokrąglone promieniem osi gięcia (φ_m/2 + ⌀/2, tab. 8.1N),
+  // oba końce strzemienia owinięte wokół pręta narożnego (lewy górny) o kąt haka z prostym zakończeniem; drugi przebieg w narożu z hakami
+  // przesunięty o ⌀ w pionie (zakład haków); szpilki – haki owinięte wokół prętów skrajnych, ramię styczne do prętów
+  const c = cov.cnom, dt = lay.dt, tw = Math.max(1, dt / 7), hA = S.stir.hookA === 90 ? 90 : 135, rad = Math.PI / 180;
+  const rcT = E.mandrelMin(dt) / 2 + dt / 2, eH = R.sched && R.sched.rows.find(r => r.hook) ? R.sched.rows.find(r => r.hook).hook : Math.max(10 * dt, 75);
+  // łuk okręgu (u w prawo, v w dół) od kąta ta do tb [°], co ≤ 22,5°
+  const arcS = (cc, Rr, ta, tb, st) => { const n = Math.max(2, Math.ceil(Math.abs(tb - ta) / (st || 22.5))), o = []; for (let k = 0; k <= n; k++) { const t = (ta + (tb - ta) * k / n) * rad; o.push([cc[0] + Rr * Math.cos(t), cc[1] + Rr * Math.sin(t)]); } return o; };
+  // przesunięcie w pionie proporcjonalne do rozwiniętej długości (końce zachodzące na siebie – obok siebie, o ⌀)
+  const along = (P, off) => { let Lp = 0; const sl = [0]; for (let i = 1; i < P.length; i++) { Lp += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); sl.push(Lp); } return P.map((q, i) => [q[0], q[1], off && Lp ? off * sl[i] / Lp : 0]); };
+  const closedP = (u0, u1, v0, v1) => { const A2 = hA, cTL = [u0 + rcT, v0 + rcT], tg = t => [Math.sin(t * rad), -Math.cos(t * rad)];
+    const a1 = arcS(cTL, rcT, 180 + A2, 180), a5 = arcS(cTL, rcT, 270, 270 - A2), t1 = tg(180 + A2), t5 = tg(270 - A2), zz = a5[a5.length - 1];
+    return along([[a1[0][0] - eH * t1[0], a1[0][1] - eH * t1[1]], ...a1, ...arcS([u0 + rcT, v1 - rcT], rcT, 180, 90), ...arcS([u1 - rcT, v1 - rcT], rcT, 90, 0), ...arcS([u1 - rcT, v0 + rcT], rcT, 0, -90), ...a5, [zz[0] + eH * t5[0], zz[1] + eH * t5[1]]], dt); };
+  // strzemię okrągłe: obwód z zakładem końców (ok. 40°), haki do wnętrza
+  const hoopP = Rr => { const t0 = 250, t1 = 250 + 400, P = arcS([cx0, cy0], Rr, t0, t1, 6), ins = (p, s) => { const vx = cx0 - p[0], vy = cy0 - p[1], l = Math.hypot(vx, vy) || 1; return [p[0] + (vx / l * 0.7 + s[0] * 0.7) * eH, p[1] + (vy / l * 0.7 + s[1] * 0.7) * eH]; };
+    const s0 = [Math.sin(t0 * rad), -Math.cos(t0 * rad)], s1 = [-Math.sin(t1 * rad), Math.cos(t1 * rad)];
+    return along([ins(P[0], s0), ...P, ins(P[P.length - 1], s1)], dt); };
+  // szpilka między prętami A i B (środki, promienie osi łuków RA, RB) – jak D.pinPath
+  const pinP = (cA, cB, RA, RB) => { const ux0 = cB[0] - cA[0], uy0 = cB[1] - cA[1], ul = Math.hypot(ux0, uy0) || 1, u = [ux0 / ul, uy0 / ul], fn = Math.atan2(u[0], -u[1]) / rad;
+    const aA = fn + hA, aB = fn - hA, pA = [cA[0] + RA * Math.cos(aA * rad), cA[1] + RA * Math.sin(aA * rad)], pB = [cB[0] + RB * Math.cos(aB * rad), cB[1] + RB * Math.sin(aB * rad)];
+    const eA = [pA[0] - Math.sin(aA * rad) * eH, pA[1] + Math.cos(aA * rad) * eH], eB = [pB[0] + Math.sin(aB * rad) * eH, pB[1] - Math.cos(aB * rad) * eH];
+    return along([eA, ...arcS(cA, RA, aA, fn), ...arcS(cB, RB, fn, aB), eB], 0); };
+  const cfT = lay.cf || { top: c, bot: c, lft: c, rgt: c }, shapes = [];
+  if (g.round) { shapes.push(hoopP(lay.Rt)); if (lay.Rti) shapes.push(hoopP(lay.Rti)); }
+  else if (g.isPoly) g.ties.forEach(t => shapes.push(closedP(t.x0 + c + dt / 2, t.x1 - c - dt / 2, t.y0 + c + dt / 2, t.y1 - c - dt / 2)));
+  else shapes.push(closedP(cfT.lft + dt / 2, g.b - cfT.rgt - dt / 2, cfT.top + dt / 2, g.h - cfT.bot - dt / 2));
+  const rinP = E.mandrelMin(dt) / 2, pins = [];
+  lay.pins.forEach(p => {
+    const hz = g.isPoly ? p.dir !== 'v' : p.dir !== 'h';     // szpilka wzdłuż b (pozioma na rysunku przekroju)
+    const near = g.isPoly ? (p.dir === 'v' ? lay.bars.filter(q => Math.abs(q.x - (p.x - (p.d + dt) / 2)) < 1.5 && q.y >= p.y0 - 80 && q.y <= p.y1 + 80) : lay.bars.filter(q => Math.abs(q.y - (p.y - (p.d + dt) / 2)) < 1.5 && q.x >= p.x0 - 80 && q.x <= p.x1 + 80))
+      : (p.dir === 'h' ? lay.bars.filter(q => Math.abs(q.x - p.x) < 1.5) : lay.bars.filter(q => Math.abs(q.y - p.y) < 1.5));
+    if (near.length >= 2) { const A2 = hz ? near.reduce((m, q) => (q.x < m.x ? q : m)) : near.reduce((m, q) => (q.y < m.y ? q : m)), B2 = hz ? near.reduce((m, q) => (q.x > m.x ? q : m)) : near.reduce((m, q) => (q.y > m.y ? q : m));
+      pins.push(pinP([A2.x, A2.y], [B2.x, B2.y], Math.max(rinP, A2.d / 2) + dt / 2, Math.max(rinP, B2.d / 2) + dt / 2)); }
+    else if (g.isPoly) pins.push(p.dir === 'v' ? [[p.x, p.y0, 0], [p.x, p.y1, 0]] : [[p.x0, p.y, 0], [p.x1, p.y, 0]]);
+    else pins.push(p.dir === 'h' ? [[p.x, c + dt, 0], [p.x, g.h - c - dt, 0]] : [[c + dt, p.y, 0], [g.b - c - dt, p.y, 0]]);
   });
+  const strip3 = (P, z, col, w) => { for (let i = 0; i < P.length - 1; i++) lines.push([[P[i][0], z + P[i][2], P[i][1]], [P[i + 1][0], z + P[i + 1][2], P[i + 1][1]], col, w]); };
+  T.pos.forEach(z => { shapes.forEach(P => strip3(P, z, COL.tie, tw)); pins.forEach(P => strip3(P, z + 1.6 * dt, COL.pin, tw)); });
   const xc = bw / 2, yc = (zTop + zBot) / 2, zc = bh / 2;
   const base = Math.min((H - 70) / (zTop - zBot), (W - 60) / Math.max(bw + 520, 1));
   const render = () => {
@@ -8268,7 +8299,7 @@ async function cloudDelete(id) {
 
 function about() {
   const m = $('#modal');
-  m.innerHTML = `<div class="dlg"><h3>SłupŻB 1.4 – słupy żelbetowe wg Eurokodu 2</h3>
+  m.innerHTML = `<div class="dlg"><h3>SłupŻB 1.5 – słupy żelbetowe wg Eurokodu 2</h3>
   <p>Wymiarowanie i sprawdzanie słupów żelbetowych wg PN-EN 1992-1-1 (parametry krajowe wg Załącznika Krajowego PL: γ<sub>c</sub> = 1,4, γ<sub>s</sub> = 1,15, α<sub>cc</sub> = 1,0, ⌀<sub>min</sub> = 12 mm), kombinacje wg PN-EN 1990, odporność ogniowa wg PN-EN 1992-1-2 (metoda A).</p>
   <ul>
   <li><b>Przekroje</b> – prostokątne b × h, okrągłe ⌀D, pierścieniowe ⌀D × t (jedna lub dwie warstwy prętów), teowe (T) i kątowe (L); pręty narożne i pośrednie o różnych średnicach, strzemiona dla każdego prostokąta składowego, szpilki z warunku 9.5.3(6); dla T i L nośność w płaszczyźnie z osią obojętną obróconą (drugi moment = 0) i osie główne bezwładności.</li>
@@ -8277,7 +8308,9 @@ function about() {
   <li><b>Smukłość i II rząd</b> – długość wyboczeniowa (rys. 5.7, wzory 5.15/5.16), imperfekcje 5.2, λ<sub>lim</sub> (5.13N) z A, B, C, pełzanie efektywne φ<sub>ef</sub> (5.19); metody nominalnej krzywizny (5.8.8), nominalnej sztywności (5.8.7) i ogólna (5.8.6, nieliniowa M–κ, słup modelowy); mimośród minimalny e₀.</li>
   <li><b>Nośność</b> – zgodność odkształceń (parabola-prostokąt lub prostokąt), krzywe interakcji N–M w obu płaszczyznach, zginanie ukośne wg 5.8.9 (5.38a,b i 5.39) oraz kontur M<sub>y</sub>–M<sub>z</sub> metodą włókien; ścinanie 6.2 z wpływem siły ściskającej.</li>
   <li><b>SGU</b> – naprężenia 7.2 i szerokość rys 7.3.4; <b>konstrukcja</b> – rozdz. 9.5 (A<sub>s,min</sub>, A<sub>s,max</sub>, ⌀<sub>min</sub>, strzemiona, rozstaw, strefy zagęszczenia, szpilki), 8.2, zakłady 8.7 i zakotwienia 8.4; <b>pożar</b> – tab. 5.2a i wzór (5.7).</li>
-  <li><b>Dobór</b> – zbrojenia (najmniejsza masa stali), przekroju i wszystkiego; rysunek zbrojenia, wyciągi, zestawienie stali, eksport DXF; raport z pełnym tokiem obliczeń (HTML, .odt, PDF).</li></ul>
+  <li><b>Obciążenia</b> – kafelki rodzajów (siła pionowa z mimośrodem, siła pozioma, rozłożone, trapezowe, trójkątne, moment skupiony, siły z analizy ramy, temperatura), okno z podglądem na żywo, grupy obciążeń (zmienne – jedno oddziaływanie, stałe – osobne źródło γ<sub>G,sup</sub>/γ<sub>G,inf</sub>); obwiednie M, V, N (max/min) i reakcje podporowe.</li>
+  <li><b>Dobór i optymalizacja</b> – zbrojenia (najmniejsza masa stali), przekroju i wszystkiego; zakładka Optymalizacja – wariantowanie wymiarów, klasy betonu i średnic (koszt, masa stali, η, ranking).</li>
+  <li><b>Rysunki</b> – widok słupa z osią i kotami wysokościowymi, przekroje z osiami, 2D / 3D (strzemiona i szpilki o rzeczywistym kształcie), wyciągi prętów jak w programach zbrojarskich, zestawienie stali, eksport DXF; raport z pełnym tokiem obliczeń (HTML, .odt, PDF).</li></ul>
   <p>Nowy projekt jest pusty (bez obciążeń i zbrojenia): dodaj obciążenia w zestawieniu po prawej stronie zakładki Dane albo wczytaj przykład; w zakładce Przekrój i zbrojenie program pokaże zbrojenie wymagane.</p>
   <p>Praca z rysunkami: kliknij bok przekroju, naroże, wnętrze (strzemiona), pas otuliny lub wymiar; na wykresach – kursor pokazuje wartości, klik stawia znacznik, prawy przycisk usuwa znaczniki; na schemacie w Danych – opis zbrojenia wymaganego (wybór średnicy), strzałki obciążeń, strefy strzemion; w zakładce Zbrojenie słupa – 2D / 3D, przekrój pod kursorem, strefy strzemion i zakład. Ctrl + kółko – powiększenie rysunku. Przyciski nad zakładkami i „pokaż →” w Podsumowaniu prowadzą do miejsca błędu.</p>
   <p>Skróty: F2 – raport, Ctrl+S – zapisz, Ctrl+O – otwórz, Ctrl+P – drukuj raport.</p>

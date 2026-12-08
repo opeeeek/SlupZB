@@ -36,6 +36,7 @@
       <button data-tab="sec">Przekrój i zbrojenie</button>
       <button data-tab="chart">Wykresy i interakcja N–M</button>
       <button data-tab="elev">Zbrojenie słupa</button>
+      <button data-tab="opt">Optymalizacja</button>
       <button data-tab="sum">Podsumowanie</button>
       <button data-tab="report">Raport obliczeń</button>
     </nav>
@@ -44,6 +45,7 @@
     <div class="pane xres" id="p-sec"></div>
     <div class="pane xres" id="p-chart"></div>
     <div class="pane xres" id="p-elev"></div>
+    <div class="pane xres" id="p-opt"></div>
     <div class="pane" id="p-report"></div>
   </section>
 </main>
@@ -52,7 +54,7 @@
 <div id="toast" role="status"></div>
 <input type="file" id="fileIn" accept=".slup,.json,application/json" hidden>
 <!--@@FLAGS-->
-<script>/*@@ENGINE@@*/</script>
+<script id="engsrc">/*@@ENGINE@@*/</script>
 <script>/*@@NORMS@@*/</script>
 <script>/*@@DRAW@@*/</script>
 <script>/*@@REPORT@@*/</script>

@@ -858,3 +858,66 @@ table.ldsum td.lic { width: 34px; color: var(--ink2); }
 table.envtab { margin-top: 6px; font-size: 12px; max-width: 290px; }
 table.envtab td small { color: var(--mut, #7a8494); }
 table.envtab tr[data-selc]:hover td { background: #eef4fd; }
+
+/* 1.5 – zakładka Optymalizacja (jak w BelkaŻB 2.18) */
+.optgrid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; align-items: start; max-width: 1280px; }
+.optgrid .box { padding: 12px 14px; }
+.opth { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .3px; color: var(--ink2); margin: 2px 0 8px; }
+.optgoal .opth + .orads + .opth, .optgoal .orads + .opth { margin-top: 14px; }
+.oprow { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 4px 10px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--line2); }
+.oprow:last-of-type { border-bottom: 0; }
+.oprow .chk { min-height: 26px; font-weight: 600; color: var(--ink); }
+.oprow.off .orng, .oprow.off .ochips { opacity: .45; }
+.opbody { min-width: 0; display: flex; flex-direction: column; gap: 3px; justify-content: center; min-height: 26px; }
+.orng { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12.5px; color: var(--ink2); }
+input.oin { width: 64px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--field); color: var(--ink); font: inherit; font-size: 12.5px; text-align: right; }
+input.oin:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
+input.oin.bad { border-color: var(--fail); background: var(--failbg); }
+.ocur { font-size: 11.5px; color: var(--ink3); }
+.ochips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ochip { border: 1px solid var(--line); background: var(--panel); color: var(--ink2); border-radius: 12px; padding: 2px 9px; font: inherit; font-size: 12px; cursor: pointer; min-height: 24px; }
+.ochip:hover:not(:disabled) { border-color: var(--addln); background: var(--acc2); }
+.ochip.on { background: var(--acc); border-color: var(--acc); color: var(--onacc); }
+.ochip.low:not(.on) { border-style: dashed; color: var(--ink3); }
+.ochip:disabled { cursor: default; }
+.ocount { margin-top: 8px; padding: 6px 10px; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line2); font-size: 12.5px; color: var(--ink2); }
+.orads { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+label.orad { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+label.orad input { margin: 2px 0 0; accent-color: var(--acc); flex: none; }
+label.orad.on { border-color: var(--acc); background: var(--acc2); }
+label.orad b { font-weight: 600; color: var(--ink); display: block; }
+label.orad small { color: var(--ink3); font-size: 11px; display: block; }
+.oprow2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12.5px; color: var(--ink2); margin-bottom: 4px; }
+details.oprice { margin-top: 8px; font-size: 12.5px; }
+details.oprice summary { cursor: pointer; color: var(--acc); }
+.opgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 14px; margin: 8px 0 6px; }
+.opgrid label { display: flex; justify-content: space-between; align-items: center; gap: 6px; color: var(--ink2); }
+.opgrid label span { white-space: nowrap; color: var(--ink3); }
+.optbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; max-width: 1280px; }
+.oprog { flex: 0 1 220px; min-width: 120px; height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden; }
+.oprog i { display: block; height: 100%; background: var(--acc); transition: width .2s; }
+.oprogt { font-size: 12px; color: var(--ink2); flex: 1 1 280px; }
+.oempty { max-width: 900px; }
+.optres { max-width: 1280px; }
+.obest { border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 6px; padding: 10px 14px; background: var(--panel); margin: 8px 0 12px; }
+.obh { font-size: 11.5px; text-transform: uppercase; letter-spacing: .3px; font-weight: 650; color: var(--ok); }
+.obv { font-size: 14px; margin: 4px 0 8px; color: var(--ink); }
+.obm { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.obm small { display: block; font-size: 11px; font-weight: 400; color: var(--ink3); }
+.obc { margin-top: 8px; font-size: 12.5px; color: var(--ink2); }
+.obb { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+svg.ochart { display: block; margin: 4px 0 14px; height: auto; }
+.otools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 6px 0; }
+.otools .opth { margin: 0; }
+table.otab { border-collapse: collapse; font-size: 12.5px; min-width: 980px; width: 100%; }
+table.otab th { text-align: left; font-weight: 600; color: var(--ink3); font-size: 11.5px; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--panel2); white-space: nowrap; }
+table.otab th.srt { cursor: pointer; } table.otab th.srt:hover, table.otab th.srt.on { color: var(--acc); }
+table.otab td { padding: 5px 8px; border-bottom: 1px solid var(--line2); vertical-align: middle; }
+table.otab td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.otab tr.obst td { background: var(--okbg); }
+table.otab tr.obad td { color: var(--ink3); }
+table.otab tr.opr td { font-size: 11.5px; }
+.ofail { color: var(--fail); font-size: 11.5px; }
+table.otab tr.opr .ofail { color: var(--ink3); }
+@media (max-width: 900px) { .optgrid { grid-template-columns: minmax(0, 1fr); } .oprow { grid-template-columns: minmax(0, 1fr); } }
+table.otab td.nw { white-space: nowrap; }

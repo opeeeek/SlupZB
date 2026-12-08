@@ -2231,7 +2231,62 @@ function designDims(S0, opts) {
   return { ok: false, S: normalize(S0), msg: 'Nie znaleziono przekroju spełniającego warunki.' };
 }
 
+/* ------------------------------------------------------------ optymalizacja (wariantowanie) – jak w BelkaŻB 2.18 */
+// ceny przykładowe (do edycji w zakładce): beton [zł/m³] wg klasy, stal z robocizną [zł/kg], deskowanie [zł/m²]
+const OPT_PRICE = { conc: { 'C12/15': 340, 'C16/20': 355, 'C20/25': 370, 'C25/30': 390, 'C30/37': 410, 'C35/45': 440, 'C40/50': 475, 'C45/55': 515, 'C50/60': 560 }, steel: 5.5, form: 80 };
+// objętość betonu i powierzchnia deskowania słupa (boki na wysokości w świetle; odcinki zmiennego przekroju)
+function optQty(S, g) {
+  const G = S.geom, L = g.L / 1000, per = sh => sh === 'circ' ? Math.PI * G.D : sh === 'ring' ? Math.PI * G.pipe.D : sh === 'T' ? 2 * (G.tee.bf + G.tee.h) : sh === 'L' ? 2 * (G.ang.b + G.ang.h) : 2 * (G.b + G.h);
+  let V = g.Ac / 1e6 * L, A = per(G.shape) / 1000 * L;
+  (G.parts || []).forEach(p => { const z0 = clamp(p.z0, 0, G.L), z1 = clamp(p.z1, 0, G.L), dz = Math.max(0, z1 - z0); if (!dz) return;
+    if (G.shape === 'rect') { V += (p.b * p.h - g.Ac) / 1e6 * dz; A += (2 * (p.b + p.h) - per('rect')) / 1000 * dz; }
+    else if (G.shape === 'circ') { V += (area(p.D) - g.Ac) / 1e6 * dz; A += Math.PI * (p.D - G.D) / 1000 * dz; } });
+  return { V: Math.max(0, V), A: Math.max(0, A) };
+}
+// wskaźniki rozwiązania (wariantu albo bieżącego projektu): masa stali, beton, deskowanie, koszt, liczba prętów i średnic, wytężenie, warunki niespełnione
+function optMetrics(R, o, okAuto) {
+  o = o || {};
+  const S = R.S || o.S, eta = o.eta || 1, bad = badChecks(R, eta), sc = R.sched, q = optQty(S, R.g), P = Object.assign({}, OPT_PRICE, o.price || {}), cls = S.mat.concrete, pc = (P.conc || {})[cls] || OPT_PRICE.conc[cls] || 400;
+  const rows = sc ? sc.rows : [], lon = rows.filter(x => x.kind === 'main'), all = [...new Set(rows.map(x => x.d))].sort((a, b) => a - b);
+  const mass = sc ? sc.tot : 0, short = c => String(c.name).replace(/\s*\(.*$/, '').replace(/ [≤≥].*$/, '').replace(/\s*\|.*$/, '');
+  const lay = R.lay, dsL = lay && lay.n ? [...new Set(lay.bars.map(b => b.d))].sort((a, b) => b - a) : [];
+  const desc = lay && lay.n ? (dsL.length === 1 ? `${lay.n}⌀${dsL[0]}` : dsL.map(d => `${lay.bars.filter(b => b.d === d).length}⌀${d}`).join(' + ')) : '—';
+  const cost = q.V * pc + mass * (+P.steel || 0) + q.A * (+P.form || 0);
+  const G = S.geom;
+  return { ok: (okAuto === undefined ? true : okAuto) && !bad.length && !R.errors.length, fails: [...new Set(bad.map(c => c.id))], failTxt: [...new Set(bad.map(short))].slice(0, 4),
+    b: G.shape === 'rect' ? G.b : G.shape === 'circ' ? G.D : 0, h: G.shape === 'rect' ? G.h : G.shape === 'circ' ? G.D : 0, shape: G.shape, cls, d: dsL[0] || 0, ds: lay ? lay.dt : 0, legs: lay && lay.legs ? `${lay.legs.y}×${lay.legs.z}` : '', s: R.ties ? R.ties.s : 0, sRed: R.ties ? R.ties.sRed : 0, nPin: lay && lay.pins ? lay.pins.length : 0,
+    reb: desc, nBars: lay ? lay.n : 0, As: lay ? lay.As : 0, rho: lay && R.g.Ac ? lay.As / R.g.Ac : 0, mass, vol: q.V, form: q.A, cost, kgm3: q.V > 0 ? mass / q.V : 0,
+    nDia: all.length, diasAll: all, eta: R.maxUtil || 0 };
+}
+// ocena wariantu: wymiary (b×h albo D), klasa betonu, średnica prętów podłużnych, średnica strzemion → dobór zbrojenia (jak „Dobierz zbrojenie”) i wskaźniki
+function optVariant(S0, v, o) {
+  o = o || {};
+  const S = JSON.parse(JSON.stringify(S0)), t0 = Date.now();
+  if (S.geom.shape === 'rect') { if (v.b > 0) S.geom.b = v.b; if (v.h > 0) S.geom.h = v.h; }
+  else if (S.geom.shape === 'circ' && v.h > 0) S.geom.D = v.h;
+  if (v.cls) { S.mat.concrete = v.cls; S.mat.autoC = false; S.mat.lockC = true; S.mat.cDes = ''; }
+  S.reb.fixD = v.d > 0 ? String(v.d) : '';
+  if (v.ds > 0) S.stir.d = v.ds;
+  let r;
+  try { r = autoReb(normalize(S), { eta: o.eta || 1, maxTry: o.maxTry || 160 }); }
+  catch (e) { return { v, ok: false, err: String(e && e.message || e), fails: [], ms: Date.now() - t0 }; }
+  const R = r.R; if (!R || R.errors.length) return { v, ok: false, err: R && R.errors.length ? R.errors[0] : (r.msg || 'brak wyniku'), fails: [], failTxt: [r.msg || 'brak wyniku'], dimFail: !!r.tooSmall, ms: Date.now() - t0 };
+  R.S = r.S;
+  const m = optMetrics(R, o, !!r.ok); if (!r.ok && !m.failTxt.length && r.msg) m.failTxt = [r.msg];
+  return Object.assign(m, { v, S: r.S, dimFail: !!r.tooSmall, ms: Date.now() - t0 });
+}
+// lista wariantów (iloczyn kartezjański); kolejność: h malejąco w grupach – do pomijania przekrojów mniejszych od niespełniającego
+function optVariants(p) {
+  const L = a => (a && a.length ? a : [0]), out = [];
+  L(p.b).forEach(b => L(p.cls).forEach(cls => L(p.d).forEach(d => L(p.ds).forEach(ds => {
+    const grp = [b, cls, d, ds].join('|');
+    L(p.h).slice().sort((u, w) => w - u).forEach(h => out.push({ b, h, cls: cls || '', d, ds, grp }));
+  }))));
+  return out;
+}
+
 const API = {
+  OPT_PRICE, optQty, optMetrics, optVariant, optVariants,
   calc, normalize, defaultState, exampleState, SHAPES, shapeRects, inPoly, materials, coverCalc, geomCalc, layoutBars, makeULS, makeDirULS, makeBiax, elasticBiax, creepCalc,
   bucklingDir, imperfection, unitM, itemDist, genCombos, comboDesc, superpose, evalDir, m2Shape, fireCalc, anchCalc, schedule,
   autoReb, designDims, dimCandidates, applyDims, dimLabel, tryDims, badChecks, rebCandidates, applyCand, newItem, newRow, psiOf, normItem, normRow, tieDia, tieDiaAuto, barsDir, partsOf, mkCurve,

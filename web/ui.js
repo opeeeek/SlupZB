@@ -466,6 +466,7 @@ function renderActive() {
     else if (t === 'sec') renderSection(el);
     else if (t === 'chart') renderCharts(el);
     else if (t === 'elev') renderElev(el);
+    else if (t === 'opt') optRender(el);
     else if (t === 'sum') renderSummary(el);
     else if (t === 'report') renderReport(el);
   } catch (e) { console.error(e); el.insertAdjacentHTML('afterbegin', `<div class="msg err">Błąd rysowania: ${esc(e.message)}</div>`); }
@@ -1896,6 +1897,300 @@ function chartExplain(svg, xm) {
   if (k === 'V') return explainRowPopup('VEd VRd ścinanie', '', `Siła poprzeczna – ${at}: ${val}`, 'Ścinanie', val, '', `siła poprzeczna na wysokości ${at}`);
   if (k === 'N') return explainRowPopup('NEd N_Ed', '', `Siła podłużna – ${at}: ${val}`, 'kombinacje obciążeń', val, '', `siła podłużna na wysokości ${at}`);
   if (k === 'e') return explainRowPopup('e2 M2 e_i', '', `Mimośród dodatkowy – ${at}: ${val}`, 'Efekty II rzędu', val, '', `mimośród e_i + e_2 na wysokości ${at}`);
+}
+
+/* ------------------------------------------------- zakładka Optymalizacja (jak w BelkaŻB 2.18) */
+// warianty wymiarów przekroju, klas betonu i średnic prętów; w każdym pełny dobór zbrojenia („Dobierz zbrojenie”) i sprawdzenie wszystkich warunków
+const OPT_GOALS = [
+  ['cost', 'Najniższy koszt', 'beton + stal + deskowanie (ceny poniżej)'],
+  ['mass', 'Najmniejsza masa stali', 'pręty podłużne, strzemiona, szpilki, pręty startowe'],
+  ['kgm3', 'Najmniejszy stopień zbrojenia', 'kg stali na m³ betonu'],
+  ['vol', 'Najmniejsza objętość betonu', 'najmniejszy przekrój'],
+  ['h', 'Najmniejszy wymiar h', 'przekrój okrągły – średnica D; przy równym – niższy koszt'],
+  ['b', 'Najmniejszy wymiar b', 'przy równym – niższy koszt'],
+  ['cls', 'Najniższa klasa betonu', 'przy równej – niższy koszt'],
+  ['bars', 'Najmniej prętów podłużnych', 'liczba prętów w przekroju; przy równej – mniejsza masa'],
+  ['dia', 'Najmniej różnych średnic', 'prostsze zbrojenie; potem mniej prętów'],
+  ['eta', 'Najlepsze wykorzystanie nośności', 'największe η w granicy limitu'],
+  ['res', 'Największy zapas nośności', 'najmniejsze η'],
+];
+const OPT_KEY = { cost: r => r.cost, mass: r => r.mass, kgm3: r => r.kgm3, vol: r => r.vol, h: r => r.h * 1e7 + r.cost, b: r => r.b * 1e7 + r.cost, cls: r => E.classIdx(r.cls) * 1e7 + r.cost, bars: r => r.nBars * 1e7 + r.mass, dia: r => r.nDia * 1e9 + r.nBars * 1e5 + r.mass, eta: r => -r.eta, res: r => r.eta };
+const OPT_NUM = { cost: r => r.cost, mass: r => r.mass, kgm3: r => r.kgm3, vol: r => r.vol, h: r => r.h, b: r => r.b, cls: r => parseInt(String(r.cls).slice(1), 10) || 0, bars: r => r.nBars, dia: r => r.nDia, eta: r => r.eta * 100, res: r => r.eta * 100 };
+const OPT_TXT = { cost: v => `${fmt(v, 0)} zł`, mass: v => `${fmt(v, 1)} kg`, kgm3: v => `${fmt(v, 0)} kg/m³`, vol: v => `${fmt(v, 3)} m³`, h: v => `${fmt(v, 0)} mm`, b: v => `${fmt(v, 0)} mm`, cls: v => `f_ck = ${fmt(v, 0)} MPa`, bars: v => `${fmt(v, 0)} szt.`, dia: v => `${fmt(v, 0)} ⌀`, eta: v => `${fmt(v, 0)}%`, res: v => `${fmt(v, 0)}%` };
+const OPT_DB = [12, 16, 20, 25, 28, 32], OPT_DS = [6, 8, 10, 12];
+const OPT = { set: null, res: [], run: null, sort: null, all: false, prev: null, at: null, last: null };
+const OPT_WCODE = 'self.onmessage=function(e){var m=e.data;if(m.ping){postMessage({pong:1});return;}if(m.base){self.B=m.base;return;}var r;try{r=EC2.optVariant(self.B,m.v,m.o);}catch(err){r={v:m.v,ok:false,err:String(err&&err.message||err),fails:[]};}postMessage({id:m.id,r:r});};';
+const optDims = () => S.geom.shape === 'rect' ? 'rect' : S.geom.shape === 'circ' ? 'circ' : 'fixed';
+const optKey = () => S.geom.shape + '|' + (S.geom.shape === 'rect' ? S.geom.b + 'x' + S.geom.h : S.geom.shape === 'circ' ? S.geom.D : '');
+function optMainD() { return R && R.lay && R.lay.n ? Math.max(...R.lay.bars.map(b => b.d)) : 16; }
+function optDefaults() {
+  const r50 = v => Math.round(v / 50) * 50, G = S.geom, dm = optDims();
+  const b = Math.round(+G.b || 300), h = Math.round(dm === 'circ' ? +G.D || 400 : +G.h || 300);
+  const mc = E.classIdx(E.minClsOf(S)), cmax = E.classIdx('C50/60'), cls = E.CONC_NAMES.filter((n, i) => i >= mc && i <= Math.min(mc + 2, cmax));
+  const d0 = optMainD(), i0 = OPT_DB.reduce((a, d, i) => (Math.abs(d - d0) < Math.abs(OPT_DB[a] - d0) ? i : a), 0), j0 = Math.max(0, Math.min(i0 - 1, OPT_DB.length - 3)), dB = OPT_DB.slice(j0, j0 + 3);
+  return { key: optKey(), dimsEd: false,
+    b: { on: dm === 'rect', a: Math.max(200, r50(b - 50)), z: Math.max(200, r50(b + 100)), s: 50 },
+    h: { on: dm !== 'fixed', a: Math.max(200, r50(h - 50)), z: Math.max(250, r50(h + 150)), s: 50 },
+    cls: { on: true, list: cls }, d: { on: true, list: dB }, ds: { on: false, list: [8, 10] },
+    goal: 'cost', eta: 100, okOnly: true, price: JSON.parse(JSON.stringify(E.OPT_PRICE)) };
+}
+function optInit() {
+  if (OPT.set && (OPT.set.dimsEd || OPT.set.key === optKey())) return;
+  const d = optDefaults();
+  if (OPT.set) { ['cls', 'd', 'ds', 'goal', 'eta', 'okOnly', 'price'].forEach(k => { d[k] = OPT.set[k]; }); OPT.set = d; return; }
+  let sv = null; try { sv = JSON.parse(localStorage.getItem('sz.opt') || 'null'); } catch (e) { sv = null; }
+  if (sv && typeof sv === 'object') {
+    if (sv.ds && Array.isArray(sv.ds.list)) d.ds = { on: !!sv.ds.on, list: sv.ds.list.filter(v => OPT_DS.includes(+v)).map(Number) };
+    if (sv.d && Array.isArray(sv.d.list) && sv.d.list.length) d.d = { on: !!sv.d.on, list: sv.d.list.filter(v => OPT_DB.includes(+v)).map(Number) };
+    if (OPT_GOALS.some(g => g[0] === sv.goal)) d.goal = sv.goal;
+    if (+sv.eta >= 50 && +sv.eta <= 100) d.eta = +sv.eta;
+    if (typeof sv.okOnly === 'boolean') d.okOnly = sv.okOnly;
+    if (sv.price && typeof sv.price === 'object') { if (+sv.price.steel >= 0) d.price.steel = +sv.price.steel; if (+sv.price.form >= 0) d.price.form = +sv.price.form; Object.keys(sv.price.conc || {}).forEach(c => { if (d.price.conc[c] !== undefined && +sv.price.conc[c] > 0) d.price.conc[c] = +sv.price.conc[c]; }); }
+  }
+  OPT.set = d;
+}
+function optStore() { try { const q = OPT.set; localStorage.setItem('sz.opt', JSON.stringify({ d: q.d, ds: q.ds, goal: q.goal, eta: q.eta, okOnly: q.okOnly, price: q.price })); } catch (e) { /* pamięć przeglądarki niedostępna */ } }
+const optRange = q => { const a = +q.a, z = +q.z, st = Math.max(10, +q.s || 50), out = []; if (!(a > 0)) return []; if (!(z >= a)) return [Math.round(a)]; for (let v = a; v <= z + 1e-9 && out.length < 41; v += st) out.push(Math.round(v)); return out; };
+function optParams() {
+  const q = OPT.set, dm = optDims(), L = (on, arr, fb) => (on ? (arr.length ? arr : fb) : fb);
+  return { b: dm === 'rect' ? L(q.b.on, optRange(q.b), [0]) : [0], h: dm !== 'fixed' ? L(q.h.on, optRange(q.h), [0]) : [0], cls: L(q.cls.on, q.cls.list, ['']), d: L(q.d.on, q.d.list, [0]), ds: L(q.ds.on, q.ds.list, [0]) };
+}
+const optThreads = () => Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 1));
+function optCountTxt() {
+  const p = optParams(), n = p.b.length * p.h.length * p.cls.length * p.d.length * p.ds.length;
+  const t1 = n * 0.12 / optThreads(), t2 = n * 0.35;
+  const tt = v => v < 60 ? `${Math.max(1, Math.round(v))} s` : `${Math.round(v / 60)} min`;
+  return { n, html: `<b>${n}</b> ${n === 1 ? 'wariant' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'warianty' : 'wariantów'}` + (n ? ` · szacowany czas ${tt(t1)}–${tt(Math.max(t1, t2 / optThreads() * 1.6))}` : '') + (n > 3000 ? ' – <b class="ofail">za dużo (najwyżej 3000), zawęź zakres</b>' : n > 600 ? ' – dużo wariantów, obliczenia mogą potrwać' : '') };
+}
+const optCost = r => { const P = OPT.set.price, pc = (P.conc || {})[r.cls] || E.OPT_PRICE.conc[r.cls] || 400; return r.vol * pc + r.mass * (+P.steel || 0) + r.form * (+P.form || 0); };
+function optRank(list) {
+  const g = OPT.set.goal, f = OPT_KEY[g], lim = OPT.set.eta / 100;
+  list.forEach(r => { if (!r.pruned && r.vol !== undefined) r.cost = optCost(r); });
+  const ok = list.filter(r => r.ok && !r.pruned && (g !== 'eta' || r.eta <= lim + 1e-9)), bad = list.filter(r => !ok.includes(r));
+  ok.sort((a, b) => f(a) - f(b)); bad.sort((a, b) => (a.pruned ? 1 : 0) - (b.pruned ? 1 : 0) || (a.fails || []).length - (b.fails || []).length || (a.cost || 0) - (b.cost || 0));
+  return { ok, bad };
+}
+const optDimTxt = r => r.shape === 'circ' || (r.b === r.h && optDims() === 'circ') ? `⌀${r.h}` : r.b && r.h ? `${r.b}×${r.h}` : shapeTxt(S);
+/* ---------- obliczenia */
+function optStart() {
+  if (OPT.run) return;
+  if (!R || (R.errors && R.errors.length) || !R.res || !R.res.length) { toast('Najpierw popraw dane – obliczenia bieżącego projektu kończą się błędem albo brak kombinacji obciążeń.'); return; }
+  const c = optCountTxt(); if (!c.n) { toast('Brak wariantów – sprawdź zakres.'); return; } if (c.n > 3000) { toast(`Za dużo wariantów (${c.n}) – zawęź zakres (najwyżej 3000).`, 5000); return; }
+  const list = E.optVariants(optParams());
+  const base = JSON.parse(JSON.stringify(S)), o = { eta: OPT.set.eta / 100, price: OPT.set.price };
+  OPT.res = []; OPT.sort = null; OPT.all = false; OPT.at = new Date(); OPT.etaAt = OPT.set.eta; OPT.set.dimsEd = true;
+  const run = OPT.run = { list, i: 0, done: 0, skip: 0, seq: 0, busy: 0, total: list.length, t0: Date.now(), prune: {}, base, o, cancel: false, mode: 'main', ws: [] };
+  optRender($('#p-opt'));
+  optWorkers(run, ok => { if (run !== OPT.run) return; run.mode = ok ? 'worker' : 'main'; optProgress(); optPump(run); });
+}
+function optWorkers(run, cb) {
+  let src = ''; try { const el = document.getElementById('engsrc'); src = el ? el.textContent : ''; } catch (e) { src = ''; }
+  if (!src || src.length < 1000 || typeof Worker === 'undefined' || typeof Blob === 'undefined' || !window.URL) { cb(false); return; }
+  let url; try { url = URL.createObjectURL(new Blob([src + '\n' + OPT_WCODE], { type: 'text/javascript' })); } catch (e) { cb(false); return; }
+  const n = optThreads(), ws = []; let fin = false, tm = null;
+  const end = ok => { if (fin) return; fin = true; clearTimeout(tm); const good = ws.filter(w => w._ok && !w._dead);
+    ws.filter(w => !good.includes(w)).forEach(w => { try { w.terminate(); } catch (e) { /* */ } });
+    try { URL.revokeObjectURL(url); } catch (e) { /* */ }
+    run.ws = ok ? good : []; if (!ok) good.forEach(w => { try { w.terminate(); } catch (e) { /* */ } }); cb(ok && good.length > 0); };
+  tm = setTimeout(() => end(ws.some(w => w._ok)), 3000);
+  for (let i = 0; i < n; i++) {
+    let w; try { w = new Worker(url); } catch (e) { break; }
+    w.onmessage = ev => { const m = ev.data || {}; if (m.pong) { w._ok = true; if (ws.every(x => x._ok || x._dead)) end(true); return; } optGot(run, w, m); };
+    w.onerror = ev => { if (ev && ev.preventDefault) ev.preventDefault(); if (!w._ok) { w._dead = true; if (ws.every(x => x._ok || x._dead)) end(ws.some(x => x._ok)); } else optWErr(run, w); };
+    ws.push(w);
+    try { w.postMessage({ base: run.base }); w.postMessage({ ping: 1 }); } catch (e) { w._dead = true; }
+  }
+  if (!ws.length || ws.every(w => w._dead)) end(false);
+}
+function optNext(run) {
+  while (run.i < run.list.length) {
+    const v = run.list[run.i++], hf = run.prune[v.grp];
+    if (v.h > 0 && hf && v.h < hf) { OPT.res.push({ v, pruned: true, ok: false, fails: [], failTxt: [`pominięty – mniejszy od ${v.b > 0 ? v.b + '×' : optDims() === 'circ' ? '⌀' : 'h = '}${hf} mm, który nie spełnia warunków nawet przy największym zbrojeniu`], b: v.b || +run.base.geom.b, h: v.h, shape: run.base.geom.shape, cls: v.cls || run.base.mat.concrete }); run.skip++; run.done++; continue; }
+    return v;
+  }
+  return null;
+}
+function optPump(run) {
+  if (run !== OPT.run) return;
+  if (run.cancel) { optFinish(run); return; }
+  if (run.mode === 'worker') {
+    run.ws.forEach(w => { if (w._job || run.cancel) return; const v = optNext(run); if (!v) return; w._job = { id: ++run.seq, v }; run.busy++; try { w.postMessage({ id: w._job.id, v, o: run.o }); } catch (e) { optWErr(run, w); } });
+    if (!run.busy && run.i >= run.list.length) optFinish(run); else optProgress();
+    return;
+  }
+  const v = optNext(run); if (!v) { optFinish(run); return; }
+  setTimeout(() => { if (run !== OPT.run) return; if (run.cancel) { optFinish(run); return; }
+    let r; try { r = E.optVariant(run.base, v, run.o); } catch (e) { r = { v, ok: false, err: e.message, fails: [] }; }
+    optAdd(run, r); optPump(run); }, 0);
+}
+function optGot(run, w, m) { if (run !== OPT.run) return; const j = w._job; w._job = null; run.busy = Math.max(0, run.busy - 1); optAdd(run, m.r || { v: j && j.v, ok: false, fails: [] }); optPump(run); }
+function optWErr(run, w) {
+  const j = w._job; w._job = null; w._dead = true; try { w.terminate(); } catch (e) { /* */ }
+  run.ws = run.ws.filter(x => x !== w);
+  if (j) { run.busy = Math.max(0, run.busy - 1); optAdd(run, { v: j.v, ok: false, err: 'błąd wątku roboczego', fails: [], failTxt: ['błąd obliczeń wariantu'] }); }
+  if (!run.ws.length) run.mode = 'main';
+  optPump(run);
+}
+function optAdd(run, r) {
+  run.done++; r.v = r.v || {}; if (r.err && !r.failTxt) r.failTxt = [String(r.err)];
+  if (r.b === undefined) { const G = run.base.geom; r.shape = G.shape; r.b = r.v.b || (G.shape === 'circ' ? r.v.h || G.D : +G.b || 0); r.h = r.v.h || (G.shape === 'circ' ? G.D : +G.h || 0); r.cls = r.v.cls || run.base.mat.concrete; }
+  OPT.res.push(r);
+  if (r.dimFail && r.v.h > 0) { const k = r.v.grp; if (!run.prune[k] || r.v.h > run.prune[k]) run.prune[k] = r.v.h; }
+  if (Date.now() - (run.lastP || 0) > 250) { run.lastP = Date.now(); optProgress(); }
+}
+function optFinish(run) {
+  if (run.fin) return; run.fin = true;
+  (run.ws || []).forEach(w => { try { w.terminate(); } catch (e) { /* */ } }); run.ws = [];
+  if (OPT.run === run) OPT.run = null;
+  OPT.last = { total: run.total, done: run.done, skip: run.skip, ms: Date.now() - run.t0, mode: run.mode, cancel: run.cancel, nOk: OPT.res.filter(r => r.ok).length };
+  optStore();
+  const on = $('.tabs button.on'); if (on && on.dataset.tab === 'opt') optRender($('#p-opt')); else { rendered.opt = false; toast(`Optymalizacja zakończona: ${OPT.last.nOk} z ${OPT.last.done} wariantów spełnia wszystkie warunki – wyniki w zakładce „Optymalizacja”.`, 5000); }
+}
+function optProgress() {
+  const run = OPT.run, el = $('#optProgTxt'), bar = $('#optProgBar'); if (!el) return;
+  if (!run) { el.innerHTML = ''; if (bar) bar.style.width = '0'; return; }
+  const p = run.total ? run.done / run.total : 0, sp = (Date.now() - run.t0) / 1000, rest = p > 0.02 ? sp * (1 - p) / p : null;
+  if (bar) bar.style.width = (100 * p).toFixed(1) + '%';
+  el.innerHTML = `Obliczono <b>${run.done}</b> z ${run.total}${run.skip ? ` (pominięto ${run.skip})` : ''} · ${run.mode === 'worker' ? `${run.ws.length} ${run.ws.length === 1 ? 'wątek' : run.ws.length < 5 ? 'wątki' : 'wątków'}` : 'wątek główny'} · ${fmt(sp, 0)} s${rest !== null ? ` · pozostało ok. ${rest < 60 ? fmt(Math.max(1, rest), 0) + ' s' : fmt(rest / 60, 0) + ' min'}` : ''} · spełnia warunki: <b>${OPT.res.filter(r => r.ok).length}</b>`;
+}
+/* ---------- zastosowanie wariantu */
+function optApply(r) {
+  if (!r || !r.S) return;
+  OPT.prev = JSON.parse(JSON.stringify(S));
+  const N = E.normalize(JSON.parse(JSON.stringify(r.S)));
+  if (S.geom.shape === 'rect') { S.geom.b = N.geom.b; S.geom.h = N.geom.h; } else if (S.geom.shape === 'circ') S.geom.D = N.geom.D;
+  S.reb = N.reb; delete S.reb.fixD; S.stir = N.stir;
+  if (r.v && r.v.cls) { S.mat.concrete = N.mat.concrete; S.mat.autoC = false; S.mat.cDes = ''; S.mat.lockC = true; }
+  if (COLS) COLS[curC] = S;
+  prevStat = null; changed(true);
+  toast(`Zastosowano wariant ${optDimTxt(r)} mm, ${r.cls}, ${r.reb}. „Przywróć poprzedni projekt” w zakładce Optymalizacja cofa zmianę.`, 6000);
+  rendered.opt = false;
+}
+function optRestore() { if (!OPT.prev) return; S = E.normalize(OPT.prev); if (COLS) COLS[curC] = S; OPT.prev = null; prevStat = null; changed(true); toast('Przywrócono projekt sprzed zastosowania wariantu.'); rendered.opt = false; }
+/* ---------- widok */
+function optChips(key, all, fmtv, low) {
+  const q = OPT.set[key];
+  return `<div class="ochips">${all.map(v => `<button type="button" class="ochip${q.list.includes(v) ? ' on' : ''}${low && low(v) ? ' low' : ''}" data-chip="${key}" data-v="${v}" ${q.on ? '' : 'disabled'}${low && low(v) ? ' title="niższa od minimalnej klasy dla klasy ekspozycji (tabl. E.1N)"' : ''}>${fmtv(v)}</button>`).join('')}</div>`;
+}
+function optSetHTML() {
+  const q = OPT.set, mc = E.classIdx(E.minClsOf(S)), dm = optDims();
+  const rng = k => `<span class="orng">od <input class="oin" data-r="${k}.a" value="${q[k].a}" inputmode="numeric" ${q[k].on ? '' : 'disabled'}> do <input class="oin" data-r="${k}.z" value="${q[k].z}" inputmode="numeric" ${q[k].on ? '' : 'disabled'}> co <input class="oin" data-r="${k}.s" value="${q[k].s}" inputmode="numeric" ${q[k].on ? '' : 'disabled'}> mm</span>`;
+  const row = (k, lab, body, off) => `<div class="oprow${q[k].on ? '' : ' off'}"><label class="chk"><input type="checkbox" data-on="${k}" ${q[k].on ? 'checked' : ''}><span>${lab}</span></label><div class="opbody">${body}${q[k].on ? '' : `<div class="ocur">${off}</div>`}</div></div>`;
+  const cnt = optCountTxt();
+  const gOpts = OPT_GOALS.filter(([k]) => dm === 'rect' || k !== 'b').filter(([k]) => dm !== 'fixed' || k !== 'h').map(([k, t, d]) => `<label class="orad${q.goal === k ? ' on' : ''}"><input type="radio" name="ogoal" value="${k}" ${q.goal === k ? 'checked' : ''}><span><b>${dm === 'circ' && k === 'h' ? 'Najmniejsza średnica D' : t}</b><small>${dm === 'circ' && k === 'h' ? 'przy równej – niższy koszt' : d}</small></span></label>`).join('');
+  const clsP = [...new Set([...q.cls.list, S.mat.concrete])].sort((a, b) => E.classIdx(a) - E.classIdx(b));
+  const dimRows = dm === 'rect' ? row('b', 'Wymiar b', rng('b'), `bez zmian – b = ${S.geom.b} mm`) + row('h', 'Wymiar h', rng('h'), `bez zmian – h = ${S.geom.h} mm`)
+    : dm === 'circ' ? row('h', 'Średnica D', rng('h'), `bez zmian – D = ${S.geom.D} mm`)
+    : `<div class="oprow off"><span class="chk"><span>Wymiary przekroju</span></span><div class="opbody"><div class="ocur">bez zmian – ${esc(shapeTxt(S))} mm (wariantowanie wymiarów – dla przekroju prostokątnego i okrągłego)</div></div></div>`;
+  return `<div class="optgrid">
+    <div class="box optset"><div class="opth">1. Zakres wariantów</div>
+      ${dimRows}
+      ${row('cls', 'Klasa betonu', optChips('cls', E.CONC_NAMES.filter(n => E.classIdx(n) <= E.classIdx('C50/60') && E.classIdx(n) >= E.classIdx('C16/20')), v => v, v => E.classIdx(v) < mc), `bez zmian – ${S.mat.autoC ? `Auto (${esc(S.mat.concrete)})` : esc(S.mat.concrete)}`)}
+      ${row('d', 'Średnica prętów podłużnych', optChips('d', OPT_DB.filter(d => d >= S.coef.phiMin), v => '⌀' + v), 'dobór automatyczny (jak „Dobierz zbrojenie”)')}
+      ${row('ds', 'Średnica strzemion', optChips('ds', OPT_DS, v => '⌀' + v), `${S.stir.d === 'auto' ? 'automatycznie wg ⌀ prętów (9.5.3(1))' : '⌀' + S.stir.d} – program może ją zwiększyć, gdy wymaga tego ⌀ prętów`)}
+      <p class="hint">${(S.geom.parts || []).length ? 'Odcinki o zmiennym przekroju pozostają bez zmian. ' : ''}${COLS && COLS.length > 1 ? 'Wariantowany jest bieżący słup (zakładka u góry schematu). ' : ''}Liczba i układ prętów, strzemiona, szpilki i rozstawy dobierane są w każdym wariancie automatycznie – tak, by spełnić wszystkie warunki z Podsumowania (SGN, SGU, konstrukcyjne, pożar).</p>
+      <div class="ocount" id="optCount">${cnt.html}</div>
+    </div>
+    <div class="box optgoal"><div class="opth">2. Cel optymalizacji</div><div class="orads">${gOpts}</div>
+      <div class="opth">3. Warunki i ceny</div>
+      <div class="oprow2"><label for="optEta">Dopuszczalne wykorzystanie η ≤</label><span><input class="oin" id="optEta" value="${q.eta}" inputmode="numeric"> %</span></div>
+      <details class="oprice"><summary>Ceny jednostkowe – przykładowe, wpisz własne</summary>
+        <div class="opgrid">${clsP.map(c => `<label>${c}<span><input class="oin" data-pc="${c}" value="${q.price.conc[c] !== undefined ? q.price.conc[c] : ''}" inputmode="decimal"> zł/m³</span></label>`).join('')}
+        <label>Stal zbrojeniowa z robocizną<span><input class="oin" data-ps="steel" value="${q.price.steel}" inputmode="decimal"> zł/kg</span></label>
+        <label>Deskowanie (boki słupa)<span><input class="oin" data-ps="form" value="${q.price.form}" inputmode="decimal"> zł/m²</span></label></div>
+        <p class="hint">Koszt = V<sub>betonu</sub>·cena klasy + masa stali·cena stali + powierzchnia deskowania·cena deskowania. Zmiana cen przelicza ranking bez ponownych obliczeń.</p></details>
+    </div></div>
+    <div class="optbar"><button class="btn pri" id="optGo" ${OPT.run ? 'disabled' : ''}>Oblicz warianty</button><button class="btn" id="optStop" ${OPT.run ? '' : 'disabled'}>Przerwij</button><button class="btn" id="optDef" ${OPT.run ? 'disabled' : ''} title="Zakres wokół bieżącego przekroju, klasa minimalna i dwie wyższe, średnice wokół obecnej">Zakres domyślny</button>
+      <span class="oprog"><i id="optProgBar" style="width:0"></i></span><span class="oprogt" id="optProgTxt"></span></div>`;
+}
+function optResHTML() {
+  if (!OPT.res.length) return OPT.run ? '' : `<div class="hint keep oempty">Ustaw zakres wariantów i cel, potem „Oblicz warianty”. Dla każdego wariantu program dobiera zbrojenie tak jak „Dobierz zbrojenie” (wszystkie warunki SGN i SGU, wymagania konstrukcyjne) i liczy masę stali, beton, deskowanie, koszt, liczbę prętów i średnic oraz wykorzystanie nośności. Najlepszy wariant można od razu zastosować w projekcie.</div>`;
+  const g = OPT.set.goal, gT = (OPT_GOALS.find(x => x[0] === g) || OPT_GOALS[0])[1], { ok, bad } = optRank(OPT.res), best = ok[0], L = OPT.last;
+  let cur = null; try { if (R && !R.errors.length && R.lay && R.lay.n) { cur = E.optMetrics(R, { eta: OPT.set.eta / 100, price: OPT.set.price }); cur.cost = optCost(cur); } } catch (e) { cur = null; }
+  const pct = (a, b) => (b > 0 ? (Math.abs(a - b) / b < 0.005 ? 'bez zmian' : `${a <= b ? '−' : '+'}${fmt(Math.abs(a - b) / b * 100, 0)}%`) : '');
+  const at = OPT.at ? `${String(OPT.at.getHours()).padStart(2, '0')}:${String(OPT.at.getMinutes()).padStart(2, '0')}` : '';
+  let h = `<div class="optres">`;
+  h += `<p class="hint keep">Wyniki z ${at} – dla danych z tej chwili${L ? ` · obliczono ${L.done - L.skip} z ${L.total} wariantów${L.skip ? `, pominięto ${L.skip} (przekroje mniejsze od niespełniających)` : ''}${L.cancel ? ', <b>przerwano</b>' : ''} · ${fmt(L.ms / 1000, 0)} s (${L.mode === 'worker' ? 'wątki robocze' : 'wątek główny'})` : ''} · <b>${ok.length}</b> spełnia wszystkie warunki${OPT.etaAt !== OPT.set.eta ? ` · <b>limit η zmieniony (${OPT.etaAt}% → ${OPT.set.eta}%) – oblicz ponownie</b>` : ''}</p>`;
+  if (best) {
+    const val = OPT_NUM[g], vb = val(best), vc = cur ? val(cur) : null;
+    h += `<div class="obest"><div class="obh">Najlepszy wariant – ${esc(gT.toLowerCase())}</div>
+      <div class="obv"><b>${optDimTxt(best)} mm</b> · ${esc(best.cls)} · ${esc(best.reb)} (ρ = ${fmt(best.rho * 100, 2)}%) · strzemiona ⌀${best.ds} co ${best.s}${best.sRed && best.sRed < best.s ? ` / ${best.sRed}` : ''} mm${best.nPin ? ` · szpilki ${best.nPin}` : ''}</div>
+      <div class="obm"><span><small>koszt</small>${fmt(best.cost, 0)} zł</span><span><small>stal</small>${fmt(best.mass, 1)} kg</span><span><small>beton</small>${fmt(best.vol, 3)} m³</span><span><small>stopień zbrojenia</small>${fmt(best.kgm3, 0)} kg/m³</span><span><small>pręty podłużne</small>${best.nBars} szt.</span><span><small>średnice</small>${best.diasAll.map(d => '⌀' + d).join(' ')}</span><span><small>wykorzystanie</small>η = ${fmt(best.eta * 100, 0)}%</span></div>
+      ${cur ? `<div class="obc">Obecny projekt (${optDimTxt(cur)} mm, ${esc(cur.cls)}, ${esc(cur.reb)}): ${OPT_TXT[g](vc)} → ${OPT_TXT[g](vb)}${['cost', 'mass', 'kgm3', 'vol'].includes(g) && vc > 0 ? ` (${pct(vb, vc)})` : ''}${cur.ok ? '' : ' · obecny projekt nie spełnia wszystkich warunków'}</div>` : ''}
+      <div class="obb"><button class="btn pri" data-oapply="${OPT.res.indexOf(best)}">Zastosuj w projekcie</button>${OPT.prev ? '<button class="btn" id="optUndo">Przywróć poprzedni projekt</button>' : ''}</div></div>`;
+    h += optChart(ok.slice(0, 12), g, cur);
+  } else h += `<div class="msg warn">Żaden wariant nie spełnia wszystkich warunków${OPT.set.goal === 'eta' ? ` przy η ≤ ${OPT.set.eta}%` : ''}. Rozszerz zakres (większe wymiary, wyższe klasy betonu, inne średnice) – w tabeli poniżej powody niespełnienia.</div>${OPT.prev ? '<div class="obb"><button class="btn" id="optUndo">Przywróć poprzedni projekt</button></div>' : ''}`;
+  const sk = OPT.sort, rows0 = OPT.set.okOnly ? ok : ok.concat(bad);
+  let rows = rows0.slice();
+  if (sk) { const F = { bh: r => r.h * 1e4 + r.b, cls: r => E.classIdx(r.cls), mass: r => r.mass, kgm3: r => r.kgm3, vol: r => r.vol, cost: r => r.cost, bars: r => r.nBars, dia: r => r.nDia, eta: r => r.eta }[sk.k];
+    if (F) rows.sort((a, b) => { const va = a.pruned || a.vol === undefined ? Infinity : F(a), vb = b.pruned || b.vol === undefined ? Infinity : F(b); return (va === vb ? 0 : va < vb ? -1 : 1) * (va === Infinity || vb === Infinity ? 1 : sk.d); }); }
+  const nAll = rows.length, lim = OPT.all ? nAll : Math.min(nAll, 60); rows = rows.slice(0, lim);
+  const th = (k, t, tit) => `<th${k ? ` data-sk="${k}" class="srt${sk && sk.k === k ? ' on' : ''}"` : ''}${tit ? ` title="${tit}"` : ''}>${t}${sk && sk.k === k ? (sk.d > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+  h += `<div class="otools"><div class="opth">Warianty</div><label class="chk sm"><input type="checkbox" id="optOkOnly" ${OPT.set.okOnly ? 'checked' : ''}> tylko spełniające wszystkie warunki</label>${sk ? '<button class="lnk" id="optSortRst">sortuj wg celu</button>' : ''}</div>`;
+  h += `<div class="tscroll"><table class="otab"><thead><tr><th>#</th>${th('bh', optDims() === 'circ' ? 'D [mm]' : 'b×h [mm]')}${th('cls', 'Beton')}${th('', 'Zbrojenie podłużne')}${th('', 'Strzemiona')}${th('mass', 'Stal [kg]')}${th('kgm3', 'kg/m³')}${th('vol', 'Beton [m³]')}${th('cost', 'Koszt [zł]')}${th('bars', 'Pręty [szt.]', 'pręty podłużne w przekroju')}${th('dia', 'Średnice')}${th('eta', 'η max')}<th>Warunki</th><th></th></tr></thead><tbody>`;
+  rows.forEach(r => {
+    const i = OPT.res.indexOf(r), rank = ok.indexOf(r);
+    if (r.pruned || r.vol === undefined) { h += `<tr class="obad opr"><td></td><td>${optDimTxt(r)}</td><td>${esc(r.cls || '')}</td><td colspan="9" class="ofail">${esc((r.failTxt || []).join('; ') || 'brak wyniku')}</td><td></td><td></td></tr>`; return; }
+    h += `<tr class="${r === best ? 'obst' : ''}${r.ok ? '' : ' obad'}"><td>${rank >= 0 ? rank + 1 : ''}</td><td><b>${optDimTxt(r)}</b></td><td>${esc(r.cls)}</td><td>${esc(r.reb)} <small class="ocur">ρ = ${fmt(r.rho * 100, 2)}%</small></td><td class="nw">⌀${r.ds} co ${r.s}${r.sRed && r.sRed < r.s ? `/${r.sRed}` : ''}${r.nPin ? ` +${r.nPin} szp.` : ''}</td>
+      <td class="n">${fmt(r.mass, 1)}</td><td class="n">${fmt(r.kgm3, 0)}</td><td class="n">${fmt(r.vol, 3)}</td><td class="n">${fmt(r.cost, 0)}</td><td class="n">${r.nBars}</td><td>${r.diasAll.map(d => '⌀' + d).join(' ')}</td><td class="n">${fmt(r.eta * 100, 0)}%</td>
+      <td>${r.ok ? '<span class="st ok">spełnione</span>' : `<span class="ofail">${esc((r.failTxt || []).join('; '))}</span>`}</td><td>${r.S ? `<button class="btn sm" data-oapply="${i}">Zastosuj</button>` : ''}</td></tr>`;
+  });
+  h += `</tbody></table></div>`;
+  if (nAll > lim) h += `<button class="btn sm" id="optMore">Pokaż wszystkie (${nAll})</button>`;
+  h += `<p class="hint">Kliknij nagłówek kolumny, aby posortować. „Zastosuj” przenosi do projektu wymiary, klasę betonu, zbrojenie podłużne i strzemiona wariantu (pozostałe dane bez zmian).</p></div>`;
+  return h;
+}
+// ranking najlepszych wariantów: wykres punktowy wartości celu, linia przerywana – obecny projekt
+function optChart(list, g, cur) {
+  if (!list.length) return '';
+  const W = 760, rowH = 22, top = 58, padL = 290, padR = 96, H = top + list.length * rowH + 8, val = OPT_NUM[g], tx = (x, y, t, o) => `<text x="${x}" y="${y}" font-size="${o.fs || 11}" text-anchor="${o.a || 'middle'}" fill="${o.c || '#1b2230'}"${o.w ? ` font-weight="${o.w}"` : ''}>${t}</text>`;
+  const vals = list.map(val), vc = cur && isFinite(val(cur)) && val(cur) > 0 ? val(cur) : null, all = vc !== null ? vals.concat(vc) : vals;
+  let lo = Math.min(...all), hi = Math.max(...all); if (hi - lo < 1e-9) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const X = v => padL + (W - padL - padR) * (v - lo) / (hi - lo), gT = (OPT_GOALS.find(x => x[0] === g) || OPT_GOALS[0])[1];
+  let s = `<svg class="ochart" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="Ranking wariantów – ${esc(gT)}">`;
+  s += tx(8, 16, `Najlepsze warianty – ${esc(gT.toLowerCase())}`, { fs: 12, a: 'start', w: 650 });
+  s += `<line x1="${padL}" y1="${top - 6}" x2="${W - padR}" y2="${top - 6}" stroke="#cfd4db" stroke-width="1"/>` + tx(padL, top - 12, esc(OPT_TXT[g](lo + pad).replace('_ck', 'ck')), { fs: 10, a: 'start', c: '#7a8494' }) + tx(W - padR, top - 12, esc(OPT_TXT[g](hi - pad).replace('_ck', 'ck')), { fs: 10, a: 'end', c: '#7a8494' });
+  list.forEach((r, i) => {
+    const y = top + i * rowH + rowH / 2, v = vals[i], lab = `${optDimTxt(r)} · ${r.cls} · ${r.reb || ''}`, c = i === 0 ? '#1d7f3c' : '#1d5bb8';
+    if (i % 2 === 0) s += `<rect x="${padL - 4}" y="${(y - rowH / 2).toFixed(1)}" width="${W - padL - padR + 8}" height="${rowH}" fill="#f3f4f6"/>`;
+    s += tx(padL - 10, y + 4, esc(lab.length > 44 ? lab.slice(0, 43) + '…' : lab), { fs: 11, a: 'end', c: i === 0 ? '#1d7f3c' : '#39414f', w: i === 0 ? 650 : null });
+    s += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${X(v).toFixed(1)}" y2="${y.toFixed(1)}" stroke="${c}" stroke-width="2" opacity=".35"/><circle cx="${X(v).toFixed(1)}" cy="${y.toFixed(1)}" r="${i === 0 ? 5.5 : 4.5}" fill="${c}"><title>${esc(lab)}: ${esc(OPT_TXT[g](v))}</title></circle>`;
+    s += tx(W - padR + 10, y + 4, esc(OPT_TXT[g](v).replace('_ck', 'ck')), { fs: 11, a: 'start', c: i === 0 ? '#1d7f3c' : '#39414f', w: i === 0 ? 650 : null });
+  });
+  if (vc !== null) { const x = X(vc); s += `<line x1="${x.toFixed(1)}" y1="${top - 6}" x2="${x.toFixed(1)}" y2="${H - 4}" stroke="#a35d00" stroke-width="1.4" stroke-dasharray="5 3"/>` + tx(Math.min(Math.max(x, padL + 60), W - padR - 60), 32, `obecny projekt: ${esc(OPT_TXT[g](vc).replace('_ck', 'ck'))}`, { fs: 10.5, c: '#a35d00' }); }
+  return s + '</svg>';
+}
+function optRender(el) {
+  if (!el) return; optInit();
+  el.innerHTML = `<div class="dsumx"></div><div class="h2">Optymalizacja – wariantowanie przekroju, betonu i zbrojenia<small>warianty wymiarów, klas betonu i średnic prętów; w każdym pełny dobór zbrojenia i sprawdzenie wszystkich warunków</small></div>
+    ${optSetHTML()}<div id="optOut">${optResHTML()}</div>`;
+  renderDsum();
+  optBind(el); themeSvgIn(el); optProgress();
+}
+function optOutRender() { const o = $('#optOut'); if (!o) return; o.innerHTML = optResHTML(); optBindOut(o); themeSvgIn(o); }
+function optBind(el) {
+  const q = OPT.set, cnt = () => { const c = $('#optCount', el); if (c) c.innerHTML = optCountTxt().html; };
+  $$('[data-on]', el).forEach(c => c.addEventListener('change', () => { q[c.dataset.on].on = c.checked; if (c.dataset.on === 'b' || c.dataset.on === 'h') q.dimsEd = true; optStore(); optRender(el); }));
+  $$('[data-chip]', el).forEach(b => b.addEventListener('click', () => { const k = b.dataset.chip, v = k === 'cls' ? b.dataset.v : +b.dataset.v, L = q[k].list; const i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v);
+    L.sort((a, c) => (k === 'cls' ? E.classIdx(a) - E.classIdx(c) : a - c)); optStore(); optRender(el); }));
+  $$('[data-r]', el).forEach(inp => inp.addEventListener('input', () => { const [k, f] = inp.dataset.r.split('.'), v = parseNum(inp.value); inp.classList.toggle('bad', !(v > 0)); if (v > 0) { q[k][f] = v; q.dimsEd = true; } cnt(); }));
+  $$('input[name="ogoal"]', el).forEach(r => r.addEventListener('change', () => { q.goal = r.value; OPT.sort = null; $$('.orad', el).forEach(l => l.classList.toggle('on', l.contains(r) && r.checked)); optStore(); optOutRender(); }));
+  const eta = $('#optEta', el); if (eta) eta.addEventListener('change', () => { const v = parseNum(eta.value); if (v === null || v < 50 || v > 100) { eta.classList.add('bad'); toast('Dopuszczalne wykorzystanie: od 50 do 100%.'); return; } eta.classList.remove('bad'); q.eta = Math.round(v); optStore(); optOutRender(); });
+  $$('[data-pc]', el).forEach(inp => inp.addEventListener('change', () => { const v = parseNum(inp.value); if (v > 0) { q.price.conc[inp.dataset.pc] = v; optStore(); optOutRender(); } }));
+  $$('[data-ps]', el).forEach(inp => inp.addEventListener('change', () => { const v = parseNum(inp.value); if (v !== null && v >= 0) { q.price[inp.dataset.ps] = v; optStore(); optOutRender(); } }));
+  const go = $('#optGo', el); if (go) go.onclick = optStart;
+  const st = $('#optStop', el); if (st) st.onclick = () => { if (OPT.run) { OPT.run.cancel = true; if (OPT.run.mode === 'worker') optFinish(OPT.run); } };
+  const df = $('#optDef', el); if (df) df.onclick = () => { const keep = { goal: q.goal, eta: q.eta, okOnly: q.okOnly, price: q.price }; OPT.set = Object.assign(optDefaults(), keep); optStore(); optRender(el); };
+  optBindOut($('#optOut', el));
+}
+function optBindOut(o) {
+  if (!o) return;
+  $$('[data-oapply]', o).forEach(b => b.addEventListener('click', () => optApply(OPT.res[+b.dataset.oapply])));
+  const u = $('#optUndo', o); if (u) u.onclick = optRestore;
+  const ok = $('#optOkOnly', o); if (ok) ok.addEventListener('change', () => { OPT.set.okOnly = ok.checked; optStore(); optOutRender(); });
+  const mr = $('#optMore', o); if (mr) mr.onclick = () => { OPT.all = true; optOutRender(); };
+  const rs = $('#optSortRst', o); if (rs) rs.onclick = () => { OPT.sort = null; optOutRender(); };
+  $$('th[data-sk]', o).forEach(t => t.addEventListener('click', () => { const k = t.dataset.sk; OPT.sort = OPT.sort && OPT.sort.k === k ? { k, d: -OPT.sort.d } : { k, d: 1 }; optOutRender(); }));
 }
 
 /* ------------------------------------------------- zakładka Zbrojenie słupa */

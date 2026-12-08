@@ -91,8 +91,18 @@ function partData(R, S, h, full) {
       if (it.zN !== '' && it.zN !== undefined && zt(it.zN) && (it.eh || it.eb)) parts.push(`moment skupiony N·e w miejscu przyłożenia (wspornik / belka oparta na słupie)`);
       if (it.Myt || it.Myb) parts.push(`M<sub>y</sub>: głowica ${f(it.Myt, 2)}, podstawa ${f(it.Myb, 2)} kNm`); if (it.Mzt || it.Mzb) parts.push(`M<sub>z</sub>: głowica ${f(it.Mzt, 2)}, podstawa ${f(it.Mzb, 2)} kNm`);
       if (it.Hh) parts.push(`H<sub>h</sub> = ${f(it.Hh, 2)} kN${zt(it.zH)}`); if (it.Hb) parts.push(`H<sub>b</sub> = ${f(it.Hb, 2)} kN${zt(it.zH)}`); if (it.qh) parts.push(`q<sub>h</sub> = ${f(it.qh, 2)} kN/m`); if (it.qb) parts.push(`q<sub>b</sub> = ${f(it.qb, 2)} kN/m`);
-      o += line(`<b>${esc(it.id)}</b> – ${esc(it.name || '')} (${it.perm ? 'stałe' : esc(it.psi.name)}${it.pm ? ', działa w obu kierunkach ±' : ''}${it.perm ? '' : `; ψ₀ = ${f(it.psi.p0, 2)}, ψ₁ = ${f(it.psi.p1, 2)}, ψ₂ = ${f(it.psi.p2, 2)}`}): ${parts.join('; ') || 'brak wartości'}`);
+      const lt = it.lt || 'F', pl = it.dir === 'z' ? 'b' : 'h';
+      if (lt === 'q' || lt === 'tr' || lt === 'tri') { const pr = window.EC2.profOf(it, g.L); if (pr.length) parts.push(`obciążenie poziome ${lt === 'q' ? 'równomierne' : lt === 'tr' ? 'trapezowe' : 'trójkątne'} w płaszczyźnie ${pl}: ${pr.map(p => `q(z = ${f(p[0] / 1000, 2)} m) = ${f(p[1], 2)} kN/m`).join(', ')}`); }
+      if (lt === 'M' && it.C) parts.push(`moment skupiony M<sub>${it.dir === 'z' ? 'z' : 'y'}</sub> = ${f(it.C, 2)} kNm ${zt(it.zC) || 'w głowicy'}`);
+      if (lt === 'T' && it.dT) { const gd = g.dir[it.dir === 'z' ? 'z' : 'y']; parts.push(`różnica temperatur boków ΔT = ${f(it.dT, 1)} K w płaszczyźnie ${pl}: krzywizna wymuszona κ = α<sub>T</sub>·ΔT/h = 10⁻⁵ · ${f(it.dT, 1)} / ${f(gd.depth, 0)} = ${f(1e-5 * it.dT / gd.depth * 1e6, 3)}·10⁻⁶ 1/mm, sztywność E<sub>cm</sub>·I<sub>c</sub> (przekrój niezarysowany)`); }
+      o += line(`<b>${esc(it.id)}</b> – ${esc(it.name || '')} (${it.perm ? 'stałe' : esc(it.psi.name)}${it.pm ? ', działa w obu kierunkach ±' : ''}${it.perm ? '' : `; ψ₀ = ${f(it.psi.p0, 2)}, ψ₁ = ${f(it.psi.p1, 2)}, ψ₂ = ${f(it.psi.p2, 2)}`}${it.gname ? `; ${esc(it.gname)}${it.srcG ? ' – osobne źródło' : ''}` : ''}): ${parts.join('; ') || 'brak wartości'}`);
     });
+    const grs = (S.loads.groups || []).filter(q => R.items.some(it => it.grp === q.id));
+    if (grs.length) {
+      o += H3('Grupy obciążeń');
+      grs.forEach(q => { const mem = R.items.filter(it => it.grp === q.id).map(it => it.id).join(', ');
+        o += line(q.kind === 'perm' ? `<b>${esc(window.EC2.grpLabel(q))}</b> – obciążenia stałe (${mem})${q.sep ? ': osobne źródło – w kombinacjach SGN z γ<sub>G,sup</sub> albo γ<sub>G,inf</sub> niezależnie od pozostałych obciążeń stałych' : ': razem z pozostałymi obciążeniami stałymi'}` : `<b>${esc(window.EC2.grpLabel(q))}</b> – ${esc(window.EC2.psiOf(q).name)} (${mem}): obciążenia działają razem jako jedno oddziaływanie zmienne – wszystkie albo żadne, jeden współczynnik (wiodące γ<sub>Q</sub> albo γ<sub>Q</sub>·ψ₀)${q.pm ? '; dwukierunkowe ±' : ''}`, 'PN-EN 1990, 1.5.3.1'); });
+    }
     o += H3('Kombinacje oddziaływań');
     o += line(S.loads.comb === '610' ? `SGN – wzór (6.10): γ<sub>G,sup</sub> = ${f(S.loads.gG, 2)}, γ<sub>G,inf</sub> = ${f(S.loads.gGinf, 2)}, γ<sub>Q</sub> = ${f(S.loads.gQ, 2)}` : `SGN – wzory (6.10a) i (6.10b): γ<sub>G,sup</sub> = ${f(S.loads.gG, 2)}, ξ = ${f(S.loads.xi, 2)}, γ<sub>G,inf</sub> = ${f(S.loads.gGinf, 2)}, γ<sub>Q</sub> = ${f(S.loads.gQ, 2)}`, 'PN-EN 1990, 6.4.3.2');
     o += line(`Liczba kombinacji SGN: ${R.combos.U.length} (każde obciążenie zmienne obecne lub nie, kolejno wiodące, obciążenia dwukierunkowe z oboma znakami, ciężar stały z γ<sub>G,sup</sub> i γ<sub>G,inf</sub>); SGU: charakterystycznych ${R.combos.K.length} (6.14b), quasi-stałych ${R.combos.QP.length} (6.16b).`);
@@ -104,6 +114,23 @@ function partData(R, S, h, full) {
     top.forEach(q => { o += line(`<b>${esc(q.c.name)}</b>: ${esc(E.comboDesc(q.c, R.items))} → N<sub>Ed</sub> = ${f(q.fr.Ntop / 1e3, 1)} kN (głowica) / ${f(q.fr.Nbot / 1e3, 1)} kN (podstawa); M<sub>0y</sub>: ${f(q.y.Mt / 1e6, 2)} / ${f(q.y.Mb / 1e6, 2)} kNm; M<sub>0z</sub>: ${f(q.z.Mt / 1e6, 2)} / ${f(q.z.Mb / 1e6, 2)} kNm; η = ${isFinite(q.u) ? f(q.u * 100, 0) + '%' : '∞'}`); });
   }
   o += `<div class="fig">${['y', 'z'].map(d => D.schemeSVG(R, S, d, { W: 330, H: 440, diag: 'M' })).join('')}</div>`;
+  // obwiednie sił wewnętrznych i reakcje podporowe (jak w BelkaŻB)
+  if (full && R.res.length) {
+    const ev = D.envData(R), n = ev.n, L = R.g.L, K = (R.combos.K || []).length > 0;
+    const at = (arr, mx) => { const i = arr.reduce((a, v, j) => (mx ? (v > arr[a] ? j : a) : (v < arr[a] ? j : a)), 0); return { v: arr[i], x: i / n * L / 1000 }; };
+    const ex = (lab, arr, mx, u) => { const q = at(arr, mx); return `${lab} = ${f(q.v, 1)} ${u} (x = ${f(q.x, 2)} m)`; };
+    o += H3('Obwiednie sił wewnętrznych SGN i reakcje podporowe');
+    ['y', 'z'].forEach(d => { const e = ev[d]; o += line(`Płaszczyzna ${d === 'y' ? 'h' : 'b'}: ${ex(`M<sub>${d},Ed,max</sub>`, e.Mx, true, 'kNm')}, ${ex(`M<sub>${d},Ed,min</sub>`, e.Mn, false, 'kNm')}; I rząd: ${ex('M<sub>0Ed,max</sub>', e.M0x, true, 'kNm')}, ${ex('M<sub>0Ed,min</sub>', e.M0n, false, 'kNm')}; ${ex(`V<sub>Ed,max</sub>`, e.Vx, true, 'kN')}, ${ex(`V<sub>Ed,min</sub>`, e.Vn, false, 'kN')}.`); });
+    o += line(`Siła podłużna: N<sub>Ed,max</sub> = ${f(ev.N.Nx[0], 1)} kN (podstawa), N<sub>Ed,min</sub> = ${f(Math.min(...ev.N.Nn), 1)} kN; M<sub>Ed</sub> z imperfekcją e<sub>i</sub> i efektami II rzędu w kierunku niekorzystnym (jak w sprawdzeniach nośności)${K ? ', M<sub>k</sub> – obwiednia kombinacji charakterystycznych (I rząd)' : ''}.`);
+    const mkM = d => { const e = ev[d], se = [{ v: e.Mx, c: D.C.red, fill: D.C.red, w: 2, l: 'M_Ed,max' }, { v: e.Mn, c: D.C.red, fill: D.C.red, w: 2, l: 'M_Ed,min' }, { v: e.M0x, c: D.C.acc, dash: '6 3', w: 1.2, l: '' }, { v: e.M0n, c: D.C.acc, dash: '6 3', w: 1.2, l: '' }];
+      const lg = [{ l: 'M_Ed max/min', c: D.C.red }, { l: 'M_0Ed', c: D.C.acc, dash: '6 3' }]; if (K) { se.push({ v: e.Mkx, c: D.C.ok, dash: '2 3', w: 1.2, l: '' }, { v: e.Mkn, c: D.C.ok, dash: '2 3', w: 1.2, l: '' }); lg.push({ l: 'M_k', c: D.C.ok, dash: '2 3' }); }
+      return D.heightChart({ W: 220, H: 360, L, title: `M_${d} – płaszczyzna ${d === 'y' ? 'h' : 'b'} [kNm]`, unit: `M_${d} [kNm]`, series: se, legend: lg, marks: D.envMarks(e.Mx, e.Mn, D.C.red, '#9a3b40') }); };
+    const ey = ev.y, ez = ev.z;
+    const vCh = D.heightChart({ W: 210, H: 360, L, title: 'V_Ed [kN]', unit: 'V [kN]', series: [{ v: ey.Vx, c: D.C.red, w: 1.8 }, { v: ey.Vn, c: D.C.red, w: 1.8 }, { v: ez.Vx, c: D.C.vio, w: 1.8 }, { v: ez.Vn, c: D.C.vio, w: 1.8 }], legend: [{ l: 'V_h', c: D.C.red }, { l: 'V_b', c: D.C.vio }], marks: D.envMarks(ey.Vx, ey.Vn, D.C.red).concat(D.envMarks(ez.Vx, ez.Vn, D.C.vio)) });
+    const nCh = D.heightChart({ W: 170, H: 360, L, dp: 0, title: 'N_Ed [kN]', unit: 'N [kN]', series: [{ v: ev.N.Nx, c: D.C.vio, fill: D.C.vio, w: 1.8 }, { v: ev.N.Nn, c: D.C.vio, dash: '5 3', w: 1.4 }], legend: [{ l: 'max', c: D.C.vio }, { l: 'min', c: D.C.vio, dash: '5 3' }], marks: D.envMarks(ev.N.Nx, ev.N.Nn, D.C.vio, D.C.vio, 0) });
+    o += `<div class="fig">${mkM('y')}${mkM('z')}${vCh}${nCh}</div>`;
+    o += `<div class="fig">${D.reacSVG(R, { W: 420 })}</div>`;
+  }
   return o;
 }
 

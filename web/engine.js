@@ -92,7 +92,11 @@ const PSI = {
   W: { name: 'Wiatr', p0: 0.6, p1: 0.2, p2: 0.0 },
   T: { name: 'Temperatura (nie pożar)', p0: 0.6, p1: 0.5, p2: 0.0 },
 };
-const VAR_KINDS = { imp: 'Obciążenie użytkowe', snow: 'Obciążenie śniegiem', wind: 'Oddziaływanie wiatru', other: 'Inne obciążenie zmienne' };
+const VAR_KINDS = { imp: 'Obciążenie użytkowe', snow: 'Obciążenie śniegiem', wind: 'Oddziaływanie wiatru', temp: 'Oddziaływanie temperatury', other: 'Inne obciążenie zmienne' };
+// rodzaje obciążeń (okno „Obciążenia” – kafelki jak w BelkaŻB 2.16+): N – siła pionowa (mimośrodowa), H – siła pozioma, q – poziome rozłożone,
+// tr – trapezowe, tri – trójkątne, M – moment skupiony, F – siły z analizy ramy (N, momenty na końcach, H, q – pełny zestaw), T – temperatura ΔT
+const LOAD_TYPES = ['N', 'H', 'q', 'tr', 'tri', 'M', 'F', 'T'];
+const ALPHA_T = 1e-5;                            // współczynnik rozszerzalności cieplnej betonu (3.1.3(5))
 
 // PN-EN 1992-1-2, Tablica 5.2a – słupy prostokątne i okrągłe (metoda A): [b_min, a, wymagane ≥ 8 prętów]
 // kolumny: μ_fi = 0,2 | 0,5 | 0,7 ; ostatnia pozycja – słup eksponowany z jednej strony (μ_fi = 0,7)
@@ -144,7 +148,8 @@ const XI = Array.from({ length: NPT + 1 }, (_, i) => i / NPT);
 
 /* ---------------------------------------------------------------- stan */
 function newItem(kind, o) {
-  return Object.assign({ kind, name: '', cat: 'B', alt: 'low', N: 0, eh: 0, eb: 0, Hh: 0, Hb: 0, qh: 0, qb: 0, Myt: 0, Myb: 0, Mzt: 0, Mzb: 0, pm: kind === 'wind', off: false, p0: 0.7, p1: 0.5, p2: 0.3 }, o || {});
+  return Object.assign({ kind, name: '', cat: 'B', alt: 'low', N: 0, eh: 0, eb: 0, Hh: 0, Hb: 0, qh: 0, qb: 0, Myt: 0, Myb: 0, Mzt: 0, Mzb: 0, pm: kind === 'wind', off: false, p0: 0.7, p1: 0.5, p2: 0.3,
+    lt: '', dir: 'y', grp: '', z1: '', z2: '', q1: 0, q2: 0, tri: 'up', qm: 0, zw: '', C: 0, zC: '', dT: 0 }, o || {});
 }
 function newRow(o) { return Object.assign({ name: '', N: 0, Myt: 0, Myb: 0, Mzt: 0, Mzb: 0, Vy: '', Vz: '', off: false }, o || {}); }
 function defaultState() {
@@ -160,7 +165,7 @@ function defaultState() {
     env: { exp: 'XC1', expF: '-', expA: '-', life: 50, scSel: 'auto', qc: false, scRed: false, dcdev: 10, dcg: 0, dcst: 0, dcadd: 0, cnomSel: 'auto', cnomVal: 30, cf: { top: 'auto', bot: 'auto', lft: 'auto', rgt: 'auto' } },
     loads: {
       mode: 'cases', sw: true, comb: '610ab', gG: 1.35, gGinf: 1.0, gQ: 1.5, xi: 0.85,
-      items: [],
+      items: [], groups: [],
       direct: [],
       rqp: 0.6, rk: 0.74,
     },
@@ -189,20 +194,62 @@ function exampleState() {
 }
 function psiOf(it) {
   if (it.kind === 'imp') return PSI[it.cat] || PSI.B;
+  if (it.kind === 'temp') return PSI.T;
   if (it.kind === 'snow') return it.alt === 'high' ? PSI.SH : PSI.S;
   if (it.kind === 'wind') return PSI.W;
   return { name: 'Inne (ψ podane)', p0: clamp(num(it.p0, 0.7), 0, 1), p1: clamp(num(it.p1, 0.5), 0, 1), p2: clamp(num(it.p2, 0.3), 0, 1) };
 }
 const ITEM_NUM = ['N', 'eh', 'eb', 'Hh', 'Hb', 'qh', 'qb', 'Myt', 'Myb', 'Mzt', 'Mzb', 'p0', 'p1', 'p2'];
+// rodzaj obciążenia pozycji ze starszego projektu (bez pola lt) – z zawartości
+function ltInfer(o) {
+  if (o.kind === 'temp') return 'T';
+  const nz = k => Math.abs(num(o[k], 0)) > 0;
+  const hN = nz('N') || nz('eh') || nz('eb'), hM = ['Myt', 'Myb', 'Mzt', 'Mzb'].some(nz), hH = nz('Hh') || nz('Hb'), hQ = nz('qh') || nz('qb');
+  const n = [hN, hM, hH, hQ].filter(Boolean).length;
+  if (n !== 1) return 'F';
+  if (hN) return 'N';
+  if (hH && !(nz('Hh') && nz('Hb'))) { o.dir = nz('Hb') ? 'z' : 'y'; return 'H'; }
+  if (hQ && !(nz('qh') && nz('qb'))) { o.dir = nz('qb') ? 'z' : 'y'; o.q1 = o.q2 = num(nz('qb') ? o.qb : o.qh, 0); o.qh = 0; o.qb = 0; o.z1 = ''; o.z2 = ''; return 'q'; }
+  return 'F';
+}
+const LT_KEEP = { N: ['N', 'eh', 'eb'], H: ['Hh', 'Hb'], q: [], tr: [], tri: [], M: [], T: [], F: ['N', 'eh', 'eb', 'Hh', 'Hb', 'qh', 'qb', 'Myt', 'Myb', 'Mzt', 'Mzb'] };
 function normItem(it) {
   const o = newItem((it && it.kind) || 'imp', it);
   if (!(o.kind === 'perm' || VAR_KINDS[o.kind])) o.kind = 'imp';
   ITEM_NUM.forEach(k => o[k] = num(o[k], 0));
+  ['q1', 'q2', 'qm', 'C', 'dT'].forEach(k => o[k] = num(o[k], 0));
   o.zN = optNum(o.zN); o.zH = optNum(o.zH);                  // wysokość przyłożenia siły pionowej / poziomej [m] od podstawy ('' – głowica)
+  o.z1 = optNum(o.z1); o.z2 = optNum(o.z2); o.zw = optNum(o.zw); o.zC = optNum(o.zC);   // odcinek obciążenia rozłożonego, wierzchołek trójkąta, wysokość momentu [m]
+  o.dir = o.dir === 'z' ? 'z' : 'y';
+  o.tri = ['up', 'down', 'mid', 'apex'].includes(o.tri) ? o.tri : 'up';
+  o.lt = LOAD_TYPES.includes(o.lt) ? o.lt : ltInfer(o);
+  if (o.lt === 'T') o.kind = 'temp'; else if (o.kind === 'temp') o.kind = 'other';
+  // tylko składowe właściwe dla rodzaju obciążenia (pozostałe zerowane)
+  const keep = LT_KEEP[o.lt];
+  ['N', 'eh', 'eb', 'Hh', 'Hb', 'qh', 'qb', 'Myt', 'Myb', 'Mzt', 'Mzb'].forEach(k => { if (!keep.includes(k)) o[k] = 0; });
+  if (o.lt === 'H') { if (o.dir === 'y') o.Hb = 0; else o.Hh = 0; }
+  if (!['q', 'tr', 'tri'].includes(o.lt)) { o.q1 = 0; o.q2 = 0; o.qm = 0; }
+  if (o.lt !== 'M') o.C = 0;
+  if (o.lt !== 'T') o.dT = 0;
+  if (o.lt !== 'N' && o.lt !== 'F') o.zN = '';
+  if (o.lt !== 'H' && o.lt !== 'F') o.zH = '';
+  o.grp = String(o.grp || '');
   o.name = String(o.name || ''); o.pm = !!o.pm; o.off = !!o.off;
   if (!PSI[o.cat] || ['S', 'SH', 'W', 'T'].includes(o.cat)) o.cat = 'B';
   return o;
 }
+// grupa obciążeń (jak BelkaŻB 2.17–2.18): obciążenia zmienne jednej grupy działają razem – jedno oddziaływanie (wszystkie albo żadne,
+// jeden współczynnik); rodzaj, kategoria, ψ i dwukierunkowość (±) – z grupy. Grupa stała: sep – osobne źródło (γ_G,sup / γ_G,inf niezależnie
+// od pozostałych obciążeń stałych, PN-EN 1990 tabl. A1.2(B) uw. 3)
+function normGroup(g, i) {
+  g = g || {};
+  const kind = g.kind === 'perm' || VAR_KINDS[g.kind] ? g.kind : 'imp';
+  return { id: String(g.id || ('g' + (i + 1))), name: String(g.name || ''), kind, cat: PSI[g.cat] && !['S', 'SH', 'W', 'T'].includes(g.cat) ? g.cat : 'B', alt: g.alt === 'high' ? 'high' : 'low',
+    p0: clamp(num(g.p0, 0.7), 0, 1), p1: clamp(num(g.p1, 0.5), 0, 1), p2: clamp(num(g.p2, 0.3), 0, 1), sep: kind === 'perm' && g.sep === true, pm: kind !== 'perm' && (g.pm === undefined ? kind === 'wind' : g.pm === true) };
+}
+// czy obciążenie pasuje do grupy (stałe – grupa stała; zmienne – grupa zmienna; temperatura – tylko grupa „temperatura” i odwrotnie)
+function grpFits(g, it) { return !!g && (g.kind === 'perm' ? it.kind === 'perm' : it.kind !== 'perm' && ((g.kind === 'temp') === (it.lt === 'T'))); }
+function grpLabel(g) { return g ? (g.name ? (g.name.length <= 3 ? `gr. ${g.name}` : g.name) : 'grupa') : ''; }
 function normRow(r) {
   const o = newRow(r);
   ['N', 'Myt', 'Myb', 'Mzt', 'Mzb'].forEach(k => o[k] = num(o[k], 0));
@@ -247,6 +294,11 @@ function normalize(S0) {
   const Lo = S.loads;
   Lo.mode = Lo.mode === 'direct' ? 'direct' : 'cases';
   Lo.items = (Array.isArray(Lo.items) ? Lo.items : []).map(normItem);
+  { const seen = new Set();
+    Lo.groups = (Array.isArray(Lo.groups) ? Lo.groups : []).map(normGroup).filter(g => { if (seen.has(g.id)) return false; seen.add(g.id); return true; }); }
+  { const gById = {}; Lo.groups.forEach(g => { gById[g.id] = g; });
+    Lo.items.forEach(it => { if (!it.grp) return; const g = gById[it.grp]; if (!grpFits(g, it)) { it.grp = ''; return; }
+      if (g.kind !== 'perm') Object.assign(it, { kind: g.kind, cat: g.cat, alt: g.alt, p0: g.p0, p1: g.p1, p2: g.p2, pm: g.pm }); }); }
   Lo.direct = (Array.isArray(Lo.direct) ? Lo.direct : []).map(normRow);
   ['gG', 'gGinf', 'gQ', 'xi', 'rqp', 'rk'].forEach(k => Lo[k] = num(Lo[k], D.loads[k]));
   Lo.comb = Lo.comb === '610' ? '610' : '610ab'; Lo.sw = Lo.sw !== false;
@@ -983,7 +1035,92 @@ function itemDist(it, S, g) {
     }
     if (q.V !== undefined && q.V !== '' && q.V !== null && isFinite(+q.V)) D.Vgiven = Math.abs(+q.V) * 1e3;
   });
+  // rodzaje obciążeń 2.16+: poziome rozłożone na odcinku (prostokąt / trapez / trójkąt), moment skupiony, temperatura – w płaszczyźnie it.dir
+  const dd = it.dir === 'z' ? 'z' : 'y', D = out[dd], sch = S.buck[dd].sch;
+  const addU = (kind, f) => { if (!f) return; for (let i = 0; i <= NPT; i++) { const u = unitM(sch, kind, XI[i] * L, L); D.M[i] += f * u[0]; D.V[i] += f * u[1]; } };
+  const addFE = (fe, f) => { if (!f) return; for (let i = 0; i <= NPT; i++) { D.M[i] += f * fe.M[i]; D.V[i] += f * fe.V[i]; } };
+  if (it.lt === 'q' || it.lt === 'tr' || it.lt === 'tri') {
+    const pr = profOf(it, L);
+    if (pr.length >= 2 && pr.some(p => Math.abs(p[1]) > 0)) {
+      const uni = pr.length === 2 && pr[0][0] < 0.5 && pr[1][0] > L - 0.5 && Math.abs(pr[0][1] - pr[1][1]) < 1e-12;
+      if (uni) addU('q', pr[0][1]);
+      else { const segs = []; for (let k = 0; k < pr.length - 1; k++) if (pr[k + 1][0] > pr[k][0] + 1e-6) segs.push([pr[k][0], pr[k + 1][0], pr[k][1], pr[k + 1][1]]); addFE(feGen(sch, L, segs, 0), 1); }
+      D.tr = true;
+    }
+  }
+  if (it.lt === 'M' && it.C) {
+    const a = hgt(it.zC), C = it.C * 1e6;
+    if (a >= L - 0.5) addU('Ma', C);                     // moment w głowicy – jak moment od mimośrodu siły N
+    else { addFE(unitFE(sch, L, a, 'C'), C); if (a > 0.5) D.tr = true; }
+  }
+  if (it.lt === 'T' && it.dT) {
+    // nierównomierne ogrzanie: krzywizna wymuszona κ = α_T·ΔT/h; momenty tylko w układzie statycznie niewyznaczalnym (sztywność E_cm·I_c – bezpiecznie)
+    const gd = g.dir[dd], Ecm = ((CONCRETE[S.mat.concrete] || CONCRETE['C30/37']).Ecm) * 1000, kap = ALPHA_T * it.dT / gd.depth;
+    addFE(feGen(sch, L, [], 1), Ecm * gd.I * kap);
+    out.therm = { dir: dd, kap, EI: Ecm * gd.I };
+  }
   return out;
+}
+// profil obciążenia poziomego rozłożonego [[z mm, q N/mm (= kN/m)], …] od podstawy; odcinek z1–z2 [m] (puste – cała wysokość)
+function profOf(it, L) {
+  const zz = v => (v === '' || v === null || v === undefined || !isFinite(+v)) ? null : clamp(+v * 1000, 0, L);
+  let a = zz(it.z1), b = zz(it.z2); if (a === null) a = 0; if (b === null) b = L; if (b < a) { const t = a; a = b; b = t; }
+  if (b - a < 1) return [];
+  if (it.lt === 'q') return [[a, +it.q1 || 0], [b, +it.q1 || 0]];
+  if (it.lt === 'tr') return [[a, +it.q1 || 0], [b, +it.q2 || 0]];
+  if (it.lt === 'tri') {
+    const q = +it.qm || 0;
+    if (it.tri === 'up') return [[a, 0], [b, q]];
+    if (it.tri === 'down') return [[a, q], [b, 0]];
+    let w = it.tri === 'mid' ? (a + b) / 2 : zz(it.zw); if (w === null) w = (a + b) / 2; w = clamp(w, a, b);
+    return [[a, 0], [w, q], [b, 0]];
+  }
+  if (it.lt === 'F') { const v = +(it.dir === 'z' ? it.qb : it.qh) || 0; return v ? [[0, v], [L, v]] : []; }
+  return [];
+}
+// pręt o stałej sztywności EI = 1 (MES, elementy Hermite'a): M(x), V(x) w punktach XI·L od obciążenia rozłożonego liniowo na odcinkach
+// segs = [[z_a, z_b, q_a, q_b], …] (N/mm, kierunek +) i krzywizny wymuszonej kT na całej wysokości (M = EI(w'' − κ_T)); wartości w węzłach dokładne
+const FEG_CACHE = new Map();
+function feGen(sch, L, segs, kT) {
+  const key = `${sch}|${Math.round(L)}|${kT}|${segs.map(q => q.map(v => (+v).toFixed(4)).join(',')).join(';')}`;
+  if (FEG_CACHE.has(key)) return FEG_CACHE.get(key);
+  const r3 = v => Math.round(v * 1000) / 1000;
+  const xs = Array.from(new Set(XI.map(x => r3(x * L)).concat(...segs.map(q => [r3(q[0]), r3(q[1])])))).sort((p, q) => p - q);
+  const n = xs.length, ND = 2 * n, K = Array.from({ length: ND }, () => new Float64Array(ND)), F = new Float64Array(ND), elq = [];
+  for (let e = 0; e < n - 1; e++) {
+    const x0 = xs[e], x1 = xs[e + 1], xm = (x0 + x1) / 2, h = x1 - x0, h2 = h * h, h3 = h2 * h;
+    let qa = 0, qb = 0;
+    segs.forEach(([za, zb, q0, q1]) => { if (xm > za && xm < zb) { const t = v => q0 + (q1 - q0) * (v - za) / (zb - za); qa += t(x0); qb += t(x1); } });
+    elq.push([qa, qb]);
+    const k = [[12 / h3, 6 / h2, -12 / h3, 6 / h2], [6 / h2, 4 / h, -6 / h2, 2 / h], [-12 / h3, -6 / h2, 12 / h3, -6 / h2], [6 / h2, 2 / h, -6 / h2, 4 / h]];
+    const id = [2 * e, 2 * e + 1, 2 * e + 2, 2 * e + 3];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) K[id[i]][id[j]] += k[i][j];
+    F[id[0]] += h * (7 * qa + 3 * qb) / 20; F[id[1]] += h2 * (3 * qa + 2 * qb) / 60; F[id[2]] += h * (3 * qa + 7 * qb) / 20; F[id[3]] -= h2 * (2 * qa + 3 * qb) / 60;
+    F[id[1]] -= kT; F[id[3]] += kT;
+  }
+  const fix = new Set([0]); if (sch !== 'pp') fix.add(1);
+  if (sch === 'pp' || sch === 'fp' || sch === 'ff') fix.add(ND - 2);
+  if (sch === 'ff' || sch === 'ffs') fix.add(ND - 1);
+  const free = []; for (let i = 0; i < ND; i++) if (!fix.has(i)) free.push(i);
+  const m = free.length, A = free.map(i => Float64Array.from(free.map(j => K[i][j]))), b = Float64Array.from(free.map(i => F[i]));
+  for (let c = 0; c < m; c++) {
+    let pv = c; for (let r = c + 1; r < m; r++) if (Math.abs(A[r][c]) > Math.abs(A[pv][c])) pv = r;
+    if (pv !== c) { const t = A[c]; A[c] = A[pv]; A[pv] = t; const tb = b[c]; b[c] = b[pv]; b[pv] = tb; }
+    const d = A[c][c]; if (Math.abs(d) < 1e-30) continue;
+    for (let r = c + 1; r < m; r++) { const f = A[r][c] / d; if (!f) continue; for (let j = c; j < m; j++) A[r][j] -= f * A[c][j]; b[r] -= f * b[c]; }
+  }
+  const xsol = new Float64Array(m);
+  for (let r = m - 1; r >= 0; r--) { let v = b[r]; for (let j = r + 1; j < m; j++) v -= A[r][j] * xsol[j]; xsol[r] = Math.abs(A[r][r]) > 1e-30 ? v / A[r][r] : 0; }
+  const u = new Float64Array(ND); free.forEach((i, k) => { u[i] = xsol[k]; });
+  const el = [];
+  for (let e = 0; e < n - 1; e++) {
+    const h = xs[e + 1] - xs[e], h2 = h * h, wi = u[2 * e], ti = u[2 * e + 1], wj = u[2 * e + 2], tj = u[2 * e + 3], [qa, qb] = elq[e];
+    const Ms = -6 / h2 * wi - 4 / h * ti + 6 / h2 * wj - 2 / h * tj, Me = 6 / h2 * wi + 2 / h * ti - 6 / h2 * wj + 4 / h * tj, Vh = (Me - Ms) / h;
+    el.push({ Ms: Ms + h2 * (3 * qa + 2 * qb) / 60 - kT, Me: Me + h2 * (2 * qa + 3 * qb) / 60 - kT, Vs: Vh - h * (7 * qa + 3 * qb) / 20, Ve: Vh + h * (3 * qa + 7 * qb) / 20 });
+  }
+  const M = new Float64Array(NPT + 1), V = new Float64Array(NPT + 1);
+  XI.forEach((xi, i) => { const x = r3(xi * L), k = xs.findIndex(q => Math.abs(q - x) < 1e-6); if (k < 0) return; if (k === 0) { M[i] = el[0].Ms; V[i] = el[0].Vs; } else { M[i] = el[k - 1].Me; V[i] = el[k - 1].Ve; } });
+  const out = { M, V }; if (FEG_CACHE.size > 400) FEG_CACHE.clear(); FEG_CACHE.set(key, out); return out;
 }
 
 /* ------------------------------------------------------ kombinacje */
@@ -996,9 +1133,11 @@ function loadItems(S, g) {
   }
   let nG = 0, nQ = 0;
   const own = Lo.items.map((it, i) => Object.assign({}, it, { src: i })).filter(it => !it.off);
-  const same = (a, b) => a.kind === b.kind && (a.kind !== 'imp' || a.cat === b.cat) && String(a.name || '').trim().toLowerCase() === String(b.name || '').trim().toLowerCase();
+  const same = (a, b) => (a.lt === 'N' || a.lt === 'F' || !a.lt) && a.kind === b.kind && (a.kind !== 'imp' || a.cat === b.cat) && String(a.name || '').trim().toLowerCase() === String(b.name || '').trim().toLowerCase();
   (S.above || []).forEach(q => { if (!q.N) return; const t = own.find(it => same(it, q)); if (t) { t.N = (+t.N || 0) + q.N; t.fromAbove = (t.fromAbove || 0) + q.N; } else own.push(normItem(Object.assign({}, q, { fromAbove: q.N, aboveOnly: true }))); });
-  own.forEach(it => { const perm = it.kind === 'perm'; items.push(Object.assign({}, it, { id: perm ? 'G' + (++nG) : 'Q' + (++nQ), perm, psi: perm ? null : psiOf(it) })); });
+  const gById = {}; (Lo.groups || []).forEach(g => { gById[g.id] = g; });
+  own.forEach(it => { const perm = it.kind === 'perm', g = it.grp ? gById[it.grp] : null;
+    items.push(Object.assign({}, it, { id: perm ? 'G' + (++nG) : 'Q' + (++nQ), perm, psi: perm ? null : psiOf(it), act: perm ? '' : (g ? 'g:' + g.id : 's:' + items.length), srcG: perm && g && g.sep ? g.id : '', gname: g ? grpLabel(g) : '' })); });
   return items;
 }
 function genCombos(items, Lo) {
@@ -1016,56 +1155,73 @@ function genCombos(items, Lo) {
     });
     return { U, K, QP, capped: false };
   }
-  const vars = items.map((it, i) => it.perm ? null : i).filter(i => i !== null);
-  // stany obciążeń zmiennych: 0 – brak, +1, −1 (obciążenia działające w obu kierunkach)
-  const states = vars.map(i => items[i].pm ? [0, 1, -1] : [0, 1]);
+  // oddziaływania zmienne: obciążenie bez grupy – osobno; obciążenia jednej grupy – razem (jeden stan, jeden współczynnik)
+  const acts = [], byK = {};
+  items.forEach((it, i) => { if (it.perm) return; const k = it.act || ('s:' + i); let a = byK[k];
+    if (!a) { a = byK[k] = { k, idx: [], i0: i, pm: false, lab: k.startsWith('g:') ? (it.gname || it.id) : it.id }; acts.push(a); }
+    a.idx.push(i); if (it.pm) a.pm = true; });
+  // stany oddziaływań zmiennych: 0 – brak, +1, −1 (obciążenia działające w obu kierunkach)
+  const states = acts.map(a => a.pm ? [0, 1, -1] : [0, 1]);
   let total = states.reduce((a, s) => a * s.length, 1);
   const capped = total > 729;
   const subsets = [];
   if (!capped) {
-    const idx = new Array(vars.length).fill(0);
     for (let t = 0; t < total; t++) {
-      let r = t; const st = vars.map((_, k) => { const n = states[k].length; const v = states[k][r % n]; r = Math.floor(r / n); return v; });
+      let r = t; const st = acts.map((_, k) => { const n = states[k].length; const v = states[k][r % n]; r = Math.floor(r / n); return v; });
       subsets.push(st);
     }
   } else {
     // zbyt wiele kombinacji – wszystkie obciążenia zmienne obecne, wiatr ± (uproszczenie)
-    const pmIdx = vars.map((i, k) => items[i].pm ? k : -1).filter(k => k >= 0);
-    for (let t = 0; t < (1 << pmIdx.length); t++) subsets.push(vars.map((i, k) => { const p = pmIdx.indexOf(k); return p < 0 ? 1 : ((t >> p) & 1 ? -1 : 1); }));
+    const pmIdx = acts.map((a, k) => a.pm ? k : -1).filter(k => k >= 0);
+    for (let t = 0; t < (1 << pmIdx.length); t++) subsets.push(acts.map((a, k) => { const p = pmIdx.indexOf(k); return p < 0 ? 1 : ((t >> p) & 1 ? -1 : 1); }));
   }
-  const isH = i => items[i].kind === 'imp' && items[i].cat === 'H', isSW = i => items[i].kind === 'snow' || items[i].kind === 'wind';
+  const it0 = k => items[acts[k].i0], psiA = k => it0(k).psi;
+  const isH = k => it0(k).kind === 'imp' && it0(k).cat === 'H', isSW = k => it0(k).kind === 'snow' || it0(k).kind === 'wind';
   const seen = new Set();
   const push = (arr, c) => { const k = c.ref + '|' + Array.from(c.f).map(v => v.toFixed(4)).join(','); if (seen.has(k)) return; seen.add(k); arr.push(c); };
-  const nm = (st, lead) => vars.map((i, k) => st[k] ? `${st[k] < 0 ? '−' : ''}${items[i].id}${i === lead ? '*' : ''}` : '').filter(Boolean).join(', ');
-  const gGs = [[Lo.gG, 'sup'], [Lo.gGinf, 'inf']];
+  const nm = (st, lead) => acts.map((a, k) => st[k] ? `${st[k] < 0 ? '−' : ''}${a.lab}${k === lead ? '*' : ''}` : '').filter(Boolean).join(', ');
+  // źródła oddziaływań stałych: G (ciężar własny i obciążenia stałe bez grupy „osobne źródło”) oraz grupy stałe „osobne źródło” (maks. 3)
+  const sepIds = [...new Set(items.filter(it => it.perm && it.srcG).map(it => it.srcG))].slice(0, 3);
+  const srcOf = i => sepIds.includes(items[i].srcG) ? items[i].srcG : '';
+  const srcLab = id => id ? ((items.find(it => it.srcG === id) || {}).gname || 'grupa') : 'G';
+  const srcKeys = [''].concat(sepIds), assigns = [];
+  for (let t = 0; t < (1 << srcKeys.length); t++) { const a = {}; srcKeys.forEach((k, j) => { a[k] = (t >> j) & 1 ? 'inf' : 'sup'; }); assigns.push(a); }
+  const fGv = (as, xi) => { const f = new Float64Array(nI); items.forEach((it, i) => { if (it.perm) f[i] = as[srcOf(i)] === 'inf' ? Lo.gGinf : xi * Lo.gG; }); return f; };
+  const mkv = (fG, fQ) => { const f = new Float64Array(nI); items.forEach((it, i) => { f[i] = it.perm ? fG[i] : (fQ[i] || 0); }); return f; };
+  const one = new Float64Array(nI); items.forEach((it, i) => { if (it.perm) one[i] = 1; });
+  const sfx = as => { const infs = srcKeys.filter(k => as[k] === 'inf'); if (!sepIds.length) return infs.length ? ', γ_G,inf' : ''; return infs.length ? `, γ_G,inf: ${infs.map(srcLab).join(', ')}` : ''; };
+  const fQof = (pres, st, lead, base) => { const fQ = {}; pres.forEach(k => { const v = st[k] * base * (k === lead ? 1 : psiA(k).p0); acts[k].idx.forEach(i => { fQ[i] = v; }); }); return fQ; };
   subsets.forEach(st => {
-    const pres = vars.filter((i, k) => st[k] !== 0);
+    const pres = acts.map((a, k) => st[k] !== 0 ? k : -1).filter(k => k >= 0);
     if (pres.some(isH) && pres.some(isSW)) return;          // dach kat. H nie łączy się ze śniegiem / wiatrem
     const fq = new Float64Array(nI); items.forEach((it, i) => { if (it.perm) fq[i] = 1; });
-    vars.forEach((i, k) => { if (st[k]) fq[i] = st[k] * items[i].psi.p2; });
-    const sgn = i => st[vars.indexOf(i)];
-    gGs.forEach(([gg, gl]) => {
+    pres.forEach(k => acts[k].idx.forEach(i => { fq[i] = st[k] * psiA(k).p2; }));
+    assigns.forEach(as => {
+      const gl = srcKeys.some(k => as[k] === 'inf') ? 'inf' : 'sup', sf = sfx(as);
       if (Lo.comb === '610') {
-        if (!pres.length) push(U, { name: `6.10 – G${gl === 'inf' ? ' (γ_G,inf)' : ''}`, ref: '6.10', f: mk(gg, {}), fq, lead: null, gl });
-        pres.forEach(j => { const fQ = {}; pres.forEach(i => fQ[i] = sgn(i) * Lo.gQ * (i === j ? 1 : items[i].psi.p0)); push(U, { name: `6.10 – ${nm(st, j)}${gl === 'inf' ? ', γ_G,inf' : ''}`, ref: '6.10', f: mk(gg, fQ), fq, lead: j, gl }); });
+        const fG = fGv(as, 1);
+        if (!pres.length) push(U, { name: `6.10 – G${sepIds.length ? sf : (gl === 'inf' ? ' (γ_G,inf)' : '')}`, ref: '6.10', f: mkv(fG, {}), fq, lead: null, gl });
+        pres.forEach(j => push(U, { name: `6.10 – ${nm(st, j)}${sf}`, ref: '6.10', f: mkv(fG, fQof(pres, st, j, Lo.gQ)), fq, lead: acts[j].i0, gl }));
       } else {
-        { const fQ = {}; pres.forEach(i => fQ[i] = sgn(i) * Lo.gQ * items[i].psi.p0); push(U, { name: `6.10a${pres.length ? ' – ' + nm(st, null) : ''}${gl === 'inf' ? ', γ_G,inf' : ''}`, ref: '6.10a', f: mk(gg, fQ), fq, lead: null, gl }); }
-        const g2 = gl === 'inf' ? gg : Lo.xi * gg;
-        if (!pres.length) push(U, { name: `6.10b${gl === 'inf' ? ', γ_G,inf' : ''}`, ref: '6.10b', f: mk(g2, {}), fq, lead: null, gl });
-        pres.forEach(j => { const fQ = {}; pres.forEach(i => fQ[i] = sgn(i) * Lo.gQ * (i === j ? 1 : items[i].psi.p0)); push(U, { name: `6.10b – ${nm(st, j)}${gl === 'inf' ? ', γ_G,inf' : ''}`, ref: '6.10b', f: mk(g2, fQ), fq, lead: j, gl }); });
+        push(U, { name: `6.10a${pres.length ? ' – ' + nm(st, null) : ''}${sf}`, ref: '6.10a', f: mkv(fGv(as, 1), fQof(pres, st, null, Lo.gQ)), fq, lead: null, gl });
+        const fG2 = fGv(as, Lo.xi);
+        if (!pres.length) push(U, { name: `6.10b${sf}`, ref: '6.10b', f: mkv(fG2, {}), fq, lead: null, gl });
+        pres.forEach(j => push(U, { name: `6.10b – ${nm(st, j)}${sf}`, ref: '6.10b', f: mkv(fG2, fQof(pres, st, j, Lo.gQ)), fq, lead: acts[j].i0, gl }));
       }
     });
     // SGU: charakterystyczna (6.14b) i quasi-stała (6.16b)
-    if (!pres.length) { push(K, { name: 'char. – G', ref: '6.14b', f: mk(1, {}) }); push(QP, { name: 'q-st. – G', ref: '6.16b', f: mk(1, {}) }); }
-    pres.forEach(j => { const fQ = {}; pres.forEach(i => fQ[i] = sgn(i) * (i === j ? 1 : items[i].psi.p0)); push(K, { name: `char. – ${nm(st, j)}`, ref: '6.14b', f: mk(1, fQ) }); });
-    if (pres.length) { const fQ = {}; pres.forEach(i => fQ[i] = sgn(i) * items[i].psi.p2); push(QP, { name: `q-st. – ${nm(st, null)}`, ref: '6.16b', f: mk(1, fQ) }); }
+    if (!pres.length) { push(K, { name: 'char. – G', ref: '6.14b', f: mkv(one, {}) }); push(QP, { name: 'q-st. – G', ref: '6.16b', f: mkv(one, {}) }); }
+    pres.forEach(j => push(K, { name: `char. – ${nm(st, j)}`, ref: '6.14b', f: mkv(one, fQof(pres, st, j, 1)) }));
+    if (pres.length) { const fQ = {}; pres.forEach(k => acts[k].idx.forEach(i => { fQ[i] = st[k] * psiA(k).p2; })); push(QP, { name: `q-st. – ${nm(st, null)}`, ref: '6.16b', f: mkv(one, fQ) }); }
   });
   return { U, K, QP, capped, total };
 }
 function comboDesc(c, items) {
   const ff = v => (Math.round(v * 1000) / 1000).toString().replace('.', ',');
-  const parts = [];
-  items.forEach((it, i) => { const v = c.f[i]; if (!v) return; parts.push(`${parts.length ? (v < 0 ? ' − ' : ' + ') : (v < 0 ? '−' : '')}${ff(Math.abs(v))}·${it.id}`); });
+  const parts = [], done = new Set();
+  items.forEach((it, i) => { const v = c.f[i]; if (!v) return; let id = it.id;
+    if (!it.perm && it.act && it.act.startsWith('g:')) { const k = it.act + '|' + v.toFixed(4); if (done.has(k)) return; done.add(k); id = it.gname || id; }   // grupa – jedno oddziaływanie
+    parts.push(`${parts.length ? (v < 0 ? ' − ' : ' + ') : (v < 0 ? '−' : '')}${ff(Math.abs(v))}·${id}`); });
   return parts.join('') || '0';
 }
 // siły I rzędu dla wektora współczynników f
@@ -2079,6 +2235,7 @@ const API = {
   calc, normalize, defaultState, exampleState, SHAPES, shapeRects, inPoly, materials, coverCalc, geomCalc, layoutBars, makeULS, makeDirULS, makeBiax, elasticBiax, creepCalc,
   bucklingDir, imperfection, unitM, itemDist, genCombos, comboDesc, superpose, evalDir, m2Shape, fireCalc, anchCalc, schedule,
   autoReb, designDims, dimCandidates, applyDims, dimLabel, tryDims, badChecks, rebCandidates, applyCand, newItem, newRow, psiOf, normItem, normRow, tieDia, tieDiaAuto, barsDir, partsOf, mkCurve,
+  LOAD_TYPES, ALPHA_T, profOf, feGen, normGroup, grpFits, grpLabel, ltInfer,
   CONCRETE, CONC_NAMES, STEEL, STEEL_LIST, BAR_DIAS, MAIN_DIAS, TIE_DIAS, EXPOSURES, EXP_DESC, PSI, VAR_KINDS, SCH, DIRS, FIRE_COL, FIRE_MIN, WMAX, MIN_CLASS, CMIN_DUR,
   area, num, clamp, massPerM, mandrelMin, classIdx, ETA_IDS, NPT, XI, FACES, FACE_N, rectFaces, rebDmax, rebText, unitFE, unitM, minClsOf,
 };

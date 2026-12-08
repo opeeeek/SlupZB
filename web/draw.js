@@ -265,7 +265,7 @@ D.pinPath = function (cA, cB, RA, RB, ang, L, col, w, tip) {
 };
 /* ------------------------------------------------------------ schemat słupa */
 // kolory obciążeń (jak w legendzie)
-D.KC = { perm: '#5d6778', imp: '#1d5bb8', snow: '#6a3fb5', wind: '#1d7f3c', other: '#a35d00', dir: '#7a3db8', sw: '#39414f' };
+D.KC = { perm: '#5d6778', imp: '#1d5bb8', snow: '#6a3fb5', wind: '#1d7f3c', temp: '#b5651d', other: '#a35d00', dir: '#7a3db8', sw: '#39414f' };
 // odcinki słupa na schemacie: przekrój podstawowy i odcinki zmiennego przekroju (szerokość rysunku proporcjonalna do wymiaru)
 D.colSegs = function (R, dir, cw, depth) {
   const g = R.g, L = g.L, P = ((R.S || {}).geom || {}).parts || [];
@@ -317,14 +317,35 @@ D.schLoads = function (R, dir, o) {
     s += `<g ${hit(it, 'H')}><title>${esc(it.id)} ${esc(it.name || '')}: H = ${pm(it)}${fmt(v, 2)} kN${z === null ? ' (głowica)' : ` na wysokości ${fmt(z / 1000, 2)} m`} – kliknij, aby zmienić</title><rect x="${Math.min(xa, xa - sg * 92)}" y="${y - 8}" width="92" height="16" fill="transparent"/>` +
       `<g stroke="${c}" fill="${c}"><line x1="${xa - sg * 32}" y1="${y}" x2="${xa}" y2="${y}" stroke-width="1.6"/><path d="M${xa},${y} l${-sg * 8},-4 v8z"/></g>` + tx(xa - sg * 35, y + 3.5, `${it.id} H=${pm(it)}${fmt(Math.abs(v), 1)}`, { fs: 8.5, c, a: sg > 0 ? 'end' : 'start', w: 600 }) + '</g>';
   });
-  // obciążenia rozłożone – osobne pasma
+  // obciążenia rozłożone (równomierne, trapezowe, trójkątne – na całej wysokości albo na odcinku) – osobne pasma, długość strzałek ~ q(z)
   let jq = 0;
-  its.filter(it => qv(it)).forEach(it => {
-    const v = qv(it), sg = v > 0 ? 1 : -1, c = col(it), off = cw / 2 + 3 + jq * 24, xa = cx - sg * off; let qq = '';
-    for (let i = 1; i < 8; i++) { const y = Y(i / 8); qq += `<line x1="${xa - sg * 17}" y1="${y}" x2="${xa}" y2="${y}"/><path d="M${xa},${y} l${-sg * 5},-2.5 v5z"/>`; }
-    s += `<g ${hit(it, 'q')}><title>${esc(it.id)} ${esc(it.name || '')}: q = ${pm(it)}${fmt(v, 2)} kN/m na całej wysokości – kliknij, aby zmienić</title><rect x="${Math.min(xa, xa - sg * 20)}" y="${Y(7 / 8)}" width="20" height="${Y(1 / 8) - Y(7 / 8)}" fill="transparent"/>` +
-      `<g stroke="${c}" fill="${c}" stroke-width="1">${qq}<line x1="${xa - sg * 17}" y1="${Y(7 / 8)}" x2="${xa - sg * 17}" y2="${Y(1 / 8)}"/></g>` + tx(xa - sg * 9, Y(1 / 8) + 12 + jq * 11, `${it.id} q=${pm(it)}${fmt(Math.abs(v), 2)}`, { fs: 8.5, c, a: sg > 0 ? 'end' : 'start', w: 600 }) + '</g>';
+  const profD = it => { const lt = it.lt || 'F'; if (lt === 'q' || lt === 'tr' || lt === 'tri') return (it.dir === 'z' ? 'z' : 'y') === dir ? window.EC2.profOf(it, g.L) : []; const v = qv(it); return v ? [[0, v], [g.L, v]] : []; };
+  its.forEach(it => {
+    const pr = profD(it); if (pr.length < 2 || !pr.some(p => Math.abs(p[1]) > 0)) return;
+    const c = col(it), qmx = Math.max(...pr.map(p => Math.abs(p[1]))), sg = pr.reduce((a, p) => a + p[1], 0) >= 0 ? 1 : -1, off = cw / 2 + 3 + jq * 26, xa = cx - sg * off;
+    const qAt = z => { for (let k = 0; k < pr.length - 1; k++) { const [za, qa] = pr[k], [zb, qb] = pr[k + 1]; if (z >= za - 1e-6 && z <= zb + 1e-6 && zb > za) return qa + (qb - qa) * (z - za) / (zb - za); } return 0; };
+    const za = pr[0][0], zb = pr[pr.length - 1][0], uni = pr.length === 2 && Math.abs(pr[0][1] - pr[1][1]) < 1e-9, n = Math.max(2, Math.round((Y(za / g.L) - Y(zb / g.L)) / 22));
+    const Lx = q => 4 + 15 * Math.abs(q) / qmx;
+    let qq = '';
+    for (let i = 0; i <= n; i++) { const z = za + (zb - za) * (uni ? (i + 0.5) / (n + 1) : i / n), q = qAt(z), y = Y(z / g.L); if (Math.abs(q) < 1e-9) continue; qq += `<line x1="${(xa - sg * Lx(q)).toFixed(1)}" y1="${y.toFixed(1)}" x2="${xa}" y2="${y.toFixed(1)}"/><path d="M${xa},${y.toFixed(1)} l${-sg * 5},-2.5 v5z"/>`; }
+    const outl = pr.map(p => `${(xa - sg * Lx(p[1])).toFixed(1)},${Y(p[0] / g.L).toFixed(1)}`).join(' ');
+    const vtxt = uni ? `q=${pm(it)}${fmt(Math.abs(pr[0][1]), 2)}` : (it.lt === 'tri' ? `q_max=${pm(it)}${fmt(qmx, 2)}` : `q=${pm(it)}${fmt(pr[0][1], 2)}→${fmt(pr[pr.length - 1][1], 2)}`);
+    const rgt = za > 1 || zb < g.L - 1 ? ` na odcinku z = ${fmt(za / 1000, 2)}÷${fmt(zb / 1000, 2)} m` : ' na całej wysokości';
+    s += `<g ${hit(it, 'q')}><title>${esc(it.id)} ${esc(it.name || '')}: ${esc(vtxt.replace('_max', ' max'))} kN/m${rgt} – kliknij, aby zmienić</title><rect x="${Math.min(xa, xa - sg * 21)}" y="${Y(zb / g.L)}" width="21" height="${Math.max(6, Y(za / g.L) - Y(zb / g.L))}" fill="transparent"/>` +
+      `<g stroke="${c}" fill="${c}" stroke-width="1">${qq}<polyline points="${outl}" fill="none"/></g>` + tx(xa - sg * 9, Math.min(Y(za / g.L) + 12 + jq * 11, Y(0) + 24), `${it.id} ${vtxt}`, { fs: 8.5, c, a: sg > 0 ? 'end' : 'start', w: 600 }) + '</g>';
     jq++;
+  });
+  // momenty: skupiony (na wysokości z albo w głowicy) i momenty na końcach z analizy ramy – łuk ze strzałką przy słupie
+  const arc = (y, v, c, lab, it, side) => { const r = 9, x0 = cx + side * (cw / 2 + 2), ye = v >= 0 ? y + r : y - r, sw = side < 0 ? 0 : 1;
+    return `<g ${hit(it, 'M')}><title>${esc(it.id)} ${esc(it.name || '')}: ${esc(lab)} – kliknij, aby zmienić</title><rect x="${Math.min(x0, x0 + side * 40)}" y="${y - 12}" width="40" height="24" fill="transparent"/><path d="M${x0},${y - r} A${r},${r} 0 0,${sw} ${x0},${y + r}" fill="none" stroke="${c}" stroke-width="1.5"/><path d="M${x0 - side * 1.5},${ye} l${side * 6},-3 v6z" fill="${c}"/>` + tx(x0 + side * (r + 3), y + 3, `${it.id} ${lab.replace(/ kNm$/, '')}`, { fs: 8, c, a: side < 0 ? 'end' : 'start', w: 600 }) + '</g>'; };
+  its.forEach(it => {
+    const c = col(it), lt = it.lt || 'F';
+    if (lt === 'M' && (it.dir === 'z' ? 'z' : 'y') === dir && +it.C) { const z = zOf(it.zC), zz = z === null ? g.L - 1 : z; s += arc(Y(zz / g.L), +it.C, c, `M=${pm(it)}${fmt(+it.C, 1)} kNm`, it, 1); }
+    if (lt === 'F') { const Mt = +(dir === 'y' ? it.Myt : it.Mzt) || 0, Mb = +(dir === 'y' ? it.Myb : it.Mzb) || 0;
+      if (Mt) s += arc(Y(1) + 14, Mt, c, `M=${fmt(Mt, 1)} kNm`, it, 1);
+      if (Mb) s += arc(Y(0) - 14, Mb, c, `M=${fmt(Mb, 1)} kNm`, it, 1); }
+    if (lt === 'T' && (it.dir === 'z' ? 'z' : 'y') === dir && +it.dT) { const y1 = Y(0.62), y2 = Y(0.38);
+      s += `<g ${hit(it, 'T')}><title>${esc(it.id)} ${esc(it.name || '')}: ΔT = ${fmt(+it.dT, 1)} K (różnica temperatur boków) – kliknij, aby zmienić</title><rect x="${cx - cw / 2}" y="${y1}" width="${cw / 2}" height="${y2 - y1}" fill="#c0262d" opacity="0.28"/><rect x="${cx}" y="${y1}" width="${cw / 2}" height="${y2 - y1}" fill="#1d5bb8" opacity="0.22"/>` + tx(cx + cw / 2 + 4, (y1 + y2) / 2 + 3, `${it.id} ΔT=${fmt(+it.dT, 0)} K`, { fs: 8, c, a: 'start', w: 600 }) + '</g>'; }
   });
   // siły pionowe na wysokości (wspornik, mimośród) – każda osobno
   const usedN = {};
@@ -531,7 +552,10 @@ D.contourSVG = function (R, N, pts, o) {
 /* -------------------------------------------- wykres wartości na wysokości słupa */
 // o: {W, H, L (mm), series:[{v: Float64Array/[] (ξ = i/n), c, l, dash, fill}], title, unit, marks}
 D.heightChart = function (o) {
-  const W = o.W || 260, H = o.H || 380, ml = 40, mr = 16, mt = 42, mb = 38;
+  const W = o.W || 260, H = o.H || 380, ml = 40, mr = 16, mb = 38;
+  // legenda (zawijana do szerokości wykresu); o.legend – własne pozycje legendy (np. obwiednia max / min jako jedna pozycja)
+  const lgP = []; { let lx = 6, ly = 28; (o.legend || o.series.filter(se => se.l)).forEach(se => { const w = String(se.l).replace(/[_{}]/g, '').length * 5.2 + 26; if (lx > 6 && lx + w - 8 > W) { lx = 6; ly += 12; } lgP.push([lx, ly, se]); lx += w; }); }
+  const mt = 42 + (lgP.length ? lgP[lgP.length - 1][1] - 28 : 0);
   const all = o.series.flatMap(s => Array.from(s.v)).concat([0]);
   let vmin = Math.min(...all), vmax = Math.max(...all); if (vmax - vmin < 1e-9) { vmax += 1; vmin -= 1; }
   const pad = (vmax - vmin) * 0.12; vmin -= pad; vmax += pad;
@@ -552,9 +576,16 @@ D.heightChart = function (o) {
     if (se.fill) s += `<polygon points="${X(0)},${Y(0)} ${pts} ${X(0)},${Y(1)}" fill="${se.fill}" fill-opacity="0.12"/>`;
     s += `<polyline points="${pts}" fill="none" stroke="${se.c}" stroke-width="${se.w || 1.6}" ${se.dash ? `stroke-dasharray="${se.dash}"` : ''}/>`;
   });
-  (o.marks || []).forEach(mk => { s += `<circle cx="${X(mk.v)}" cy="${Y(mk.xi)}" r="2.8" fill="${mk.c}"/>` + tx(X(mk.v) + (mk.v >= 0 ? 5 : -5), Y(mk.xi) + (mk.xi > 0.9 ? 12 : mk.xi < 0.1 ? -4 : 4), mk.l, { fs: 9.5, c: mk.c, a: mk.v >= 0 ? 'start' : 'end', w: 600 }); });
-  let lx = 6; const ly = 28;
-  o.series.filter(se => se.l).forEach(se => { s += `<line x1="${lx}" y1="${ly}" x2="${lx + 14}" y2="${ly}" stroke="${se.c}" stroke-width="2" ${se.dash ? `stroke-dasharray="${se.dash}"` : ''}/>` + tx(lx + 17, ly + 3.5, se.l, { fs: 9, a: 'start', c: C.ink2 }); lx += se.l.length * 5.2 + 30; });
+  // znaczniki z opisem – opisy bez nakładania (przesunięcie w pionie przy kolizji)
+  const mbx = [];
+  (o.marks || []).forEach(mk => {
+    const x0 = X(mk.v) + (mk.v >= 0 ? 5 : -5), y0 = Y(mk.xi) + (mk.xi > 0.9 ? 12 : mk.xi < 0.1 ? -4 : 4), tw = String(mk.l).length * 5.6 + 2, a = mk.v >= 0 ? 'start' : 'end';
+    const bx = y => [a === 'start' ? x0 : x0 - tw, y - 9, a === 'start' ? x0 + tw : x0, y + 2];
+    const dy = [0, 11, -11, 22, -22, 33].find(d => { const b2 = bx(y0 + d); return !mbx.some(q => b2[0] < q[2] && b2[2] > q[0] && b2[1] < q[3] && b2[3] > q[1]); });
+    const yy = y0 + (dy === undefined ? 0 : dy); mbx.push(bx(yy));
+    s += `<circle cx="${X(mk.v)}" cy="${Y(mk.xi)}" r="2.8" fill="${mk.c}"/>` + tx(x0, yy, mk.l, { fs: 9.5, c: mk.c, a, w: 600 });
+  });
+  lgP.forEach(([lx, ly, se]) => { s += `<line x1="${lx}" y1="${ly}" x2="${lx + 14}" y2="${ly}" stroke="${se.c}" stroke-width="2" ${se.dash ? `stroke-dasharray="${se.dash}"` : ''}/>` + tx(lx + 17, ly + 3.5, se.l, { fs: 9, a: 'start', c: C.ink2 }); });
   s += `<g class="pins"></g><g class="cur" style="display:none;pointer-events:none"><line class="curl" x1="${ml}" x2="${W - mr}" y1="0" y2="0" stroke="#1d5bb8" stroke-width="1" stroke-dasharray="3 2"/><g class="curd"></g><rect class="curbg" x="0" y="0" width="10" height="10" rx="3" fill="#ffffff" fill-opacity="0.93" stroke="#c9ced6"/><text class="curtx" x="0" y="0" font-size="10" fill="#1b2230"></text></g>`;
   return s + '</svg>';
 };
@@ -575,6 +606,88 @@ D.momentSeries = function (R, oc, dir) {
   const imp = M0.map((v, i) => v + sgn(v) * Math.max(0, fr.Nat(i / n)) * r.ei);
   const tot = M0.map((v, i) => { const xi = i / n; const sh = r.braced ? E.m2Shape(B.sch, true, xi) : E.m2Shape(B.sch, false, xi); return imp[i] + sgn(v) * M2 * sh; });
   return { M0: M0.map(v => v / 1e6), imp: imp.map(v => v / 1e6), tot: tot.map(v => v / 1e6) };
+};
+
+// obwiednie kombinacji SGN na wysokości słupa (punkty co L/40): M_Ed (z e_i i II rzędem), M_0Ed (I rząd), V_Ed (z przyrostem od II rzędu), N_Ed;
+// M_k – obwiednia kombinacji charakterystycznych (I rząd); xi / ni – indeks kombinacji decydującej w punkcie (R.res / R.combos.K)
+D.envData = function (R) {
+  if (R._env) return R._env;
+  const E = window.EC2, n = R.res.length ? R.res[0].fr.y.M.length - 1 : 40, mk = v => new Array(n + 1).fill(v), out = { n };
+  const mkE = keys => { const e = {}; keys.forEach(k => { e[k + 'x'] = mk(-Infinity); e[k + 'n'] = mk(Infinity); e[k + 'xi'] = mk(-1); e[k + 'ni'] = mk(-1); }); return e; };
+  const upd = (e, k, arr, ci) => arr.forEach((v, i) => { if (v > e[k + 'x'][i]) { e[k + 'x'][i] = v; e[k + 'xi'][i] = ci; } if (v < e[k + 'n'][i]) { e[k + 'n'][i] = v; e[k + 'ni'][i] = ci; } });
+  const fin = (e, keys) => keys.forEach(k => { if (!isFinite(e[k + 'x'][0])) { e[k + 'x'] = mk(0); e[k + 'n'] = mk(0); } });
+  ['y', 'z'].forEach(d => {
+    const e = out[d] = mkE(['M', 'M0', 'V', 'Mk']);
+    R.res.forEach((q, ci) => { const ms = D.momentSeries(R, q, d); upd(e, 'M', ms.tot, ci); upd(e, 'M0', ms.M0, ci); upd(e, 'V', D.vSeries(R, q, d), ci); });
+    ((R.combos && R.combos.K) || []).forEach((c, ci) => { const fr = E.superpose(R.dists, R.items, c.f, R.g); upd(e, 'Mk', Array.from(fr[d].M).map(v => v / 1e6), ci); });
+    fin(e, ['M', 'M0', 'V', 'Mk']);
+  });
+  const eN = out.N = mkE(['N', 'Nk']);
+  R.res.forEach((q, ci) => { const a = []; for (let i = 0; i <= n; i++) a.push(q.fr.Nat(i / n) / 1e3); upd(eN, 'N', a, ci); });
+  ((R.combos && R.combos.K) || []).forEach((c, ci) => { const fr = E.superpose(R.dists, R.items, c.f, R.g), a = []; for (let i = 0; i <= n; i++) a.push(fr.Nat(i / n) / 1e3); upd(eN, 'Nk', a, ci); });
+  fin(eN, ['N', 'Nk']);
+  // reakcje podpór (siły działające na słup; H dodatnie w kierunku osi y / z): podstawa H = V(0), głowica H = −V(L)
+  out.reac = { N: { max: eN.Nx[0], min: eN.Nn[0], kmax: eN.Nkx[0] } };
+  ['y', 'z'].forEach(d => { const e = out[d]; out.reac[d] = { Hb: { max: e.Vx[0], min: e.Vn[0] }, Ht: { max: -e.Vn[n], min: -e.Vx[n] }, Mb: { max: e.Mx[0], min: e.Mn[0] }, Mt: { max: e.Mx[n], min: e.Mn[n] } }; });
+  return (R._env = out);
+};
+// znaczniki obwiedni: ekstrema max / min oraz wartości w podstawie i głowicy (bez powtórzeń)
+D.envMarks = function (mx, mn, c, c2, dp) {
+  const n = mx.length - 1, out = [], sc = Math.max(1e-9, ...mx.map(Math.abs), ...mn.map(Math.abs)), sig = v => Math.abs(v) > 0.03 * sc;
+  const add = (arr, i, col) => { const v = arr[i]; if (!sig(v) || out.some(q => Math.abs(q.xi - i / n) < 0.07 && Math.abs(q.v - v) < 0.1 * sc)) return; out.push({ xi: i / n, v, l: fmt(v, dp === undefined ? 1 : dp), c: col }); };
+  const ix = mx.reduce((a, v, i) => (v > mx[a] ? i : a), 0), im = mn.reduce((a, v, i) => (v < mn[a] ? i : a), 0);
+  add(mx, ix, c); add(mn, im, c); [0, n].forEach(i => { add(mx, i, c2 || c); add(mn, i, c2 || c); });
+  return out;
+};
+
+// reakcje podporowe słupa (jak w BelkaŻB): obwiednia SGN (max / min) w podstawie i głowicy, obie płaszczyzny; N_k – od G i od obciążeń zmiennych
+D.reacSVG = function (R, o) {
+  o = o || {};
+  const ev = D.envData(R), rc = ev.reac, g = R.g, n = ev.n, W = o.W || 400;
+  const f1 = v => fmt(v, 1), pm = q => `${f1(q.max)} / ${f1(q.min)}`, sig = q => Math.abs(q.max) > 0.05 || Math.abs(q.min) > 0.05;
+  const schOf = d => R.buck[d].sch, fixB = d => ['cant', 'fp', 'ff', 'ffs'].includes(schOf(d)), supT = d => schOf(d) !== 'cant', fixT = d => ['ff', 'ffs'].includes(schOf(d));
+  // charakterystyczne N w podstawie: suma stałych (z ciężarem własnym) i każde oddziaływanie zmienne (grupa – razem)
+  const NkG = [], acts = {}; let nG = 0;
+  (R.items || []).forEach((it, k) => { const dd = R.dists[k]; if (!dd) return; const N0 = (dd.sw ? g.selfW * g.L : dd.Ntop + (dd.Npt ? dd.Npt.P : 0)) / 1e3; if (it.kind === 'dir') return;
+    if (it.perm) { nG += N0; return; } const key = it.act || 's:' + k; if (!acts[key]) acts[key] = { id: it.act && it.act.startsWith('g:') ? (it.gname || it.id) : it.id, N: 0 }; acts[key].N += N0; });
+  void NkG;
+  const topL = [], botL = [];
+  ['y', 'z'].forEach(d => { const P = d === 'y' ? 'h' : 'b', c = d === 'y' ? C.red : C.vio, r = rc[d];
+    if (supT(d)) topL.push([`H_${P},Ed = ${pm(r.Ht)} kN`, c]);
+    if (fixT(d) || sig(r.Mt) && supT(d)) topL.push([`M_${d},Ed = ${pm(r.Mt)} kNm`, c]);
+  });
+  botL.push([`N_Ed,max = ${f1(rc.N.max)} kN`, C.red, 650], [`N_Ed,min = ${f1(rc.N.min)} kN`, C.ink]);
+  if ((R.combos.K || []).length) botL.push([`N_k,max = ${f1(rc.N.kmax)} kN (char.)`, C.ink2]);
+  botL.push([`N_k,G = ${f1(nG)} kN`, C.ink2]);
+  Object.values(acts).slice(0, 4).forEach(q => botL.push([`N_k,${q.id} = ${f1(q.N)} kN`, C.ink2]));
+  ['y', 'z'].forEach(d => { const P = d === 'y' ? 'h' : 'b', c = d === 'y' ? C.red : C.vio, r = rc[d];
+    botL.push([`H_${P},Ed = ${pm(r.Hb)} kN`, c]);
+    if (fixB(d) || sig(r.Mb)) botL.push([`M_${d},Ed = ${pm(r.Mb)} kNm`, c]);
+  });
+  const lh = 13, hCol = Math.max(150, 30 + (topL.length + botL.length) * lh), mt = 36, H = mt + hCol + 54;
+  const cx = 70, cw = 18, yT = mt, yB = mt + hCol;
+  let s = svgOpen(W, H, 'class="reacsvg"');
+  s += `<defs><marker id="ahRc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>`;
+  s += `<rect x="${cx - cw / 2}" y="${yT}" width="${cw}" height="${yB - yT}" fill="${C.conc}" stroke="${C.concL}" stroke-width="1.2"/>`;
+  const hatch = (y, w, up) => { let p = `<line x1="${cx - w / 2}" y1="${y}" x2="${cx + w / 2}" y2="${y}" stroke="${C.ink}" stroke-width="1.6"/>`; for (let i = 0; i <= 6; i++) { const xx = cx - w / 2 + i * w / 6; p += `<line x1="${xx}" y1="${y}" x2="${xx - 6}" y2="${y + (up ? -7 : 7)}" stroke="${C.gnd}" stroke-width="0.9"/>`; } return p; };
+  const anyFixB = fixB('y') || fixB('z'), anySupT = supT('y') || supT('z'), anyFixT = fixT('y') || fixT('z');
+  s += anyFixB ? hatch(yB, cw + 26, false) : `<path d="M${cx},${yB} l-9,13 h18 z" fill="#ffffff" stroke="${C.ink}" stroke-width="1.3"/>` + hatch(yB + 13, 30, false);
+  if (anySupT) s += anyFixT ? hatch(yT, cw + 26, true) : `<path d="M${cx},${yT} l-9,-13 h18 z" fill="#ffffff" stroke="${C.ink}" stroke-width="1.3"/><line x1="${cx - 12}" y1="${yT - 13}" x2="${cx + 12}" y2="${yT - 13}" stroke="${C.ink}" stroke-width="1.6"/>`;
+  // strzałki reakcji: pionowa w podstawie, poziome w podstawie i w głowicy, łuki momentów w utwierdzeniach
+  s += `<line x1="${cx - 30}" y1="${yB + 40}" x2="${cx - 30}" y2="${yB + 8}" stroke="${C.red}" stroke-width="2" marker-end="url(#ahRc)"/>`;
+  s += `<line x1="${cx - 44}" y1="${yB - 10}" x2="${cx - cw / 2 - 3}" y2="${yB - 10}" stroke="${C.warn}" stroke-width="1.8" marker-end="url(#ahRc)"/>`;
+  if (anySupT) s += `<line x1="${cx - 44}" y1="${yT + 10}" x2="${cx - cw / 2 - 3}" y2="${yT + 10}" stroke="${C.warn}" stroke-width="1.8" marker-end="url(#ahRc)"/>`;
+  if (anyFixB) s += `<path d="M${cx + cw / 2 + 8},${yB - 6} a14,14 0 0,0 0,-26" fill="none" stroke="${C.vio}" stroke-width="1.6" marker-end="url(#ahRc)"/>`;
+  if (anyFixT) s += `<path d="M${cx + cw / 2 + 8},${yT + 6} a14,14 0 0,1 0,26" fill="none" stroke="${C.vio}" stroke-width="1.6" marker-end="url(#ahRc)"/>`;
+  s += tx(cx, yB + 52, 'podstawa', { fs: 9.5, c: C.mut }) + (anySupT ? tx(cx, yT - 20, 'głowica', { fs: 9.5, c: C.mut }) : tx(cx, yT - 6, 'koniec swobodny', { fs: 9.5, c: C.mut }));
+  s += `<line x1="${cx - 56}" y1="${yT}" x2="${cx - 56}" y2="${yB}" stroke="${C.mut}" stroke-width="0.8"/>` + tx(cx - 60, (yT + yB) / 2, `L = ${fmt(g.L / 1000, 2)} m`, { fs: 9.5, rot: -90, c: C.ink2 });
+  const xt = cx + cw / 2 + 34;
+  let y = yT + 4; if (anySupT) { s += tx(xt, y, 'Głowica – siły na strop / belkę:', { fs: 10, a: 'start', w: 650, c: C.ink }); y += lh; topL.forEach(([t, c, w]) => { s += tx(xt, y, t, { fs: 10, a: 'start', c, w }); y += lh; }); }
+  else { s += tx(xt, y, 'Głowica – koniec swobodny (bez reakcji)', { fs: 10, a: 'start', c: C.mut }); }
+  y = Math.max(y + 10, yB - botL.length * lh - 4);
+  s += tx(xt, y, 'Podstawa – siły na fundament / słup niższy:', { fs: 10, a: 'start', w: 650, c: C.ink }); y += lh;
+  botL.forEach(([t, c, w]) => { s += tx(xt, y, t, { fs: 10, a: 'start', c, w }); y += lh; });
+  return s + '</svg>';
 };
 
 /* --------------------------------------------------------- rysunek zbrojenia słupa */

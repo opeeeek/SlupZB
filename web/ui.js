@@ -4,12 +4,14 @@
 const E = window.EC2, Dw = window.SZD;
 const U = window.SZ = {};
 let S = E.defaultState();
-let R = null, filePath = '', dirty = false, rendered = {}, selCombo = null, schDiag = 'M', chSrc = null, schDims = true, schSel = false;
+let R = null, filePath = '', dirty = false, rendered = {}, selCombo = null, schDiag = 'M', chSrc = 'env', schDims = true, schSel = false;
+let noComb = (() => { try { return localStorage.getItem('sz.nocomb') === '1'; } catch (e) { return false; } })();
 
 /* ------------------------------------------------------------ narzędzia */
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cnm = s => esc(s).replace(/γ_G,inf/g, 'γ<sub>G,inf</sub>').replace(/γ_G,sup/g, 'γ<sub>G,sup</sub>');   // nazwa kombinacji z indeksami
 const fmt = Dw.fmt;
 const sym = s => esc(s).replace(/_\{([^}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>')
   .replace(/_([0-9A-Za-ząćęłńóśźżθφλ]+(?:,[0-9A-Za-ząćęłńóśźż]+)*)/g, '<sub>$1</sub>');
@@ -822,36 +824,27 @@ function dselPopup() {
     setTimeout(step, 0); };
   setTimeout(step, 30);
 }
-// kliknięcie strzałki obciążenia na schemacie: lista obciążeń z tą składową (albo tabela sił obliczeniowych)
+// kliknięcie strzałki obciążenia na schemacie bez wskazania pozycji: okno obciążeń (albo tabela sił obliczeniowych)
 function loadsPick(kind, dir) {
   if (S.loads.mode === 'direct') { const t = $('#dataside table.dt'); if (t) { t.scrollIntoView({ block: 'center' }); flash(t); } return; }
-  const key = kind === 'N' || kind === 'Nz' ? ['N', 'eh', 'eb'] : kind === 'H' ? [dir === 'y' ? 'Hh' : 'Hb'] : [dir === 'y' ? 'qh' : 'qb'];
-  const list = S.loads.items.map((it, i) => ({ it, i })).filter(q => key.some(k => q.it[k]));
-  if (list.length === 1) return loadPopup(list[0].i);
-  const m = $('#modal');
-  m.innerHTML = `<div class="dlg sm"><h3>${kind === 'N' ? 'Siła podłużna' : kind === 'H' ? 'Siła pozioma w głowicy' : 'Obciążenie poziome na wysokości'} – obciążenia</h3><ul class="plist">${(list.length ? list : S.loads.items.map((it, i) => ({ it, i }))).map(q => `<li><div class="pn"><b>${esc(q.it.name || KIND_N[q.it.kind])}</b><small>${KIND_N[q.it.kind]} · ${key.map(k => q.it[k] ? `${k} = ${fmt(q.it[k], 1)}` : '').filter(Boolean).join(', ')}</small></div><button class="btn" data-lo="${q.i}">Zmień…</button></li>`).join('')}</ul><div class="dbtn"><button class="btn" id="lkNew">+ nowe obciążenie</button><span style="flex:1"></span><button class="btn pri" id="lkClose">Zamknij</button></div></div>`;
-  m.style.display = 'flex'; popRedraw = null;
-  $('#lkClose', m).onclick = closeModal;
-  $$('[data-lo]', m).forEach(b => b.onclick = () => loadPopup(+b.dataset.lo));
-  $('#lkNew', m).onclick = () => { S.loads.items.push(E.normItem(E.newItem(kind === 'N' ? 'perm' : 'wind', { name: kind === 'N' ? 'Obciążenie stałe' : 'Wiatr', N: kind === 'N' ? 100 : 0, pm: kind !== 'N' }))); changed(false); loadPopup(S.loads.items.length - 1); };
+  loadsListPopup({ dir });
 }
 // legenda obciążeń nad schematem: pole uwzględnij / pomiń przy każdym obciążeniu; ciężar własny wyłączony – wyszarzony „(pominięty)”
 function legendHTML() {
   if (S.loads.mode === 'direct') return '';
-  const its = S.loads.items, KC = { perm: '#5d6778', imp: '#1d5bb8', snow: '#6a3fb5', wind: '#1d7f3c', other: '#a35d00' };
-  let ids = { perm: 0, var: 0 };
+  const its = S.loads.items;
   const chip = (k, on, lab, title, col) => `<span class="lgi ${on ? '' : 'off'}" title="${esc(title)}"><input type="checkbox" data-lgoff="${k}" ${on ? 'checked' : ''}><i style="background:${col}"></i><button class="lnk" data-lgopen="${k}">${lab}</button></span>`;
   let h = chip('sw', S.loads.sw, `G₀ ciężar własny${S.loads.sw ? '' : ' (pominięty)'}`, S.loads.sw ? 'Ciężar własny słupa – odznacz, aby pominąć' : 'Ciężar własny pominięty – zaznacz, aby uwzględnić', '#39414f');
-  its.forEach((it, i) => { const id = it.kind === 'perm' ? 'G' + (++ids.perm) : 'Q' + (++ids.var); h += chip(i, !it.off, `${id} ${esc((it.name || KIND_N[it.kind]).slice(0, 26))}${it.off ? ' (pominięte)' : ''}`, `${KIND_N[it.kind]}: N = ${fmt(it.N, 1)} kN – kliknij nazwę, aby zmienić`, KC[it.kind] || '#5d6778'); });
+  its.forEach((it, i) => { const g = it.grp ? grpById(it.grp) : null; h += chip(i, !it.off, `${it.off ? (it.kind === 'perm' ? 'G' : 'Q') : idOf(i)} ${esc((it.name || LT[ltOf(it)].n).slice(0, 26))}${g ? ` <small>[${esc(g.name)}]</small>` : ''}${it.off ? ' (pominięte)' : ''}`, `${LT[ltOf(it)].n} · ${CHAR_NAME[it.kind] || ''}${g ? ' · grupa ' + g.name : ''} – kliknij nazwę, aby zmienić`, KCOL(it.kind)); });
   if (S.above && S.above.length) h += `<span class="lgi" title="Obciążenia z kondygnacji wyżej"><i style="background:#9aa3b0"></i>z kondygnacji wyżej: ${fmt(S.above.reduce((a, q) => a + q.N, 0), 0)} kN</span>`;
-  return `<div class="legend">${h}<button class="btn sm" data-stool="add" title="Dodaj obciążenie">+ obciążenie</button></div>`;
+  return `<div class="legend">${h}<button class="btn sm" data-stool="add" title="Dodaj obciążenie – wybór rodzaju">+ obciążenie</button></div>`;
 }
 // przyciski nad schematem i menu kontekstowe
 function schTool(k) {
   if (k === 'dims') { schDims = !schDims; rendered.data = false; renderActive(); return; }
   if (k === 'sup') return schPopup('y');
-  if (k === 'add') return colLoadPopup('y', Math.round(S.geom.L * 1000));
-  if (k === 'loads') return loadsListPopup();
+  if (k === 'add' || k === 'loads') return loadsListPopup({});
+  if (k === 'groups') return groupsPopup();
   if (k === 'sec') return secWinPopup();
 }
 function ctxMenu(x, y, items) {
@@ -862,24 +855,6 @@ function ctxMenu(x, y, items) {
   const out = e => { if (!e.target.closest('#ctxmenu')) close(); }, esc1 = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('mousedown', out, true); document.addEventListener('keydown', esc1, true);
   $$('[data-cm]', m).forEach(b => b.onclick = () => { close(); items[+b.dataset.cm][1](); });
-}
-// okno obciążeń słupa: lista z polami uwzględnij / pomiń, edycja, dodawanie
-function loadsListPopup() {
-  const m = $('#modal');
-  const draw = () => {
-    const its = S.loads.items; let ids = { perm: 0, var: 0 };
-    m.innerHTML = `<div class="dlg"><h3>Obciążenia słupa (wartości charakterystyczne)</h3>
-      ${S.loads.mode === 'direct' ? '<p class="hint keep">Tryb sił obliczeniowych wprost – siły zadaje się w tabeli w zakładce Dane.</p>' : `<div class="tscroll"><table class="ldsum"><thead><tr><th></th><th></th><th>Nazwa</th><th>N [kN]</th><th>gdzie</th><th></th></tr></thead><tbody>
-      <tr class="${S.loads.sw ? '' : 'off'}"><td><input type="checkbox" data-lsw="1" ${S.loads.sw ? 'checked' : ''}></td><td><b>G₀</b></td><td>Ciężar własny słupa${S.loads.sw ? '' : ' (pominięty)'}</td><td class="n">${R && R.g ? fmt(R.g.selfW * R.g.L / 1e3, 1) : ''}</td><td>na wysokości</td><td></td></tr>
-      ${its.map((it, i) => `<tr class="${it.off ? 'off' : ''}"><td><input type="checkbox" data-loff2="${i}" ${it.off ? '' : 'checked'}></td><td><b>${it.kind === 'perm' ? 'G' + (++ids.perm) : 'Q' + (++ids.var)}</b></td><td>${esc(it.name || KIND_N[it.kind])}<small> · ${KIND_N[it.kind]}</small></td><td class="n">${fmt(it.N, 1)}</td><td>${it.zN !== '' && it.zN !== undefined ? `z = ${fmt(+it.zN, 2)} m` : 'głowica'}${it.eh || it.eb ? `, e = ${fmt(it.eh || 0, 0)} / ${fmt(it.eb || 0, 0)} mm` : ''}</td><td><button class="btn sm" data-led="${i}">Zmień…</button></td></tr>`).join('')}</tbody></table></div>`}
-      <div class="dbtn">${S.loads.mode === 'direct' ? '' : `<button class="btn" id="llAdd">+ obciążenie na słupie…</button>`}<span style="flex:1"></span><button class="btn pri" id="llClose">Zamknij</button></div></div>`;
-    $('#llClose', m).onclick = closeModal;
-    const a = $('#llAdd', m); if (a) a.onclick = () => colLoadPopup('y', Math.round(S.geom.L * 1000));
-    const sw = $('[data-lsw]', m); if (sw) sw.onchange = () => { S.loads.sw = sw.checked; changed(false); };
-    $$('[data-loff2]', m).forEach(cb => cb.onchange = () => { S.loads.items[+cb.dataset.loff2].off = !cb.checked; changed(false); });
-    $$('[data-led]', m).forEach(b => b.onclick = () => loadPopup(+b.dataset.led));
-  };
-  draw(); m.style.display = 'flex'; popRedraw = draw;
 }
 // okno „Przekrój” (z paska nad schematem): rysunek z klikalnymi strefami, wymiary, otulina, dobór
 function secWinPopup() {
@@ -899,50 +874,8 @@ function secWinPopup() {
   };
   draw(); m.style.display = 'flex'; popRedraw = draw;
 }
-// kliknięcie słupa na schemacie: dodanie obciążenia w tym miejscu (płaszczyzna schematu, wysokość kliknięcia)
-let colLd = { kind: 'perm', type: 'N' };
-function colLoadPopup(dir, z) {
-  if (S.loads.mode === 'direct') { toast('Tryb sił obliczeniowych wprost – siły zadaje się w tabeli po prawej (przełącz „Sposób zadania obciążeń”, aby dodawać obciążenia na schemacie).', 5000); return; }
-  const L = S.geom.L * 1000, pl = PL(dir), atTop = z >= L - 100, atBase = z <= 100;
-  const m = $('#modal');
-  const draw = () => {
-    const t = colLd.type;
-    const TY = [['N', 'Siła pionowa N (ściskająca, mimośrodowa)'], ['H', 'Siła pozioma H'], ['q', 'Obciążenie poziome q na całej wysokości'], ['M', 'Moment na końcu słupa (z analizy ramy)']];
-    const KD = [['perm', 'stałe (G)'], ['imp', 'użytkowe (Q)'], ['snow', 'śnieg (Q)'], ['wind', 'wiatr (Q, ±)'], ['other', 'inne zmienne']];
-    m.innerHTML = `<div class="dlg lpop"><h3>Obciążenie na słupie – płaszczyzna ${pl}${atTop ? ', głowica' : atBase ? ', podstawa' : `, z = ${fmt(z / 1000, 2)} m`}</h3>
-      <div class="seg wrap">${TY.map(([k, l]) => `<button data-cty="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <div class="fields" style="margin-top:8px">
-        <div class="row wide"><label>Rodzaj obciążenia</label><select id="clK">${KD.map(([k, l]) => `<option value="${k}" ${colLd.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-        <div class="row"><label>${t === 'N' ? 'N – wartość charakterystyczna (ściskanie +)' : t === 'H' ? `H_${pl} – wartość charakterystyczna (kierunek „+”)` : t === 'q' ? `q_${pl} – wartość charakterystyczna (kierunek „+”)` : `M_${dir} – wartość charakterystyczna`}</label><input class="txt n" id="clV" value="${esc(showNum(colLd.v !== undefined ? colLd.v : (t === 'N' ? 100 : t === 'q' ? 1 : 10)))}" inputmode="decimal"><span class="unit">${t === 'N' || t === 'H' ? 'kN' : t === 'q' ? 'kN/m' : 'kNm'}</span></div>
-        ${t === 'N' ? `<div class="row"><label>${sym(`mimośród e_${pl} (w płaszczyźnie ${pl})`)}</label><input class="txt n" id="clE" value="${esc(showNum(colLd.e !== undefined ? colLd.e : 0))}" inputmode="decimal"><span class="unit">mm</span></div>
-          <div class="row"><label>${sym(`mimośród e_${pl === 'h' ? 'b' : 'h'} (w drugiej płaszczyźnie)`)}</label><input class="txt n" id="clE2" value="${esc(showNum(colLd.e2 || 0))}" inputmode="decimal"><span class="unit">mm</span></div>` : ''}
-        ${t === 'N' || t === 'H' ? `<div class="row wide"><label>Miejsce przyłożenia</label><select id="clZ"><option value="top" ${colLd.top !== false || atTop ? 'selected' : ''}>w głowicy słupa</option>${atTop ? '' : `<option value="z" ${colLd.top === false && !atTop ? 'selected' : ''}>na wysokości kliknięcia z = ${fmt(z / 1000, 2)} m</option>`}</select></div>` : ''}
-        ${t === 'M' ? `<div class="row wide"><label>Koniec słupa</label><select id="clEnd"><option value="t" ${!atBase ? 'selected' : ''}>głowica</option><option value="b" ${atBase ? 'selected' : ''}>podstawa</option></select></div>` : ''}
-        <input class="txt" id="clNm" placeholder="nazwa (opcjonalnie)" value="${esc(colLd.name || '')}" style="width:100%;margin-top:6px">
-      </div>
-      <p class="hint keep">${t === 'N' ? 'Siła pionowa z mimośrodem daje moment N·e w miejscu przyłożenia (w głowicy – moment końcowy, na wysokości – moment skupiony, np. belka na wsporniku); poniżej miejsca przyłożenia siła podłużna rośnie o N.' : t === 'H' ? 'Siła pozioma skupiona – w głowicy (słup usztywniony przenosi ją na podporę) albo na wysokości kliknięcia.' : t === 'q' ? 'Obciążenie równomierne na całej wysokości słupa (np. parcie wiatru, parcie gruntu).' : 'Moment końcowy z analizy ramy (znak: M > 0 – rozciągana krawędź „−”).'} Po dodaniu otworzy się okno obciążenia ze wszystkimi polami.</p>
-      <div class="dbtn"><button class="btn" id="clSup">Warunki podparcia…</button><span style="flex:1"></span><button class="btn" id="clCan">Anuluj</button><button class="btn pri" id="clOk">Dodaj obciążenie</button></div></div>`;
-    $$('[data-cty]', m).forEach(b => b.onclick = () => { colLd.type = b.dataset.cty; colLd.v = undefined; draw(); });
-    $('#clK', m).onchange = e => { colLd.kind = e.target.value; };
-    const zs = $('#clZ', m); if (zs) zs.onchange = e => { colLd.top = e.target.value === 'top'; };
-    $('#clCan', m).onclick = closeModal; $('#clSup', m).onclick = () => schPopup(dir);
-    $('#clOk', m).onclick = () => {
-      const v = parseNum($('#clV', m).value); if (v === null) { $('#clV', m).classList.add('bad'); return; }
-      const kind = colLd.kind, nm0 = $('#clNm', m).value.trim(), n = S.loads.items.filter(i => i.kind === kind).length + 1;
-      const base = { perm: 'Obciążenie stałe', imp: 'Obciążenie użytkowe', snow: 'Śnieg', wind: 'Wiatr', other: 'Obciążenie zmienne' }[kind];
-      const o = { name: nm0 || (t === 'N' && colLd.top === false && !atTop ? `${base} – siła na wysokości ${fmt(z / 1000, 2)} m` : base + (n > 1 ? ' ' + n : '')), pm: kind === 'wind', N: 0 };
-      const ky = dir === 'y' ? 'h' : 'b', ko = dir === 'y' ? 'b' : 'h';
-      if (t === 'N') { o.N = v; o['e' + ky] = parseNum($('#clE', m).value) || 0; o['e' + ko] = parseNum($('#clE2', m).value) || 0; if (colLd.top === false && !atTop) o.zN = +(z / 1000).toFixed(3); }
-      else if (t === 'H') { o['H' + ky] = v; if (colLd.top === false && !atTop) o.zH = +(z / 1000).toFixed(3); }
-      else if (t === 'q') o['q' + ky] = v;
-      else { const end = $('#clEnd', m).value; o[(dir === 'y' ? 'My' : 'Mz') + end] = v; }
-      colLd.v = v; colLd.name = '';
-      S.loads.items.push(E.normItem(E.newItem(kind, o))); changed(false); loadPopup(S.loads.items.length - 1);
-    };
-  };
-  if (colLd.top === undefined) colLd.top = true;
-  draw(); m.style.display = 'flex'; popRedraw = null;
-}
+// dwuklik na słupie: okno obciążeń – nowe obciążenia w płaszczyźnie schematu i na wysokości kliknięcia
+function colLoadPopup(dir, z) { loadsListPopup({ dir, z }); }
 // podsumowanie obciążeń pod schematem: suma N charakterystycznych, obliczeniowe max/min
 function loadSumHTML() {
   if (!R || !R.items || !R.items.length || !R.res || !R.res.length) return '';
@@ -956,7 +889,7 @@ function reacTableHTML(ci) {
   const n = 40, f1 = v => fmt(v, 1), dd = R.dists, L = R.g.L;
   const rows = R.items.map((it, k) => { const q = dd[k]; const N0 = q.sw ? R.g.selfW * L / 1e3 : q.Ntop / 1e3; return `<tr><td><b>${esc(it.id)}</b> ${esc(it.name || '')}</td><td class="n">${fmt(N0, 1)}</td><td class="n">${q.sw ? '0,0' : f1(q.y.V[0] / 1e3)}</td><td class="n">${q.sw ? '0,0' : f1(q.z.V[0] / 1e3)}</td><td class="n">${q.sw ? '0,0' : f1(q.y.M[0] / 1e6)}</td><td class="n">${q.sw ? '0,0' : f1(q.z.M[0] / 1e6)}</td></tr>`; }).join('');
   const oc = ci !== null && ci !== undefined && R.res[ci] ? R.res[ci] : null;
-  const dRow = o => { const v = d => { const ms = Dw.momentSeries(R, o, d), Lm = L / 1000; return { V: (ms.tot[1] - ms.tot[0]) / (Lm / n), M: ms.tot[0] }; }; const y = v('y'), z = v('z'); return `<tr class="tot"><td>${esc(o.c.name)} <small>(obliczeniowe, z e<sub>i</sub> i II rzędem)</small></td><td class="n">${fmt(o.fr.Nbot / 1e3, 1)}</td><td class="n">${f1(y.V)}</td><td class="n">${f1(z.V)}</td><td class="n">${f1(y.M)}</td><td class="n">${f1(z.M)}</td></tr>`; };
+  const dRow = o => { const v = d => { const ms = Dw.momentSeries(R, o, d), Lm = L / 1000; return { V: (ms.tot[1] - ms.tot[0]) / (Lm / n), M: ms.tot[0] }; }; const y = v('y'), z = v('z'); return `<tr class="tot"><td>${cnm(o.c.name)} <small>(obliczeniowe, z e<sub>i</sub> i II rzędem)</small></td><td class="n">${fmt(o.fr.Nbot / 1e3, 1)}</td><td class="n">${f1(y.V)}</td><td class="n">${f1(z.V)}</td><td class="n">${f1(y.M)}</td><td class="n">${f1(z.M)}</td></tr>`; };
   const govs = oc ? [oc] : [...new Set([R.res.reduce((a, q) => (q.fr.Nbot > a.fr.Nbot ? q : a)), R.res.reduce((a, q) => (q.y.u > a.y.u ? q : a)), R.res.reduce((a, q) => (q.z.u > a.z.u ? q : a))])];
   return `<h4 style="margin-top:10px">Reakcje w podstawie słupa (siły na fundament)</h4><div class="tscroll"><table class="ldsum xres"><thead><tr><th>Obciążenie / kombinacja</th><th>N [kN]</th><th>H<sub>h</sub> [kN]</th><th>H<sub>b</sub> [kN]</th><th>M<sub>y</sub> [kNm]</th><th>M<sub>z</sub> [kNm]</th></tr></thead><tbody>${rows}${govs.map(dRow).join('')}</tbody></table></div><p class="hint keep">Wartości charakterystyczne od poszczególnych obciążeń (I rząd) oraz obliczeniowe dla kombinacji ${oc ? 'wybranej' : 'decydujących (N<sub>max</sub>, η<sub>y</sub>, η<sub>z</sub>)'}; M w podstawie – gdy słup jest w niej utwierdzony.</p>`;
 }
@@ -968,10 +901,10 @@ function renderDataSide() {
   const W = Math.max(240, Math.min(340, (el.clientWidth || 640) / 2 - 18));
   const res = R.res || [];
   const ci = selCombo;
-  const comboSel = `<select id="dsCombo" class="cmbsel" title="Kombinacja pokazana na schemacie"><option value="">kombinacja decydująca (dla każdej płaszczyzny)</option>${res.map((q, i) => `<option value="${i}" ${ci === i ? 'selected' : ''}>${esc(q.c.name)}</option>`).join('')}</select>`;
+  const comboSel = `<select id="dsCombo" class="cmbsel" title="Kombinacja pokazana na schemacie"><option value="">kombinacja decydująca (dla każdej płaszczyzny)</option>${res.map((q, i) => `<option value="${i}" ${ci === i ? 'selected' : ''}>${cnm(q.c.name)}</option>`).join('')}</select>`;
   let h = colTabsHTML() + stackBoxHTML();
   const SD = [['M', 'M + pręty', 'Momenty M_Ed i nośność M_Rd; opis – zbrojenie wymagane z doboru (kliknij, aby wybrać średnicę)'], ['V', 'V + strzemiona', 'Siła poprzeczna i strefy strzemion'], ['N', 'N', 'Siła podłużna'], ['R', 'reakcje', 'Reakcje podpór – siły na fundament'], ['buck', 'wyboczenie', 'Postać wyboczenia i długość l₀'], ['none', 'bez wykresu', 'Tylko schemat i obciążenia']];
-  h += `<div class="box"><div class="schhead"><h4>Schemat statyczny i obciążenia</h4><div class="schtools"><button class="btn sm" data-stool="loads" title="Okno obciążeń słupa (lista, edycja, dodawanie)">Obciążenia</button><button class="btn sm" data-stool="sec" title="Okno przekroju: wymiary, otulina, zbrojenie, dobór">Przekrój</button><button class="btn sm" data-stool="sup" title="Warunki podparcia i długość wyboczeniowa">Podparcie</button><button class="btn sm ${schDims ? 'on' : ''}" data-stool="dims" title="Pokaż / ukryj linie wymiarowe">Wymiary</button></div></div>
+  h += `<div class="box"><div class="schhead"><h4>Schemat statyczny i obciążenia</h4><div class="schtools"><button class="btn sm" data-stool="loads" title="Okno obciążeń słupa: wybór rodzaju nowego obciążenia, lista, edycja">Obciążenia</button><button class="btn sm" data-stool="groups" title="Grupy obciążeń: obciążenia jednej grupy działają razem (jedno oddziaływanie)">Grupy${grpList().length ? ` <span class="bcnt">${grpList().length}</span>` : ''}</button><button class="btn sm" data-stool="sec" title="Okno przekroju: wymiary, otulina, zbrojenie, dobór">Przekrój</button><button class="btn sm" data-stool="sup" title="Warunki podparcia i długość wyboczeniowa">Podparcie</button><button class="btn sm ${schDims ? 'on' : ''}" data-stool="dims" title="Pokaż / ukryj linie wymiarowe">Wymiary</button></div></div>
     <div class="schsel">${schSel ? `Zaznaczony: <b>${esc(/^słup/i.test(S.meta.name || '') ? S.meta.name : 'słup ' + (S.meta.name || ''))}</b> (${esc(shapeTxt(S))} mm, L = ${fmt(S.geom.L, 2)} m) · <button class="lnk" data-stool="loads">obciążenia…</button> · <button class="lnk" data-stool="sec">przekrój…</button> · <button class="lnk" data-stool="sup">podparcie…</button> · <button class="lnk" id="selClr">odznacz (Esc)</button>` : '<span class="mut">Lewy przycisk – zaznacz słup, dwuklik – dodaj obciążenie w tym miejscu, prawy – menu (obciążenia, przekrój, podparcie, wymiary). Kliknij strzałkę obciążenia – aby je zmienić.</span>'}</div>
     ${legendHTML()}
     <div class="schpair" id="schPair">${['y', 'z'].map(d => `<div class="schemewrap">${Dw.schemeSVG(R, S, d, Object.assign({ W, H: 470, diag: schDiag, combo: ci === null ? undefined : ci, dims: schDims, cls: S.mat.concrete, sec: shapeTxt(S), sel: schSel }, schemeExtra(d, ci)))}</div>`).join('')}</div>
@@ -989,23 +922,17 @@ function secPropsHTML() {
   const g = R.g, L = R.lay;
   return `<table class="kv"><tr><td>Przekrój</td><td>${esc(shapeTxt(S))} mm</td></tr><tr><td>A<sub>c</sub></td><td>${fmt(g.Ac / 1e6, 4)} m²</td></tr><tr><td>Zbrojenie</td><td>${L.n ? `${L.n}⌀${L.dmax}${L.dmin !== L.dmax ? '/' + L.dmin : ''}` : '—'}</td></tr><tr><td>A<sub>s</sub> / ρ</td><td>${L.n ? `${fmt(L.As, 0)} mm² / ${fmt(L.As / g.Ac * 100, 2)}%` : '—'}</td></tr><tr><td>Strzemiona</td><td>${L.n ? `⌀${L.dt} co ${R.ties.s} / ${R.ties.sRed} mm` : '—'}</td></tr><tr><td>c<sub>nom</sub></td><td>${R.cov.cnom} mm</td></tr><tr><td>λ<sub>y</sub> / λ<sub>z</sub></td><td>${fmt(R.buck.y.lam, 1)} / ${fmt(R.buck.z.lam, 1)}</td></tr></table>`;
 }
-const KIND_N = { perm: 'stałe', imp: 'użytkowe', snow: 'śnieg', wind: 'wiatr', other: 'zmienne' };
+const KIND_N = { perm: 'stałe', imp: 'użytkowe', snow: 'śnieg', wind: 'wiatr', temp: 'temperatura', other: 'zmienne' };
 function loadTableHTML() {
   const its = S.loads.items;
-  const v = (x, d) => x ? fmt(x, d === undefined ? 1 : d) : '';
-  let ids = { perm: 0, var: 0 };
-  const rows = its.map((it, i) => {
-    const id = it.off ? '–' : it.kind === 'perm' ? 'G' + (++ids.perm) : 'Q' + (++ids.var);
-    const Ms = [[it.Myt, it.Myb], [it.Mzt, it.Mzb]].map(([a, b]) => a || b ? `${v(a)} / ${v(b)}` : '').join('</td><td>');
-    const zt = k => it[k] !== '' && it[k] !== undefined ? ` @ ${fmt(+it[k], 2)} m` : '';
-    const Hs = [it.zN !== '' && it.zN !== undefined && it.N ? `N na z = ${fmt(+it.zN, 2)} m` : '', it.Hh ? `H<sub>h</sub> ${v(it.Hh)}${zt('zH')}` : '', it.Hb ? `H<sub>b</sub> ${v(it.Hb)}${zt('zH')}` : '', it.qh ? `q<sub>h</sub> ${v(it.qh, 2)}` : '', it.qb ? `q<sub>b</sub> ${v(it.qb, 2)}` : '', it.eh ? `e<sub>h</sub> ${v(it.eh, 0)}` : '', it.eb ? `e<sub>b</sub> ${v(it.eb, 0)}` : ''].filter(Boolean).join(', ');
-    return `<tr data-openload="${i}" class="${it.off ? 'off' : ''}"><td><input type="checkbox" data-loff="${i}" ${it.off ? '' : 'checked'} title="uwzględnij w obliczeniach"></td><td><b>${id}</b></td><td>${esc(it.name || '(bez nazwy)')}<small> · ${KIND_N[it.kind]}${it.kind === 'imp' ? ' ' + it.cat : ''}${it.pm ? ' ±' : ''}</small></td><td class="n">${v(it.N)}</td><td class="n">${Ms}</td><td class="hs">${Hs}</td></tr>`;
-  }).join('');
-  return `<div class="box"><div class="schhead"><h4>Zestawienie obciążeń (wartości charakterystyczne)</h4></div>
-    <div class="tscroll"><table class="ldsum lt"><thead><tr><th></th><th></th><th>Nazwa</th><th>N [kN]</th><th>M<sub>y</sub> góra / dół [kNm]</th><th>M<sub>z</sub> góra / dół [kNm]</th><th>poziome [kN, kN/m, mm]</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="lnone">Brak obciążeń – dodaj je przyciskami poniżej albo <button class="lnk" data-example="1">wczytaj przykład</button>.</td></tr>'}</tbody></table></div>
-    ${STACK && S.above && S.above.length ? `<p class="hint keep"><b>Z kondygnacji wyżej (w głowicy, charakterystyczne):</b> ${S.above.map(q => `${esc(q.name || KIND_N[q.kind])} ${fmt(q.N, 1)} kN <small>(${esc(q.from)})</small>`).join('; ')} – łączone z obciążeniami tej kondygnacji o tej samej nazwie i rodzaju.</p>` : ''}
-    <div class="addbar">${[['perm', '+ stałe'], ['imp', '+ użytkowe'], ['snow', '+ śnieg'], ['wind', '+ wiatr'], ['other', '+ inne zmienne']].map(([k, l]) => `<button class="btn sm" data-addl="${k}">${l}</button>`).join('')}</div>
-    <p class="hint">Znak momentu: M &gt; 0 – rozciągana krawędź „−” (lewa na schemacie). Momenty tego samego znaku na obu końcach – słup wygięty jednokierunkowo (najniekorzystniej). Siły H, q i mimośród e &gt; 0 – w kierunku „+”. Kliknij wiersz, aby edytować.</p></div>`;
+  const rows = its.map((it, i) => { const lt = ltOf(it), g = it.grp ? grpById(it.grp) : null;
+    return `<tr data-openload="${i}" class="${it.off ? 'off' : ''}"><td><input type="checkbox" data-loff="${i}" ${it.off ? '' : 'checked'} title="uwzględnij w obliczeniach"></td><td><b>${idOf(i)}</b></td><td class="lic">${ltIcon(lt, true)}</td><td>${esc(it.name || LT[lt].n)}<small> · ${esc(LT[lt].n)}</small></td><td>${esc(KIND_N[it.kind] || '')}${it.kind === 'imp' ? ' ' + esc(it.cat) : ''}${it.pm ? ' ±' : ''}${g ? `<small> · gr. ${esc(g.name)}</small>` : ''}</td><td class="hs">${loadValTxt(it)}</td></tr>`; }).join('');
+  const swRow = `<tr class="${S.loads.sw ? '' : 'off'}"><td><input type="checkbox" data-lsw2="1" ${S.loads.sw ? 'checked' : ''} title="uwzględnij ciężar własny"></td><td><b>G₀</b></td><td></td><td>Ciężar własny słupa</td><td>stałe</td><td class="hs">${R && R.g ? `${fmt(R.g.selfW, 2)} kN/m · ${fmt(R.g.selfW * R.g.L / 1e3, 1)} kN` : ''}${S.loads.sw ? '' : ' (pominięty)'}</td></tr>`;
+  return `<div class="box"><div class="schhead"><h4>Zestawienie obciążeń (wartości charakterystyczne)</h4>${grpList().length ? `<button class="btn sm" data-stool="groups">Grupy (${grpList().length})</button>` : ''}</div>
+    <div class="tscroll"><table class="ldsum lt"><thead><tr><th></th><th></th><th></th><th>Nazwa · rodzaj obciążenia</th><th>Charakter</th><th>Wartości i położenie</th></tr></thead><tbody>${swRow}${rows || '<tr><td colspan="6" class="lnone">Brak obciążeń – dodaj je przyciskami poniżej (albo dwuklikiem na słupie) lub <button class="lnk" data-example="1">wczytaj przykład</button>.</td></tr>'}</tbody></table></div>
+    ${STACK && S.above && S.above.length ? `<p class="hint keep"><b>Z kondygnacji wyżej (w głowicy, charakterystyczne):</b> ${S.above.map(q => `${esc(q.name || KIND_N[q.kind])} ${fmt(q.N, 1)} kN <small>(${esc(q.from)})</small>`).join('; ')} – łączone z siłami pionowymi tej kondygnacji o tej samej nazwie i rodzaju.</p>` : ''}
+    <div class="addbar"><span>Dodaj:</span>${LTYPES.map(t => `<button class="btn sm ltb" data-addl="${t.id}" title="${esc(t.n)} – ${esc(t.d)}">${ltIcon(t.id, true)}${esc(t.n)}</button>`).join('')}</div>
+    <p class="hint">Znak momentu: M &gt; 0 – rozciągana krawędź „−” (lewa na schemacie). Siły H, q i mimośród e &gt; 0 – w kierunku „+”. Wysokości z od podstawy słupa. Obciążenia jednej grupy działają razem (jedno oddziaływanie). Kliknij wiersz, aby edytować.</p></div>`;
 }
 function directTableHTML() {
   const rows = S.loads.direct.map((r, i) => `<tr><td><input type="checkbox" data-doff="${i}" ${r.off ? '' : 'checked'}></td><td><input class="txt" data-dr="${i}.name" value="${esc(r.name)}"></td>${['N', 'Myt', 'Myb', 'Mzt', 'Mzb', 'Vy', 'Vz'].map(k => `<td><input class="txt n" data-dr="${i}.${k}" value="${esc(showNum(r[k]))}" ${k[0] === 'V' ? 'placeholder="auto"' : ''}></td>`).join('')}<td><button class="del" data-ddel="${i}" title="Usuń">×</button></td></tr>`).join('');
@@ -1016,7 +943,7 @@ function directTableHTML() {
 function combosBoxHTML() {
   const res = R.res || []; if (!res.length) return '';
   const top = res.slice().sort((a, b) => b.u - a.u).slice(0, 6);
-  return `<div class="box"><div class="schhead"><h4>Kombinacje decydujące</h4><span class="hint">${res.length} kombinacji SGN${R.combos.capped ? ' (uproszczone)' : ''}</span></div><div class="tscroll"><table class="ldsum"><thead><tr><th>Kombinacja</th><th>N<sub>Ed</sub> [kN]</th><th>M<sub>Ed,y</sub></th><th>M<sub>Ed,z</sub></th><th>η</th></tr></thead><tbody>${top.map(q => `<tr data-selc="${q.ci}" style="cursor:pointer"><td>${esc(q.c.name)}<br><small>${esc(E.comboDesc(q.c, R.items))}</small></td><td class="n">${fmt(q.fr.Nbot / 1e3, 0)}</td><td class="n">${fmt(q.y.MEd / 1e6, 1)}</td><td class="n">${fmt(q.z.MEd / 1e6, 1)}</td><td class="n"><b>${isFinite(q.u) ? fmt(q.u * 100, 0) + '%' : '∞'}</b></td></tr>`).join('')}</tbody></table></div></div>`;
+  return `<div class="box"><div class="schhead"><h4>Kombinacje decydujące</h4><span class="hint">${res.length} kombinacji SGN${R.combos.capped ? ' (uproszczone)' : ''}</span></div><div class="tscroll"><table class="ldsum"><thead><tr><th>Kombinacja</th><th>N<sub>Ed</sub> [kN]</th><th>M<sub>Ed,y</sub></th><th>M<sub>Ed,z</sub></th><th>η</th></tr></thead><tbody>${top.map(q => `<tr data-selc="${q.ci}" style="cursor:pointer"><td>${cnm(q.c.name)}<br><small>${esc(E.comboDesc(q.c, R.items))}</small></td><td class="n">${fmt(q.fr.Nbot / 1e3, 0)}</td><td class="n">${fmt(q.y.MEd / 1e6, 1)}</td><td class="n">${fmt(q.z.MEd / 1e6, 1)}</td><td class="n"><b>${isFinite(q.u) ? fmt(q.u * 100, 0) + '%' : '∞'}</b></td></tr>`).join('')}</tbody></table></div></div>`;
 }
 function bindDataSide(el) {
   $$('[data-sd]', el).forEach(b => b.onclick = () => { schDiag = b.dataset.sd; rendered.data = false; renderActive(); });
@@ -1028,7 +955,7 @@ function bindDataSide(el) {
   $$('[data-stool]', el).forEach(b => b.addEventListener('click', () => schTool(b.dataset.stool)));
   $$('[data-lgoff]', el).forEach(cb => cb.addEventListener('change', () => { const k = cb.dataset.lgoff; if (k === 'sw') S.loads.sw = cb.checked; else { const it = S.loads.items[+k]; if (it) it.off = !cb.checked; } changed(false); }));
   $$('[data-lgopen]', el).forEach(b => b.addEventListener('click', () => { const k = b.dataset.lgopen; if (k === 'sw') { S.loads.sw = !S.loads.sw; changed(false); } else loadPopup(+k); }));
-  const sp = $('#schPair', el); if (sp) sp.addEventListener('contextmenu', ev => { ev.preventDefault(); if (ev.target.closest('.schcol') && !schSel) { schSel = true; $$('.schemesvg .schcol', el).forEach(g => { g.classList.add('sel'); $$('rect', g).forEach(q => { q.setAttribute('stroke', Dw.C.acc); q.setAttribute('stroke-width', '2.2'); q.setAttribute('fill', '#dbe7fb'); }); }); } const svg = ev.target.closest('svg.schemesvg'); let z = null, dir = svg ? svg.dataset.dir : 'y'; if (svg) { const bb = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, py = vb.y + (ev.clientY - bb.top) * vb.height / bb.height; z = Math.max(0, Math.min(+svg.dataset.l, (1 - (py - +svg.dataset.mt) / +svg.dataset.hh) * +svg.dataset.l)); } ctxMenu(ev.clientX, ev.clientY, [['Dodaj obciążenie w tym miejscu…', () => colLoadPopup(dir, Math.round((z === null ? S.geom.L * 1000 : z) / 50) * 50)], ['Obciążenia…', () => schTool('loads')], ['Przekrój…', () => schTool('sec')], [`Warunki podparcia – płaszczyzna ${PL(dir)}…`, () => schPopup(dir)], ...(z !== null && R && R.lay && R.lay.n ? [[`Przekrój i siły na wysokości ${fmt(z / 1000, 2)} m…`, () => zSecPopup(Math.round(z / 10) * 10)]] : []), [schDims ? 'Ukryj wymiary' : 'Pokaż wymiary', () => schTool('dims')]]); });
+  const sp = $('#schPair', el); if (sp) sp.addEventListener('contextmenu', ev => { ev.preventDefault(); if (ev.target.closest('.schcol') && !schSel) { schSel = true; $$('.schemesvg .schcol', el).forEach(g => { g.classList.add('sel'); $$('rect', g).forEach(q => { q.setAttribute('stroke', Dw.C.acc); q.setAttribute('stroke-width', '2.2'); q.setAttribute('fill', '#dbe7fb'); }); }); } const svg = ev.target.closest('svg.schemesvg'); let z = null, dir = svg ? svg.dataset.dir : 'y'; if (svg) { const bb = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, py = vb.y + (ev.clientY - bb.top) * vb.height / bb.height; z = Math.max(0, Math.min(+svg.dataset.l, (1 - (py - +svg.dataset.mt) / +svg.dataset.hh) * +svg.dataset.l)); } ctxMenu(ev.clientX, ev.clientY, [['Dodaj obciążenie w tym miejscu…', () => colLoadPopup(dir, Math.round((z === null ? S.geom.L * 1000 : z) / 50) * 50)], ['Obciążenia…', () => schTool('loads')], ['Grupy obciążeń…', () => schTool('groups')], ['Przekrój…', () => schTool('sec')], [`Warunki podparcia – płaszczyzna ${PL(dir)}…`, () => schPopup(dir)], ...(z !== null && R && R.lay && R.lay.n ? [[`Przekrój i siły na wysokości ${fmt(z / 1000, 2)} m…`, () => zSecPopup(Math.round(z / 10) * 10)]] : []), [schDims ? 'Ukryj wymiary' : 'Pokaż wymiary', () => schTool('dims')]]); });
   $$('[data-dsug]', el).forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); applyDimSug(); }));
   const cs = $('#dsCombo', el); if (cs) cs.onchange = () => { selCombo = cs.value === '' ? null : +cs.value; rendered = {}; renderActive(); };
   $$('[data-sch]', el).forEach(g => g.addEventListener('click', () => schPopup(g.dataset.sch)));
@@ -1039,11 +966,8 @@ function bindDataSide(el) {
   $$('.minisec2 svg', el).forEach(s => s.addEventListener('click', () => rebPopup()));
   $$('[data-openload]', el).forEach(tr => tr.addEventListener('click', e => { if (e.target.closest('input')) return; loadPopup(+tr.dataset.openload); }));
   $$('[data-loff]', el).forEach(cb => cb.addEventListener('change', () => { S.loads.items[+cb.dataset.loff].off = !cb.checked; changed(false); }));
-  $$('[data-addl]', el).forEach(b => b.addEventListener('click', () => {
-    const k = b.dataset.addl, n = S.loads.items.filter(i => i.kind === k).length + 1;
-    const nm = { perm: 'Obciążenie stałe', imp: 'Obciążenie użytkowe', snow: 'Śnieg', wind: 'Wiatr', other: 'Obciążenie zmienne' }[k] + (n > 1 ? ' ' + n : '');
-    S.loads.items.push(E.normItem(E.newItem(k, { name: nm, N: k === 'wind' ? 0 : 100, pm: k === 'wind' }))); changed(false); loadPopup(S.loads.items.length - 1);
-  }));
+  $$('[data-addl]', el).forEach(b => b.addEventListener('click', () => { const i = newLoad(b.dataset.addl, {}); changed(false); loadPopup(i, { isNew: true }); }));
+  $$('[data-lsw2]', el).forEach(cb => cb.addEventListener('change', () => { S.loads.sw = cb.checked; changed(false); }));
   $$('[data-selc]', el).forEach(tr => tr.addEventListener('click', () => { selCombo = +tr.dataset.selc; rendered = {}; renderActive(); }));
   // tabela sił wprost
   $$('[data-dr]', el).forEach(inp => inp.addEventListener('input', () => {
@@ -1123,38 +1047,379 @@ function schPopup(d) { fieldPopup(`Warunki podparcia – płaszczyzna ${PL(d)} (
   // przy wspólnych warunkach – edycja płaszczyzny z, gdy same=true, przenosi się na y
   if (d === 'z' && S.buck.same) { fieldPopup('Warunki podparcia – obie płaszczyzny', POP.schY, 'schY'); }
 }
-function loadPopup(i) {
-  const it = S.loads.items[i]; if (!it) return;
-  const m = $('#modal');
-  const f = (k, l, u, w) => `<div class="row"><label>${sym(l)}</label><input class="txt n" data-lk="${k}" value="${esc(showNum(it[k]))}" inputmode="decimal"><span class="unit">${u || ''}</span></div>`;
-  const fz = (k, l) => `<div class="row"><label>${sym(l)}</label><input class="txt n" data-lz="${k}" value="${esc(showNum(it[k]))}" placeholder="głowica" inputmode="decimal"><span class="unit">m</span></div>`;
-  const draw = () => {
-    m.innerHTML = `<div class="dlg lpop"><h3>Obciążenie – ${esc(it.name || KIND_N[it.kind])}</h3><div class="fields">
-      <div class="row wide"><label>Nazwa</label><input class="txt" data-lk="name" value="${esc(it.name)}"></div>
-      <div class="row wide"><label>Rodzaj</label><select data-lsel="kind">${[['perm', 'stałe (G)'], ['imp', 'użytkowe (Q)'], ['snow', 'śnieg (Q)'], ['wind', 'wiatr (Q)'], ['other', 'inne zmienne (ψ podane)']].map(([k, l]) => `<option value="${k}" ${it.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      ${it.kind === 'imp' ? `<div class="row wide"><label>Kategoria (PN-EN 1990, tab. A1.1)</label><select data-lsel="cat">${['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map(c => `<option value="${c}" ${it.cat === c ? 'selected' : ''}>${esc(E.PSI[c].name)}</option>`).join('')}</select></div>` : ''}
-      ${it.kind === 'snow' ? `<div class="row wide"><label>Lokalizacja</label><select data-lsel="alt"><option value="low" ${it.alt !== 'high' ? 'selected' : ''}>H ≤ 1000 m n.p.m.</option><option value="high" ${it.alt === 'high' ? 'selected' : ''}>H > 1000 m n.p.m.</option></select></div>` : ''}
-      ${it.kind === 'other' ? f('p0', 'ψ₀') + f('p1', 'ψ₁') + f('p2', 'ψ₂') : ''}
-      ${it.kind !== 'perm' ? `<label class="chk"><input type="checkbox" data-lchk="pm" ${it.pm ? 'checked' : ''}> obciążenie dwukierunkowe (± – np. wiatr): kombinacje z oboma znakami</label>` : ''}
-      ${it.kind !== 'perm' ? `<p class="hint">ψ₀ = ${fmt(E.psiOf(it).p0, 2)}, ψ₁ = ${fmt(E.psiOf(it).p1, 2)}, ψ₂ = ${fmt(E.psiOf(it).p2, 2)}</p>` : ''}
-      <div class="lsub">Siła pionowa (ściskanie +), mimośrodowa</div>${f('N', 'N (ściskanie +)', 'kN')}${tribHTML(it)}${f('eh', 'mimośród e_h (w płaszczyźnie h)', 'mm')}${f('eb', 'mimośród e_b (w płaszczyźnie b)', 'mm')}${fz('zN', 'wysokość przyłożenia z_N od podstawy (puste – głowica)')}
-      <div class="lsub">Momenty na końcach (z analizy ramy)</div>${f('Myt', 'M_y – głowica', 'kNm')}${f('Myb', 'M_y – podstawa', 'kNm')}${f('Mzt', 'M_z – głowica', 'kNm')}${f('Mzb', 'M_z – podstawa', 'kNm')}
-      <div class="lsub">Obciążenia poziome</div>${f('Hh', 'H_h – siła skupiona (płaszczyzna h)', 'kN')}${f('Hb', 'H_b – siła skupiona (płaszczyzna b)', 'kN')}${fz('zH', 'wysokość siły H z_H od podstawy (puste – głowica)')}${f('qh', 'q_h – na wysokości (płaszczyzna h)', 'kN/m')}${f('qb', 'q_b – na wysokości (płaszczyzna b)', 'kN/m')}
-      <p class="hint">Momenty od obciążeń poziomych i mimośrodu liczone są w schemacie podparcia słupa (zakładka Dane, schemat). Siła H w głowicy słupa usztywnionego przechodzi na podporę (bez momentów).</p>
-      </div><div class="dbtn"><button class="btn dng" id="lpDel">Usuń obciążenie</button><span style="flex:1"></span><button class="btn pri" id="lpOk">Zamknij</button></div></div>`;
-    $$('[data-lk]', m).forEach(inp => inp.addEventListener('input', () => {
-      const k = inp.dataset.lk; if (k === 'name') { it.name = inp.value; changed(false); return; }
-      const raw = inp.value.trim(), v = raw === '' ? 0 : parseNum(raw); const bad = v === null || (/^p[012]$/.test(k) && (v < 0 || v > 1)); inp.classList.toggle('bad', bad); if (bad) return; it[k] = v; changed(false);
-    }));
-    $$('[data-lz]', m).forEach(inp => inp.addEventListener('input', () => { const k = inp.dataset.lz, raw = inp.value.trim(); if (raw === '') { it[k] = ''; inp.classList.remove('bad'); changed(false); return; } const v = parseNum(raw), bad = v === null || v < 0 || v > S.geom.L; inp.classList.toggle('bad', bad); if (bad) return; it[k] = v >= S.geom.L - 1e-6 ? '' : v; changed(false); }));
-    $$('[data-lsel]', m).forEach(sl => sl.addEventListener('change', () => { it[sl.dataset.lsel] = sl.value; if (sl.dataset.lsel === 'kind') it.pm = sl.value === 'wind'; changed(false); draw(); }));
-    $$('[data-lchk]', m).forEach(cb => cb.addEventListener('change', () => { it[cb.dataset.lchk] = cb.checked; changed(false); }));
-    bindTrib(m, it, draw);
-    $('#lpOk', m).onclick = closeModal;
-    $('#lpDel', m).onclick = async () => { if (await ask(`Usunąć obciążenie „${esc(it.name || '')}”?`, 'Usuń', true)) { S.loads.items.splice(i, 1); changed(false); } };
-  };
-  draw(); m.style.display = 'flex'; popRedraw = null;
+/* ---------- obciążenia: najpierw rodzaj obciążenia (kafelki), potem grupa / charakter (stałe, zmienne), nazwa, wartości i położenie –
+   podgląd geometrii na żywo; grupy obciążeń (jak BelkaŻB 2.16–2.18) */
+const LTYPES = [
+  { id: 'N', n: 'Siła pionowa', d: 'siła N [kN] (ściskanie +) w głowicy albo na wysokości z (wspornik, belka oparta mimośrodowo) – z mimośrodami e_h, e_b (moment N·e)' },
+  { id: 'H', n: 'Siła pozioma', d: 'siła skupiona H [kN] w płaszczyźnie h lub b – w głowicy albo na wysokości z' },
+  { id: 'q', n: 'Obciążenie rozłożone', d: 'q [kN/m] równomierne poziome (parcie wiatru, gruntu) – na całej wysokości albo na odcinku od – do' },
+  { id: 'tr', n: 'Obciążenie trapezowe', d: 'q₁ → q₂ [kN/m] liniowo zmienne na odcinku od – do (q₁ na dole, q₂ u góry odcinka) – np. parcie gruntu lub wody' },
+  { id: 'tri', n: 'Obciążenie trójkątne', d: 'trójkąt o wartości szczytowej q_max [kN/m] – malejący ku górze, rosnący ku górze, symetryczny albo z wierzchołkiem na wysokości z_w' },
+  { id: 'M', n: 'Moment skupiony', d: 'moment zginający M [kNm] przyłożony w głowicy albo na wysokości z (np. od wspornika lub belki utwierdzonej w słupie)' },
+  { id: 'F', n: 'Siły z analizy ramy', d: 'wyniki obliczeń ramy dla jednego przypadku obciążenia: N, momenty na końcach słupa w płaszczyznach h i b (głowica / podstawa), siły H i obciążenia poziome q' },
+  { id: 'T', n: 'Temperatura', d: 'ΔT [K] – różnica temperatur przeciwległych boków przekroju (PN-EN 1991-1-5); w słupie statycznie niewyznaczalnym wywołuje momenty' },
+];
+const LT = Object.fromEntries(LTYPES.map(t => [t.id, t]));
+const CHARS = [['perm', 'stałe (G)'], ['imp', 'zmienne – użytkowe'], ['snow', 'zmienne – śnieg'], ['wind', 'zmienne – wiatr'], ['other', 'zmienne – inne (ψ podane)']];
+const CHAR_NAME = { perm: 'stałe', imp: 'użytkowe', snow: 'śnieg', wind: 'wiatr', temp: 'temperatura', other: 'inne zmienne' };
+const CHAR_DEFN = { perm: 'Stałe', imp: 'Użytkowe', snow: 'Śnieg', wind: 'Wiatr', temp: 'Temperatura', other: 'Inne' };
+const TRI_N = { up: 'rosnący ku górze', down: 'malejący ku górze', mid: 'symetryczny', apex: 'z wierzchołkiem' };
+const chLabel = c => c === 'temp' ? 'zmienne – temperatura' : (CHARS.find(q => q[0] === c) || [c, c])[1];
+const ltOf = it => (it && E.LOAD_TYPES.includes(it.lt)) ? it.lt : 'F';
+const KCOL = k => (Dw.KC && Dw.KC[k]) || '#5d6778';
+const colName = () => /^słup/i.test(S.meta.name || '') ? S.meta.name : 'słup ' + (S.meta.name || '');
+let lastChar = 'perm';
+function hintLoadList() {
+  return 'Obciążenia zadajesz <b>na schemacie</b>: dwuklik na słupie (w miejscu przyłożenia) albo przycisk „Obciążenia” nad schematem → wybierz <b>rodzaj obciążenia</b> (siła pionowa, siła pozioma, rozłożone, trapezowe, trójkątne, moment skupiony, siły z analizy ramy, temperatura), a potem grupę albo charakter (stałe / zmienne), nazwę, wartości i położenie – podgląd geometrii odświeża się na żywo. Kliknij obciążenie na schemacie, aby je zmienić. Obciążenia jednej <b>grupy</b> działają razem (jedno oddziaływanie: wszystkie albo żadne, jeden współczynnik) – grupy dodajesz, nazywasz i przypisujesz do nich obciążenia przyciskiem „Grupy”. Zestawienie obciążeń – pod schematem.';
 }
+// ikona rodzaju obciążenia (kafelki okna „Obciążenia”, wiersze listy) – słup pionowy
+function ltIcon(id, small) {
+  const w = small ? 30 : 46, h = small ? 18 : 28, c = 'currentColor', xc = w - (small ? 6 : 9), sw = small ? 2.2 : 3;
+  const colL = (y0, x) => `<line x1="${x === undefined ? xc : x}" y1="${y0 === undefined ? 1.5 : y0}" x2="${x === undefined ? xc : x}" y2="${h - 1.5}" stroke="${c}" stroke-width="${sw}"/>`;
+  const harr = (x1, x2, y) => x2 - x1 < 3 ? '' : `<line x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x2 - 2.5).toFixed(1)}" y2="${y.toFixed(1)}" stroke="${c}" stroke-width="1.1"/><path d="M${x2.toFixed(1)},${y.toFixed(1)} l-3.4,-2.2 v4.4 z" fill="${c}"/>`;
+  const x0 = 3, xe = xc - sw / 2 - 0.6;
+  let g = '';
+  if (id === 'N') { const x = w / 2, yt = h * 0.42; g = colL(yt, x) + `<line x1="${x}" y1="1" x2="${x}" y2="${(yt - 3).toFixed(1)}" stroke="${c}" stroke-width="1.2"/><path d="M${x},${(yt - 0.5).toFixed(1)} l-2.4,-3.6 h4.8 z" fill="${c}"/>`; }
+  else if (id === 'H') g = colL() + harr(x0, xe, h * 0.3);
+  else if (id === 'q') { g = colL() + `<rect x="${x0}" y="2" width="2" height="${h - 4}" fill="${c}" opacity="0.4"/>`; for (let i = 0; i < 4; i++) g += harr(x0 + 2, xe, 3.5 + i * (h - 7) / 3); }
+  else if (id === 'tr' || id === 'tri') {
+    const xt = id === 'tri' ? xe : xe - (xe - x0) * 0.45, yb = h - 2;
+    g = colL() + `<path d="M${xe.toFixed(1)},2 L${xt.toFixed(1)},2 L${x0},${yb} L${xe.toFixed(1)},${yb} Z" fill="${c}" opacity="0.18" stroke="${c}" stroke-width="0.8"/>`;
+    for (let i = 0; i < 4; i++) { const y = 3.5 + i * (h - 7) / 3, xa = xt + (x0 - xt) * (y - 2) / (yb - 2); g += harr(xa, xe, y); }
+  }
+  else if (id === 'M') { const r = small ? 5 : 8, cy = h / 2; g = colL() + `<path d="M${xc},${(cy - r).toFixed(1)} A${r},${r} 0 1,0 ${(xc - 1).toFixed(1)},${(cy + r).toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.4"/><path d="M${(xc + 1.5).toFixed(1)},${(cy + r).toFixed(1)} l-4,-2.6 v5.2 z" fill="${c}"/><circle cx="${xc}" cy="${cy}" r="1.8" fill="${c}"/>`; }
+  else if (id === 'F') { const r = small ? 3.6 : 5.5, yt = small ? 6 : 9; g = colL(yt) + `<line x1="${xc}" y1="0.5" x2="${xc}" y2="${yt - 3}" stroke="${c}" stroke-width="1.1"/><path d="M${xc},${yt - 0.5} l-2.2,-3.2 h4.4 z" fill="${c}"/>` +
+    `<path d="M${xc - 1.5},${yt + 1} A${r},${r} 0 0,0 ${xc - 1.5},${yt + 1 + 2 * r}" fill="none" stroke="${c}" stroke-width="1.2"/><path d="M${xc - 1.5},${h - 2.5 - 2 * r} A${r},${r} 0 0,0 ${xc - 1.5},${h - 2.5}" fill="none" stroke="${c}" stroke-width="1.2"/>` +
+    `<text x="${x0}" y="${small ? 11 : 17}" font-size="${small ? 7 : 9}" font-weight="700" fill="${c}">N,M</text>`; }
+  else if (id === 'T') { const xm = (x0 + xe) / 2 + 2; g = `<rect x="${x0 + 4}" y="1.5" width="${(xm - x0 - 4).toFixed(1)}" height="${h - 3}" fill="#c0262d" opacity="0.28"/><rect x="${xm.toFixed(1)}" y="1.5" width="${(xe + 3 - xm).toFixed(1)}" height="${h - 3}" fill="#1d5bb8" opacity="0.22"/><text x="${xm.toFixed(1)}" y="${h / 2 + (small ? 2.5 : 3.5)}" font-size="${small ? 7 : 9.5}" text-anchor="middle" fill="${c}" font-weight="700">ΔT</text>`; }
+  return `<svg class="lticon" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${g}</svg>`;
+}
+// identyfikator obciążenia jak w obliczeniach (G1, Q1… – obciążenia uwzględniane, kolejno)
+function idOf(i) { const its = S.loads.items, it = its[i]; if (!it || it.off) return '–'; let n = 0; for (let j = 0; j <= i; j++) if (!its[j].off && (its[j].kind === 'perm') === (it.kind === 'perm')) n++; return (it.kind === 'perm' ? 'G' : 'Q') + n; }
+// grupy obciążeń
+const grpList = () => (S.loads.groups = Array.isArray(S.loads.groups) ? S.loads.groups : []);
+const grpById = id => grpList().find(g => g.id === id) || null;
+const grpMembers = id => S.loads.items.map((it, i) => ({ i, it })).filter(q => q.it.grp === id);
+const grpFitsLt = (g, lt) => !!g && ((g.kind === 'temp') === (lt === 'T'));
+const psiF = v => fmt(+v, 2);
+function grpDesc(g) {
+  if (!g) return '';
+  if (g.kind === 'imp') return `użytkowe – ${(E.PSI[g.cat] || E.PSI.B).name.replace(/^Kat\. /, 'kat. ')}`;
+  if (g.kind === 'snow') return g.alt === 'high' ? 'śnieg (H > 1000 m)' : 'śnieg';
+  if (g.kind === 'other') return `inne (ψ₀ = ${psiF(g.p0)}, ψ₁ = ${psiF(g.p1)}, ψ₂ = ${psiF(g.p2)})`;
+  return CHAR_NAME[g.kind] || g.kind;
+}
+function grpNew(from) {
+  const used = new Set(grpList().map(g => g.name)), abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  let name = abc.find(c => !used.has(c)); if (!name) { let n = 1; while (used.has('G' + n)) n++; name = 'G' + n; }
+  let id; do { id = 'g' + Math.random().toString(36).slice(2, 8); } while (grpById(id));
+  const k = from && from.kind ? from.kind : 'imp';
+  const g = E.normGroup({ id, name, kind: k, cat: from && from.cat, alt: from && from.alt, p0: from && from.p0, p1: from && from.p1, p2: from && from.p2, pm: from && k !== 'perm' ? !!from.pm : undefined }, 0);
+  grpList().push(g); return g;
+}
+// zmiana charakteru obciążenia (stałe / zmienne) – nazwa automatyczna („Stałe 1”, „Wiatr”…) aktualizowana
+function setChar(it, ch, fromGrp) {
+  const auto = !it.name || new RegExp(`^(${Object.values(CHAR_DEFN).join('|')})( \\d+)?$`).test(it.name);
+  const was = it.kind; it.kind = ch;
+  if (ch === 'imp' && (!E.PSI[it.cat] || ['S', 'SH', 'W', 'T'].includes(it.cat))) it.cat = 'B';
+  if (ch === 'perm') it.pm = false; else if (!fromGrp && was !== ch) it.pm = ch === 'wind';
+  if (!fromGrp && it.grp) { const g = grpById(it.grp); if (!g || g.kind !== ch) it.grp = ''; }
+  if (auto) { const n = S.loads.items.filter(q => q !== it && q.kind === ch).length + 1; it.name = ['snow', 'wind', 'temp'].includes(ch) && n === 1 ? CHAR_DEFN[ch] : `${CHAR_DEFN[ch]} ${n}`; }
+  if (ch !== 'temp') lastChar = ch;
+}
+// synchronizacja obciążenia z grupą (rodzaj, kategoria, ψ, ± – z grupy)
+function grpSyncItem(it) {
+  const g = it.grp && grpById(it.grp); if (!g) return;
+  if (!grpFitsLt(g, ltOf(it))) { it.grp = ''; return; }
+  if (it.kind !== g.kind) setChar(it, g.kind, true);
+  if (g.kind !== 'perm') Object.assign(it, { cat: g.cat, alt: g.alt, p0: g.p0, p1: g.p1, p2: g.p2, pm: g.pm });
+}
+// nowe obciążenie danego rodzaju; ctx.z – wysokość kliknięcia [mm], ctx.dir – płaszczyzna schematu
+function newLoad(lt, ctx) {
+  ctx = ctx || {};
+  const ch = lt === 'T' ? 'temp' : lastChar, dir = ctx.dir === 'z' ? 'z' : 'y', Lmm = S.geom.L * 1000;
+  const zc = ctx.z !== undefined && ctx.z !== null && ctx.z < Lmm - 100 ? +(Math.max(0, ctx.z) / 1000).toFixed(2) : '';
+  const it = E.newItem(ch, { lt, dir, name: '' });
+  if (lt === 'N') { it.N = 100; it.zN = zc; }
+  else if (lt === 'H') { it[dir === 'z' ? 'Hb' : 'Hh'] = 5; it.zH = zc; }
+  else if (lt === 'q') it.q1 = 1;
+  else if (lt === 'tr') { it.q1 = 4; it.q2 = 1; }
+  else if (lt === 'tri') { it.tri = 'down'; it.qm = 5; }
+  else if (lt === 'M') { it.C = 10; it.zC = zc; }
+  else if (lt === 'F') it.N = 100;
+  else if (lt === 'T') it.dT = 10;
+  S.loads.items.push(it); setChar(it, ch);
+  const i = S.loads.items.length - 1; S.loads.items[i] = E.normItem(it);
+  return i;
+}
+// krótki opis wartości obciążenia (lista, zestawienie)
+function loadValTxt(it) {
+  const lt = ltOf(it), pl = it.dir === 'z' ? 'b' : 'h', f2 = v => fmt(+v || 0, 2), pm = it.pm ? '±' : '';
+  const zt = v => v === '' || v === undefined || v === null ? 'głowica' : `z = ${f2(v)} m`;
+  const rg = (it.z1 !== '' && it.z1 !== undefined) || (it.z2 !== '' && it.z2 !== undefined) ? ` (${it.z1 === '' || it.z1 === undefined ? 0 : f2(it.z1)}÷${it.z2 === '' || it.z2 === undefined ? 'L' : f2(it.z2)} m)` : '';
+  if (lt === 'N') return `N = ${fmt(+it.N || 0, 1)} kN${+it.eh || +it.eb ? `, e<sub>h</sub> / e<sub>b</sub> = ${fmt(+it.eh || 0, 0)} / ${fmt(+it.eb || 0, 0)} mm` : ''}, ${zt(it.zN)}`;
+  if (lt === 'H') return `H<sub>${pl}</sub> = ${pm}${f2(it.dir === 'z' ? it.Hb : it.Hh)} kN, ${zt(it.zH)}`;
+  if (lt === 'q') return `q<sub>${pl}</sub> = ${pm}${f2(it.q1)} kN/m${rg}`;
+  if (lt === 'tr') return `q<sub>${pl}</sub> = ${pm}${f2(it.q1)} → ${f2(it.q2)} kN/m${rg}`;
+  if (lt === 'tri') return `q<sub>${pl},max</sub> = ${pm}${f2(it.qm)} kN/m, ${TRI_N[it.tri] || ''}${it.tri === 'apex' ? ` z<sub>w</sub> = ${it.zw === '' || it.zw === undefined ? 'środek' : f2(it.zw) + ' m'}` : ''}${rg}`;
+  if (lt === 'M') return `M<sub>${it.dir === 'z' ? 'z' : 'y'}</sub> = ${pm}${f2(it.C)} kNm, ${zt(it.zC)}`;
+  if (lt === 'T') return `ΔT = ${fmt(+it.dT || 0, 1)} K (płaszczyzna ${pl})`;
+  const p = [];
+  if (+it.N) p.push(`N = ${fmt(+it.N, 1)} kN`);
+  if (+it.Myt || +it.Myb) p.push(`M<sub>y</sub> = ${f2(it.Myt)} / ${f2(it.Myb)} kNm`);
+  if (+it.Mzt || +it.Mzb) p.push(`M<sub>z</sub> = ${f2(it.Mzt)} / ${f2(it.Mzb)} kNm`);
+  if (+it.Hh) p.push(`H<sub>h</sub> = ${pm}${f2(it.Hh)} kN`); if (+it.Hb) p.push(`H<sub>b</sub> = ${pm}${f2(it.Hb)} kN`);
+  if (+it.qh) p.push(`q<sub>h</sub> = ${pm}${f2(it.qh)} kN/m`); if (+it.qb) p.push(`q<sub>b</sub> = ${pm}${f2(it.qb)} kN/m`);
+  if (+it.eh || +it.eb) p.push(`e = ${fmt(+it.eh || 0, 0)} / ${fmt(+it.eb || 0, 0)} mm`);
+  return p.join(', ') || '—';
+}
+function loadLineHTML(i, it) {
+  const lt = ltOf(it), g = it.grp ? grpById(it.grp) : null;
+  return `<div class="lline${it.off ? ' off' : ''}" data-open="${i}" style="border-left-color:${KCOL(it.kind)}" title="Kliknij, aby zmienić">
+    <span class="lid"><input type="checkbox" data-lon="${i}" ${it.off ? '' : 'checked'} title="uwzględnij w obliczeniach"> ${idOf(i)}</span><span class="lic">${ltIcon(lt, true)}</span><span class="lnm"><b>${esc(it.name || LT[lt].n)}</b><small>${esc(LT[lt].n)} · ${esc(CHAR_NAME[it.kind] || it.kind)}${it.kind === 'imp' ? ' ' + esc(it.cat) : ''}${g ? ` · grupa <b>${esc(g.name)}</b>` : ''}${it.off ? ' · wyłączone' : ''}</small></span>
+    <span class="lval">${loadValTxt(it)}</span><button class="del" data-ldel="${i}" title="Usuń obciążenie">×</button></div>`;
+}
+// okno obciążeń słupa: wybór rodzaju nowego obciążenia (kafelki), lista obciążeń, grupy
+function loadsListPopup(ctx) {
+  ctx = ctx || {};
+  if (S.loads.mode === 'direct') { toast('Tryb sił obliczeniowych wprost – siły zadaje się w tabeli pod schematem (przełącz „Sposób zadania obciążeń”, aby zadawać obciążenia charakterystyczne).', 5000); return; }
+  const m = $('#modal');
+  const draw = () => {
+    const Lm = S.geom.L, zIn = ctx.z !== undefined && ctx.z !== null && ctx.z < Lm * 1000 - 100;
+    let h = `<div class="dlg fpop lpop lpop2"><h3>Obciążenia – ${esc(colName())}</h3>${exDetails(hintLoadList())}
+      <p class="hint">Słup ${esc(shapeTxt(S))} mm, wysokość L = ${fmt(Lm, 2)} m; płaszczyzna h – zginanie M<sub>y</sub>, płaszczyzna b – zginanie M<sub>z</sub>${ctx.dir ? ` (nowe obciążenia poziome – w płaszczyźnie ${PL(ctx.dir)})` : ''}${zIn ? `; siły i momenty nowych obciążeń – na wysokości kliknięcia z = ${fmt(ctx.z / 1000, 2)} m` : ''}. Wysokości od podstawy słupa, wartości charakterystyczne.</p>`;
+    h += `<h4 class="lsec">Dodaj obciążenie – wybierz rodzaj</h4><div class="ltiles">${LTYPES.map(t => `<button type="button" class="ltile" data-lt="${t.id}" title="${esc(t.d)}">${ltIcon(t.id)}<span>${esc(t.n)}</span></button>`).join('')}</div>`;
+    const lines = S.loads.items.map((it, i) => loadLineHTML(i, it)).join('');
+    h += `<h4 class="lsec">Obciążenia słupa</h4><label class="chk sm lswrow"><input type="checkbox" id="lSw" ${S.loads.sw ? 'checked' : ''}><span><b>G₀</b> ciężar własny słupa${R && R.g ? ` – ${fmt(R.g.selfW, 2)} kN/m × ${fmt(R.g.L / 1000, 2)} m = ${fmt(R.g.selfW * R.g.L / 1e3, 1)} kN` : ''}${S.loads.sw ? '' : ' (pominięty)'}</span></label>
+      <div class="llist">${lines || '<p class="lnone">Brak obciążeń – wybierz rodzaj obciążenia powyżej.</p>'}</div>`;
+    if (STACK && S.above && S.above.length) h += `<p class="hint keep"><b>Z kondygnacji wyżej (w głowicy, charakterystyczne):</b> ${S.above.map(q => `${esc(q.name || CHAR_NAME[q.kind] || '')} ${fmt(q.N, 1)} kN <small>(${esc(q.from)})</small>`).join('; ')} – łączone z siłami pionowymi tej kondygnacji o tej samej nazwie i rodzaju.</p>`;
+    h += `<div class="dbtn"><button class="btn" id="lGroups" title="Grupy obciążeń: obciążenia jednej grupy działają razem (jedno oddziaływanie)">Grupy obciążeń…${grpList().length ? ` (${grpList().length})` : ''}</button><span style="flex:1"></span><button class="btn pri" id="nClose">Zamknij</button></div></div>`;
+    const keep = $('.dlg.lpop', m) ? $('.dlg.lpop', m).scrollTop : 0;
+    m.innerHTML = h; m.style.display = 'flex';
+    $('.dlg.lpop', m).scrollTop = keep;
+    $$('.ltile', m).forEach(b => b.addEventListener('click', () => { const i = newLoad(b.dataset.lt, ctx); changed(false); loadPopup(i, { isNew: true, back: ctx }); }));
+    $$('.lline', m).forEach(row => row.addEventListener('click', ev => { if (ev.target.closest('.del') || ev.target.closest('input')) return; loadPopup(+row.dataset.open, { back: ctx }); }));
+    $$('[data-ldel]', m).forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); S.loads.items.splice(+b.dataset.ldel, 1); changed(false); draw(); }));
+    $$('[data-lon]', m).forEach(cb => cb.addEventListener('change', ev => { ev.stopPropagation(); const it = S.loads.items[+cb.dataset.lon]; if (it) it.off = !cb.checked; changed(false); }));
+    $('#lSw', m).onchange = e => { S.loads.sw = e.target.checked; changed(false); };
+    $('#lGroups', m).onclick = () => groupsPopup(() => loadsListPopup(ctx));
+    $('#nClose', m).onclick = closeModal;
+  };
+  popRedraw = draw;
+  draw();
+}
+// okno jednego obciążenia: grupa i rodzaj, nazwa, wartości i położenie wg rodzaju obciążenia, podgląd geometrii na żywo
+function loadPopup(i0, o) {
+  o = o || {};
+  const it = S.loads.items[i0]; if (!it) return;
+  if (!E.LOAD_TYPES.includes(it.lt)) Object.assign(it, E.normItem(it));          // starszy projekt – rodzaj z zawartości
+  const m = $('#modal');
+  const back = () => { if (o.back) loadsListPopup(o.back); else closeModal(); };
+  const draw = () => {
+    const i = S.loads.items.indexOf(it); if (i < 0) { back(); return; }
+    const lt = ltOf(it), ch = it.kind, g = it.grp ? grpById(it.grp) : null, dir = it.dir === 'z' ? 'z' : 'y', pl = PL(dir), Lm = S.geom.L;
+    const inp = (fld, ph, cls, opt) => `<input class="txt ${cls || ''}" data-lf="${fld}"${opt ? ' data-opt="1"' : ''} value="${esc(showNum(it[fld] === undefined ? '' : it[fld]))}"${ph ? ` placeholder="${ph}"` : ''} spellcheck="false" autocomplete="off" inputmode="decimal">`;
+    const row = (lab, body) => `<div class="lfr"><span class="lfl">${lab}</span><div class="lfv">${body}</div></div>`;
+    let hc = '';
+    const gsL = grpList().filter(q => grpFitsLt(q, lt));
+    hc += row('Grupa obciążeń', `<select id="lfGrp"><option value="">— bez grupy – rodzaj wybierasz poniżej —</option>${gsL.map(q => `<option value="${esc(q.id)}" ${it.grp === q.id ? 'selected' : ''}>grupa ${esc(q.name)} – ${esc(chLabel(q.kind))}${['imp', 'snow', 'other'].includes(q.kind) ? ` (${esc(grpDesc(q))})` : ''} · ${grpMembers(q.id).length} obc.</option>`).join('')}<option value="__new">+ nowa grupa…</option></select><button type="button" class="btn sm" id="lfGrpM" title="Okno grup obciążeń: dodawanie, nazwy, rodzaj, przypisywanie obciążeń">Grupy…</button>`);
+    if (g) hc += row('Rodzaj', `<span class="lfix"><b>${esc(chLabel(g.kind))}</b>${['imp', 'snow', 'other'].includes(g.kind) ? ` – ${esc(grpDesc(g))}` : ''}${g.kind !== 'perm' && g.pm ? ' · dwukierunkowe (±)' : ''} <span class="lx">(z grupy ${esc(g.name)} – zmiana w oknie „Grupy”)</span></span>`);
+    else if (lt === 'T') hc += row('Rodzaj', `<span class="lfix">zmienne – temperatura (PN-EN 1991-1-5): ψ₀ = 0,6 · ψ₁ = 0,5 · ψ₂ = 0</span>`);
+    else hc += row('Rodzaj', `<select id="lfChar">${CHARS.map(([v, l]) => `<option value="${v}" ${ch === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`);
+    if (ch === 'imp' && !g) hc += row('Kategoria', `<select data-ls="cat">${['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map(c => `<option value="${c}" ${it.cat === c ? 'selected' : ''}>${esc(E.PSI[c].name)}</option>`).join('')}</select>`);
+    if (ch === 'snow' && !g) hc += row('Położenie', `<select data-ls="alt"><option value="low" ${it.alt !== 'high' ? 'selected' : ''}>H ≤ 1000 m n.p.m.</option><option value="high" ${it.alt === 'high' ? 'selected' : ''}>H > 1000 m n.p.m.</option></select>`);
+    if (ch === 'other' && !g) hc += row('ψ₀ · ψ₁ · ψ₂', `${inp('p0', '', 'sm')}${inp('p1', '', 'sm')}${inp('p2', '', 'sm')}`);
+    if (ch !== 'perm' && !g) hc += row('', `<label class="chk sm"><input type="checkbox" id="lfPm" ${it.pm ? 'checked' : ''}><span>obciążenie dwukierunkowe (±) – kombinacje z oboma znakami (np. wiatr)</span></label>`);
+    const memTxt = g ? grpMembers(g.id).map(q => esc(q.it.name || '—')).join(', ') : '';
+    if (g && g.kind === 'perm') hc += `<p class="hint lfh">Grupa <b>${esc(g.name)}</b> – obciążenia stałe: działają zawsze${g.sep ? '; <b>osobne źródło</b> – w SGN z γ<sub>G,sup</sub> albo γ<sub>G,inf</sub> niezależnie od pozostałych obciążeń stałych' : ' – razem z pozostałymi obciążeniami stałymi (G, jeden współczynnik γ<sub>G</sub>)'}. Członkowie: ${memTxt}.</p>`;
+    else if (g) hc += `<p class="hint lfh">Grupa <b>${esc(g.name)}</b> (${esc(grpDesc(g))}): obciążenia grupy działają razem – jako jedno oddziaływanie zmienne (wszystkie albo żadne; jeden współczynnik – wiodące lub ψ₀)${g.pm ? '; dwukierunkowe – oba znaki' : ''}. Członkowie: ${memTxt}.</p>`;
+    else if (ch === 'perm') hc += `<p class="hint lfh">Obciążenia stałe działają zawsze razem (G) – w kombinacjach γ<sub>G,sup</sub> albo γ<sub>G,inf</sub> dla całości (osobne źródło – grupa stała z opcją „osobne źródło”).</p>`;
+    else { const ps = E.psiOf(Object.assign({}, it, { kind: ch })); hc += `<div class="lpsi">ψ₀ = ${psiF(ps.p0)} · ψ₁ = ${psiF(ps.p1)} · ψ₂ = ${psiF(ps.p2)} – obciążenie działa samodzielnie (osobne oddziaływanie)</div>`; }
+    hc += row('Nazwa', `<input class="txt lname" data-ln="1" value="${esc(it.name)}" placeholder="nazwa" spellcheck="false" autocomplete="off">`);
+    const dirSel = row('Płaszczyzna', `<select id="lfDir"><option value="y" ${dir === 'y' ? 'selected' : ''}>h – zginanie My (kierunek „+” osi y)</option><option value="z" ${dir === 'z' ? 'selected' : ''}>b – zginanie Mz (kierunek „+” osi z)</option></select>`);
+    const zSel = (fld, lab) => { const top = it[fld] === '' || it[fld] === undefined || it[fld] === null; return row(lab, `<select data-zsel="${fld}"><option value="top" ${top ? 'selected' : ''}>w głowicy słupa</option><option value="z" ${!top ? 'selected' : ''}>na wysokości z od podstawy</option></select>${!top ? inp(fld, '', 'sm', true) + '<span class="u">m</span>' : ''}<span class="lx">L = ${fmt(Lm, 2)} m</span>`); };
+    const rngRow = row('Od – do', `${inp('z1', '0', 'sm', true)}<span>÷</span>${inp('z2', 'L', 'sm', true)}<span class="u">m</span><span class="lx">od podstawy słupa, L = ${fmt(Lm, 2)} m (puste – cała wysokość)</span>`);
+    let hv = '';
+    if (lt === 'N') {
+      hv += row('N<sub>k</sub>', `${inp('N', '0')}<span class="u">kN</span><span class="lx">ściskanie +</span>`);
+      hv += row('Mimośród e<sub>h</sub> · e<sub>b</sub>', `${inp('eh', '0', 'sm')}<span>·</span>${inp('eb', '0', 'sm')}<span class="u">mm</span><span class="lx">e<sub>h</sub> – w płaszczyźnie h (M<sub>y</sub> = N·e<sub>h</sub>), e<sub>b</sub> – w płaszczyźnie b; + w kierunku „+”</span>`);
+      hv += zSel('zN', 'Miejsce przyłożenia');
+      hv += tribHTML(it);
+    } else if (lt === 'H') {
+      hv += dirSel + row('H<sub>k</sub>', `<input class="txt" data-lh="1" value="${esc(showNum(dir === 'z' ? it.Hb : it.Hh))}" placeholder="0" spellcheck="false" autocomplete="off" inputmode="decimal"><span class="u">kN</span><span class="lx">+ w kierunku „+” osi ${dir}</span>`) + zSel('zH', 'Miejsce przyłożenia');
+    } else if (lt === 'q') {
+      hv += dirSel + row('q<sub>k</sub>', `${inp('q1', '0')}<span class="u">kN/m</span><span class="lx">równomierne, + w kierunku „+” osi ${dir}</span>`) + rngRow;
+    } else if (lt === 'tr') {
+      hv += dirSel + row('q<sub>k,1</sub> → q<sub>k,2</sub>', `${inp('q1', '0')}<span>→</span>${inp('q2', '0')}<span class="u">kN/m</span><span class="lx">q₁ na dole, q₂ u góry odcinka od – do; + w kierunku „+” osi ${dir}</span>`) + rngRow;
+    } else if (lt === 'tri') {
+      hv += dirSel + row('Trójkąt', `<select id="lfTri">${[['down', '◣ malejący ku górze – q max na dole odcinka (np. parcie wody)'], ['up', '◤ rosnący ku górze – q max u góry odcinka'], ['mid', '◀ symetryczny – wierzchołek w środku odcinka od – do'], ['apex', '◁ z wierzchołkiem na zadanej wysokości z_w']].map(([v, l]) => `<option value="${v}" ${it.tri === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`);
+      hv += row('q<sub>k,max</sub>', `${inp('qm', '0')}<span class="u">kN/m</span><span class="lx">wartość w wierzchołku; + w kierunku „+” osi ${dir}</span>`) + rngRow;
+      if (it.tri === 'apex') hv += row('Wierzchołek z<sub>w</sub>', `${inp('zw', 'środek', 'sm', true)}<span class="u">m</span><span class="lx">od podstawy słupa (L = ${fmt(Lm, 2)} m)</span>`);
+    } else if (lt === 'M') {
+      hv += dirSel + row('M<sub>k</sub>', `${inp('C', '0')}<span class="u">kNm</span><span class="lx">znak jak moment M<sub>${dir}</sub> &gt; 0 (rozciągana krawędź „−”)</span>`) + zSel('zC', 'Miejsce przyłożenia');
+    } else if (lt === 'T') {
+      const gd = R && R.g ? R.g.dir[dir] : null, dep = gd ? gd.depth : (dir === 'y' ? S.geom.h : S.geom.b);
+      hv += dirSel + row('ΔT', `${inp('dT', '0')}<span class="u">K</span><span class="lx">różnica temperatur boków przekroju w płaszczyźnie ${pl} (+ strona „+” cieplejsza)</span>`);
+      hv += `<p class="hint lfh">Krzywizna wymuszona κ = α<sub>T</sub>·ΔT/h = 1·10⁻⁵ · ${fmt(+it.dT || 0, 1)} / ${fmt(dep, 0)} mm = ${fmt(1e-5 * (+it.dT || 0) / dep * 1e6, 3)}·10⁻⁶ 1/mm (α<sub>T</sub> wg PN-EN 1992-1-1, 3.1.3(5)). Momenty powstają tylko w słupie statycznie niewyznaczalnym w tej płaszczyźnie (utwierdzenie u dołu i podparcie lub utwierdzenie u góry; sztywność E<sub>cm</sub>·I<sub>c</sub> – przekrój niezarysowany, bezpiecznie); słup wspornikowy lub przegubowy tylko się wygina. Równomierna zmiana temperatury – bez wpływu na momenty.</p>`;
+    } else {
+      hv += row('N<sub>k</sub>', `${inp('N', '0')}<span class="u">kN</span><span class="lx">ściskanie +</span>`);
+      hv += row('Mimośród e<sub>h</sub> · e<sub>b</sub>', `${inp('eh', '0', 'sm')}<span>·</span>${inp('eb', '0', 'sm')}<span class="u">mm</span>`);
+      hv += zSel('zN', 'Siła N – miejsce');
+      hv += row('M<sub>y</sub> głowica · podstawa', `${inp('Myt', '0', 'sm')}<span>·</span>${inp('Myb', '0', 'sm')}<span class="u">kNm</span><span class="lx">płaszczyzna h; M &gt; 0 – rozciągana krawędź „−”</span>`);
+      hv += row('M<sub>z</sub> głowica · podstawa', `${inp('Mzt', '0', 'sm')}<span>·</span>${inp('Mzb', '0', 'sm')}<span class="u">kNm</span><span class="lx">płaszczyzna b</span>`);
+      hv += row('H<sub>h</sub> · H<sub>b</sub>', `${inp('Hh', '0', 'sm')}<span>·</span>${inp('Hb', '0', 'sm')}<span class="u">kN</span><span class="lx">siły skupione poziome</span>`) + zSel('zH', 'Siły H – miejsce');
+      hv += row('q<sub>h</sub> · q<sub>b</sub>', `${inp('qh', '0', 'sm')}<span>·</span>${inp('qb', '0', 'sm')}<span class="u">kN/m</span><span class="lx">na całej wysokości</span>`);
+      hv += tribHTML(it);
+    }
+    const col = KCOL(ch);
+    m.innerHTML = `<div class="dlg fpop lpop lform" style="border-top:4px solid ${col}"><h3><span class="lid">${idOf(i)}</span> ${ltIcon(lt, true)} ${esc(LT[lt].n)} – ${esc(colName())}</h3>
+      <p class="hint">${esc(LT[lt].d)}. Wysokości mierzone od podstawy słupa (L = ${fmt(Lm, 2)} m). Wartości charakterystyczne.</p>
+      <div class="lfsec"><div class="lfh4">1. Grupa i rodzaj</div>${hc}</div>
+      <div class="lfsec"><div class="lfh4">2. Wartości i położenie</div><div class="lfprev" id="lfPrev" title="Podgląd geometrii obciążenia – odświeżany podczas wpisywania">${loadPreviewSVG(it)}</div>${hv}</div>
+      <div class="dbtn"><button class="btn dng" id="lfDel">Usuń</button><label class="chk sm" title="Odznaczone – obciążenie pomijane w obliczeniach i na wykresach"><input type="checkbox" id="lfOn" ${it.off ? '' : 'checked'}><span>uwzględniaj</span></label><span style="flex:1"></span>${o.isNew ? '<button class="btn" id="lfCancel">Anuluj</button>' : ''}<button class="btn pri" id="nClose">${o.isNew ? 'Dodaj' : o.back ? 'OK' : 'Zamknij'}</button></div></div>`;
+    m.style.display = 'flex';
+    const upd = () => { const pv = $('#lfPrev', m); if (pv) pv.innerHTML = loadPreviewSVG(it); };
+    $$('[data-lf]', m).forEach(el => el.addEventListener('input', () => {
+      const f = el.dataset.lf, raw = el.value.trim();
+      if (raw === '' && el.dataset.opt) { it[f] = ''; el.classList.remove('bad'); changed(false); upd(); return; }
+      const v = raw === '' ? 0 : parseNum(raw);
+      const bad = v === null || (/^p[012]$/.test(f) && (v < 0 || v > 1)) || (/^z/.test(f) && (v < 0 || v > Lm + 1e-9));
+      el.classList.toggle('bad', !!bad); if (bad) return;
+      it[f] = v; changed(false); upd();
+    }));
+    const hI = $('[data-lh]', m); if (hI) hI.addEventListener('input', () => { const raw = hI.value.trim(), v = raw === '' ? 0 : parseNum(raw); hI.classList.toggle('bad', v === null); if (v === null) return; if (dir === 'z') { it.Hb = v; it.Hh = 0; } else { it.Hh = v; it.Hb = 0; } changed(false); upd(); });
+    const nI = $('[data-ln]', m); if (nI) nI.addEventListener('input', () => { it.name = nI.value; changed(false); });
+    $$('[data-ls]', m).forEach(sl => sl.addEventListener('change', () => { it[sl.dataset.ls] = sl.value; changed(false); draw(); }));
+    const cs = $('#lfChar', m); if (cs) cs.onchange = () => { setChar(it, cs.value); changed(false); draw(); };
+    const pmC = $('#lfPm', m); if (pmC) pmC.onchange = () => { it.pm = pmC.checked; changed(false); upd(); };
+    const ds = $('#lfDir', m); if (ds) ds.onchange = () => { const nd = ds.value; if (lt === 'H') { const v = +(dir === 'z' ? it.Hb : it.Hh) || 0; it.Hh = nd === 'y' ? v : 0; it.Hb = nd === 'z' ? v : 0; } it.dir = nd; changed(false); draw(); };
+    $$('[data-zsel]', m).forEach(sl => sl.addEventListener('change', () => { const f = sl.dataset.zsel; it[f] = sl.value === 'top' ? '' : +(o.back && o.back.z !== undefined && o.back.z !== null && o.back.z < Lm * 1000 - 100 ? o.back.z / 1000 : Lm / 2).toFixed(2); changed(false); draw(); }));
+    const tq = $('#lfTri', m); if (tq) tq.onchange = () => { it.tri = tq.value; if (it.tri === 'apex' && (it.zw === '' || it.zw === undefined)) { const a = it.z1 === '' ? 0 : +it.z1, b = it.z2 === '' ? Lm : +it.z2; it.zw = +((a + b) / 2).toFixed(2); } changed(false); draw(); };
+    const gs = $('#lfGrp', m); if (gs) gs.onchange = () => { const v = gs.value; if (v === '__new') { const ng = grpNew(it); it.grp = ng.id; toast(`Utworzono grupę „${ng.name}” – nazwę i rodzaj zmienisz w oknie „Grupy obciążeń”.`, 4500); } else it.grp = v; grpSyncItem(it); changed(false); draw(); };
+    const gm = $('#lfGrpM', m); if (gm) gm.onclick = () => groupsPopup(() => { const k = S.loads.items.indexOf(it); if (k >= 0) loadPopup(k, o); else back(); });
+    $('#lfOn', m).onchange = e => { it.off = !e.target.checked; changed(false); draw(); };
+    $('#lfDel', m).onclick = () => { const k = S.loads.items.indexOf(it); if (k >= 0) S.loads.items.splice(k, 1); changed(false); back(); };
+    const cc = $('#lfCancel', m); if (cc) cc.onclick = () => { const k = S.loads.items.indexOf(it); if (k >= 0) S.loads.items.splice(k, 1); changed(false); back(); };
+    // „Dodaj” – obciążenie dodane, okno zamykane; „OK” (z listy obciążeń) – powrót do listy; „Zamknij” – zamknięcie
+    $('#nClose', m).onclick = () => { if (o.isNew) { closeModal(); toast(`Dodano: ${it.name || LT[lt].n}.`, 1800); } else back(); };
+    bindTrib(m, it, draw);
+  };
+  popRedraw = null;
+  draw();
+}
+// podgląd geometrii obciążenia (okno obciążenia): słup z podporami w płaszczyźnie obciążenia, obciążenie w skali, wartości i łańcuch wymiarów
+function loadPreviewSVG(it0) {
+  let it; try { it = E.normItem(JSON.parse(JSON.stringify(it0))); } catch (e) { it = it0; }
+  const W = 640, H = 236, Lmm = S.geom.L * 1000, yT = 30, yB = 206, cx = 300, cw = 20, lt = ltOf(it), col = KCOL(it.kind);
+  const dir = lt === 'N' ? (Math.abs(+it.eb || 0) > Math.abs(+it.eh || 0) ? 'z' : 'y') : lt === 'F' ? 'y' : (it.dir === 'z' ? 'z' : 'y');
+  const sch = (S.buck[dir] || S.buck.y).sch, Y = z => yB - Math.max(0, Math.min(1, z / Lmm)) * (yB - yT), f2 = v => fmt(v, 2);
+  const T = (x, y, t, o) => Dw.tx(x, y, t, Object.assign({ fs: 11, c: col, w: 600 }, o || {}));
+  const zOf = v => v === '' || v === undefined || v === null || !isFinite(+v) ? null : Math.max(0, Math.min(Lmm, +v * 1000));
+  const xl = cx - cw / 2, xr = cx + cw / 2, ink = '#1b2230', gnd = '#5d6778';
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet" class="lprevsvg"><rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>`;
+  s += Dw.tx(10, 16, `Płaszczyzna ${PL(dir)} – ${(E.SCH[sch] || { name: '' }).name.replace(/ \(.*\)/, '')}`, { fs: 11, a: 'start', c: '#3d4656', w: 600 });
+  // słup (temperatura – boki ciepły / zimny)
+  if (lt === 'T') { const hot = (+it.dT || 0) >= 0; s += `<rect x="${xl}" y="${yT}" width="${cw / 2}" height="${yB - yT}" fill="${hot ? '#f3c4c6' : '#c9d9f3'}"/><rect x="${cx}" y="${yT}" width="${cw / 2}" height="${yB - yT}" fill="${hot ? '#c9d9f3' : '#f3c4c6'}"/><rect x="${xl}" y="${yT}" width="${cw}" height="${yB - yT}" fill="none" stroke="#7b8494" stroke-width="1.2"/>`; }
+  else s += `<rect x="${xl}" y="${yT}" width="${cw}" height="${yB - yT}" fill="#e9ecf1" stroke="#7b8494" stroke-width="1.2"/>`;
+  // podpory: podstawa – utwierdzenie (kreskowanie) lub przegub; głowica – wg schematu
+  const hatch = (y, up) => { let p = `<line x1="${cx - 24}" y1="${y}" x2="${cx + 24}" y2="${y}" stroke="${ink}" stroke-width="1.6"/>`; for (let k = 0; k <= 6; k++) { const x = cx - 24 + k * 8; p += `<line x1="${x}" y1="${y}" x2="${x - 6}" y2="${y + (up ? -6 : 6)}" stroke="${gnd}" stroke-width="0.9"/>`; } return p; };
+  if (sch === 'pp') s += `<path d="M${cx},${yB} l-9,13 h18 z" fill="#fff" stroke="${ink}" stroke-width="1.3"/>` + hatch(yB + 13, false); else s += hatch(yB, false);
+  if (sch === 'pp' || sch === 'fp') s += `<path d="M${cx},${yT} l-9,-13 h18 z" fill="#fff" stroke="${ink}" stroke-width="1.3"/>` + hatch(yT - 13, true);
+  else if (sch === 'ff') s += hatch(yT, true);
+  else if (sch === 'ffs') s += `<circle cx="${cx - 10}" cy="${yT - 4}" r="3.5" fill="#fff" stroke="${ink}"/><circle cx="${cx + 10}" cy="${yT - 4}" r="3.5" fill="#fff" stroke="${ink}"/>` + hatch(yT - 8, true);
+  const marks = [0, Lmm];
+  const arrH = (z, v, lab) => { const y = Y(z), sg = v >= 0 ? 1 : -1, xa = sg > 0 ? xl - 2 : xr + 2; marks.push(z); return `<g stroke="${col}" fill="${col}"><line x1="${xa - sg * 60}" y1="${y}" x2="${xa - sg * 8}" y2="${y}" stroke-width="1.8"/><path d="M${xa},${y} l${-sg * 9},-4.5 v9 z"/></g>` + T(xa - sg * 64, y + 4, lab, { a: sg > 0 ? 'end' : 'start' }); };
+  const arcM = (z, v, lab) => { const y = Y(z), r = 15, x0 = cx - 4, ye = v >= 0 ? y + r : y - r; marks.push(z); return `<path d="M${x0},${y - r} A${r},${r} 0 0,0 ${x0},${y + r}" fill="none" stroke="${col}" stroke-width="1.7"/><path d="M${x0 + 2},${ye} l-8,-4 v8 z" fill="${col}"/><circle cx="${cx}" cy="${y}" r="2.4" fill="${col}"/>` + T(x0 - r - 6, y + 4, lab, { a: 'end' }); };
+  if (lt === 'N' || lt === 'F') {
+    const z = zOf(it.zN), e = +(dir === 'y' ? it.eh : it.eb) || 0, e2 = +(dir === 'y' ? it.eb : it.eh) || 0, N = +it.N || 0;
+    if (N) {
+      if (z === null) { const x = cx + Math.max(-cw / 2, Math.min(cw / 2, e / 40)); s += `<g stroke="${col}" fill="${col}"><line x1="${x}" y1="${yT - 26}" x2="${x}" y2="${yT - 8}" stroke-width="2"/><path d="M${x - 5},${yT - 9} l5,9 l5,-9 z"/></g>` + T(x - 34, yT - 16, `N_k = ${fmt(N, 1)} kN`, { a: 'end' }) + (e || e2 ? T(x + 34, yT - 16, `e_${PL(dir)} = ${fmt(e, 0)} mm${e2 ? `, e_${PL(dir === 'y' ? 'z' : 'y')} = ${fmt(e2, 0)} mm` : ''}`, { a: 'start', w: 400 }) : ''); }
+      else { const y = Y(z), sg = e >= 0 ? 1 : -1, xb = sg > 0 ? xr : xl; marks.push(z); s += `<path d="M${xb},${y} h${sg * 22} v9 h${-sg * 22} z" fill="#e9ecf1" stroke="#7b8494"/><g stroke="${col}" fill="${col}"><line x1="${xb + sg * 14}" y1="${y - 30}" x2="${xb + sg * 14}" y2="${y - 7}" stroke-width="2"/><path d="M${xb + sg * 14 - 5},${y - 8} l5,8 l5,-8 z"/></g>` + T(xb + sg * 26, y - 16, `N_k = ${fmt(N, 1)} kN${e ? `, e = ${fmt(e, 0)} mm (M = ${fmt(N * e / 1000, 1)} kNm)` : ''}`, { a: sg > 0 ? 'start' : 'end' }); }
+    }
+  }
+  if (lt === 'F') {
+    const pM = (v, z, k) => v ? arcM(z, v, `M_y,${k} = ${f2(v)} kNm`) : '';
+    s += pM(+it.Myt || 0, Lmm - 16, 'gł') + pM(+it.Myb || 0, 16, 'p');
+    if (+it.Hh) s += arrH(zOf(it.zH) === null ? Lmm : zOf(it.zH), +it.Hh, `H_h = ${f2(+it.Hh)} kN`);
+    if (+it.qh) { const sg = it.qh > 0 ? 1 : -1, xa = sg > 0 ? xl - 2 : xr + 2; let q = ''; for (let k = 1; k < 9; k++) { const y = Y(k * Lmm / 9); q += `<line x1="${xa - sg * 30}" y1="${y}" x2="${xa - sg * 6}" y2="${y}"/><path d="M${xa},${y} l${-sg * 6},-3 v6 z"/>`; } s += `<g stroke="${col}" fill="${col}" stroke-width="1.2">${q}<line x1="${xa - sg * 30}" y1="${Y(Lmm)}" x2="${xa - sg * 30}" y2="${Y(0)}"/></g>` + T(xa - sg * 34, Y(Lmm / 2), `q_h = ${f2(+it.qh)} kN/m`, { a: sg > 0 ? 'end' : 'start' }); }
+    const zb = [+it.Mzt || +it.Mzb ? `M_z = ${f2(+it.Mzt || 0)} / ${f2(+it.Mzb || 0)} kNm` : '', +it.Hb ? `H_b = ${f2(+it.Hb)} kN` : '', +it.qb ? `q_b = ${f2(+it.qb)} kN/m` : ''].filter(Boolean).join(', ');
+    if (zb) s += T(10, H - 8, `płaszczyzna b: ${zb}`, { a: 'start', fs: 10.5, w: 500 });
+  }
+  if (lt === 'H') { const v = +(dir === 'z' ? it.Hb : it.Hh) || 0, z = zOf(it.zH); if (v) s += arrH(z === null ? Lmm : z, v, `H_k = ${it.pm ? '±' : ''}${f2(v)} kN`); }
+  if (lt === 'M') { const v = +it.C || 0, z = zOf(it.zC); if (v) s += arcM(z === null ? Lmm : z, v, `M_k = ${it.pm ? '±' : ''}${f2(v)} kNm`); }
+  if (lt === 'q' || lt === 'tr' || lt === 'tri') {
+    const pr = E.profOf(it, Lmm);
+    if (pr.length >= 2) {
+      const qmx = Math.max(1e-9, ...pr.map(p => Math.abs(p[1]))), sc = 70 / qmx, sgAll = pr.reduce((a, p) => a + p[1], 0) >= 0 ? 1 : -1, xf = sgAll > 0 ? xl - 2 : xr + 2;
+      const X = q => xf - sgAll * Math.abs(q) * sc, qAt = z => { for (let k = 0; k < pr.length - 1; k++) { const [za, qa] = pr[k], [zb, qb] = pr[k + 1]; if (z >= za - 1e-6 && z <= zb + 1e-6 && zb > za) return qa + (qb - qa) * (z - za) / (zb - za); } return 0; };
+      s += `<path d="M${xf},${Y(pr[0][0])} ${pr.map(p => `L${X(p[1]).toFixed(1)},${Y(p[0]).toFixed(1)}`).join(' ')} L${xf},${Y(pr[pr.length - 1][0])} Z" fill="${col}" fill-opacity="0.13" stroke="${col}" stroke-width="1.2"/>`;
+      const za = pr[0][0], zb = pr[pr.length - 1][0], nA = Math.max(3, Math.round((Y(za) - Y(zb)) / 16));
+      let ar = ''; for (let k = 0; k <= nA; k++) { const z = za + (zb - za) * k / nA, q = qAt(z), y = Y(z); if (Math.abs(q) * sc < 7) continue; ar += `<line x1="${X(q).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(xf - sgAll * 6).toFixed(1)}" y2="${y.toFixed(1)}"/><path d="M${xf},${y.toFixed(1)} l${-sgAll * 6},-3 v6 z"/>`; }
+      s += `<g stroke="${col}" fill="${col}" stroke-width="1.1">${ar}</g>`;
+      const pm = it.pm ? '±' : '';
+      pr.forEach((p, k) => { if (Math.abs(p[1]) < 1e-9 && pr.length > 2 && (k === 0 || k === pr.length - 1)) return; if (k > 0 && k < pr.length - 1 && pr.length === 2) return; const dup = pr.findIndex(q => Math.abs(q[1] - p[1]) < 1e-9 && Math.abs(q[0] - p[0]) < 1) !== k; if (dup) return; if (lt === 'q' && k > 0) return; s += T(X(p[1]) - sgAll * 5, Math.max(yT + 4, Math.min(yB, Y(p[0]) + (k === 0 ? -4 : 12))), `${lt === 'q' ? 'q_k' : 'q'} = ${pm}${f2(p[1])} kN/m`, { a: sgAll > 0 ? 'end' : 'start', fs: 10.5 }); });
+      marks.push(za, zb); if (pr.length === 3) marks.push(pr[1][0]);
+    }
+  }
+  if (lt === 'T') s += T(cx - cw / 2 - 10, (yT + yB) / 2, `ΔT = ${fmt(+it.dT || 0, 1)} K`, { a: 'end' }) + T(cx + cw / 2 + 10, (yT + yB) / 2 + 16, `κ = α_T·ΔT/h`, { a: 'start', fs: 10, w: 400, c: '#3d4656' });
+  // łańcuch wymiarów (wysokości od podstawy)
+  const xd = cx + 150, mk = Array.from(new Set(marks.map(z => Math.round(z)))).sort((a, b) => a - b);
+  s += `<line x1="${xd}" y1="${Y(0)}" x2="${xd}" y2="${Y(Lmm)}" stroke="#5d6778" stroke-width="0.9"/>`;
+  mk.forEach(z => { s += `<line x1="${xd - 5}" y1="${Y(z) + 5}" x2="${xd + 5}" y2="${Y(z) - 5}" stroke="#5d6778" stroke-width="0.9"/><line x1="${cx + cw / 2 + 4}" y1="${Y(z)}" x2="${xd + 3}" y2="${Y(z)}" stroke="#c4cad4" stroke-width="0.6" stroke-dasharray="2 3"/>`; });
+  for (let k = 0; k < mk.length - 1; k++) { const a = mk[k], b = mk[k + 1]; if (Y(a) - Y(b) < 11) continue; s += Dw.tx(xd + 8, (Y(a) + Y(b)) / 2 + 4, f2((b - a) / 1000), { fs: 10.5, a: 'start', c: '#3d4656' }); }
+  s += Dw.tx(xd + 60, Y(Lmm / 2) + 4, `słup: L = ${f2(Lmm / 1000)} m`, { fs: 10.5, a: 'start', c: '#3d4656' });
+  return s + '</svg>';
+}
+// okno grup obciążeń: nazwa, rodzaj (kategoria, ψ), osobne źródło / dwukierunkowe, członkowie, przypisywanie obciążeń
+function groupsPopup(onClose) {
+  const m = $('#modal');
+  const draw = () => {
+    const gl = grpList(), cand = S.loads.items.map((it, i) => ({ i, it }));
+    let h = `<div class="dlg fpop grppop"><h3>Grupy obciążeń</h3>${exDetails(`<b>Rodzaj obciążenia wynika z grupy</b> – obciążenie przypisane do grupy przyjmuje jej rodzaj (stałe / zmienne z kategorią i ψ). Grupa <b>zmienna</b>: obciążenia działają razem – jako jedno oddziaływanie (jak grupa „EWENTUALNIE” w programach do obliczeń ram): wszystkie albo żadne, z jednym współczynnikiem (wiodące γ<sub>Q</sub> albo γ<sub>Q</sub>·ψ₀); „dwukierunkowe (±)” – grupa działa z oboma znakami (np. wiatr z dwóch stron). Grupa <b>stała</b>: obciążenia działają zawsze; „osobne źródło” – w kombinacjach SGN grupa z γ<sub>G,sup</sub> albo γ<sub>G,inf</sub> niezależnie od pozostałych obciążeń stałych (PN-EN 1990, tabl. A1.2(B), uwaga 3). Obciążenia bez grupy: stałe – razem (G), zmienne – każde osobno.`)}`;
+    if (!gl.length) h += `<p class="lnone">Brak grup – dodaj grupę przyciskiem „+ nowa grupa”, nazwij ją i przypisz do niej obciążenia (lista „Przypisz obciążenia” w karcie grupy albo pole „Grupa obciążeń” w oknie obciążenia).</p>`;
+    else {
+      h += `<div class="gsum"><div class="lfh4">Wykaz grup (${gl.length})</div><table class="gtab"><thead><tr><th>Grupa</th><th>Rodzaj</th><th>ψ₀ · ψ₁ · ψ₂</th><th>Źródło / znak</th><th>Obciążenia</th></tr></thead><tbody>${gl.map(g => { const mem = grpMembers(g.id), ps = g.kind === 'perm' ? null : E.psiOf(g);
+        return `<tr data-gjump="${esc(g.id)}" title="Przejdź do karty grupy"><td><span class="lid" style="border-color:${KCOL(g.kind)}">${esc(g.name || '?')}</span></td><td>${esc(g.kind === 'perm' ? 'stałe (G)' : grpDesc(g))}</td><td>${ps ? `${psiF(ps.p0)} · ${psiF(ps.p1)} · ${psiF(ps.p2)}` : '—'}</td><td>${g.kind === 'perm' ? (g.sep ? 'osobne źródło γ<sub>G</sub>' : '—') : g.pm ? 'dwukierunkowe ±' : 'jeden znak'}</td><td>${mem.length ? mem.map(q => `${esc(idOf(q.i))}${q.it.name ? ' ' + esc(q.it.name) : ''}`).join(', ') : '<span class="lnone">brak</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
+      const free = cand.filter(q => !q.it.grp);
+      if (free.length) h += `<p class="hint">Obciążenia bez grupy (stałe – w G, zmienne – osobno): ${free.map(q => `${esc(idOf(q.i))}${q.it.name ? ' ' + esc(q.it.name) : ''}`).join(', ')}.</p>`;
+    }
+    const kinds = [['perm', 'stałe (G)'], ['imp', 'zmienne – użytkowe'], ['snow', 'zmienne – śnieg'], ['wind', 'zmienne – wiatr'], ['temp', 'zmienne – temperatura'], ['other', 'zmienne – inne (ψ podane)']];
+    gl.forEach(g => {
+      const mem = grpMembers(g.id), id = esc(g.id);
+      h += `<div class="grow" data-gcard="${id}" style="border-left-color:${KCOL(g.kind)}"><div class="lrow"><span class="lid">${esc(g.name || '?')}</span><input class="txt lname" data-gf="${id}.name" value="${esc(g.name)}" placeholder="nazwa grupy" spellcheck="false" autocomplete="off"><button class="del" data-gdel="${id}" title="Usuń grupę (obciążenia pozostają, bez grupy)">×</button></div>
+        <div class="lrow"><select data-gf="${id}.kind"${mem.length ? ' title="Zmiana rodzaju zmienia rodzaj wszystkich obciążeń grupy"' : ''}>${kinds.map(([v, l]) => `<option value="${v}" ${g.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`
+        + (g.kind === 'imp' ? `<select data-gf="${id}.cat">${['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map(c => `<option value="${c}" ${g.cat === c ? 'selected' : ''}>${esc(E.PSI[c].name)}</option>`).join('')}</select>` : '')
+        + (g.kind === 'snow' ? `<select data-gf="${id}.alt"><option value="low" ${g.alt !== 'high' ? 'selected' : ''}>H ≤ 1000 m n.p.m.</option><option value="high" ${g.alt === 'high' ? 'selected' : ''}>H > 1000 m n.p.m.</option></select>` : '')
+        + (g.kind === 'other' ? ['p0', 'p1', 'p2'].map((q, j) => `<span>ψ${'₀₁₂'[j]}</span><input class="txt sm" data-gf="${id}.${q}" value="${esc(showNum(g[q]))}" autocomplete="off">`).join('') : '') + `</div>`
+        + (g.kind === 'perm' ? `<div class="lrow flags"><label class="chk sm" title="PN-EN 1990, tabl. A1.2(B), uwaga 3: wartości charakterystyczne wszystkich oddziaływań stałych z jednego źródła mnoży się przez γ_G,sup, gdy całkowity efekt jest niekorzystny, albo przez γ_G,inf, gdy korzystny. Zaznaczone: obciążenia tej grupy to osobne źródło – w kombinacjach SGN z γ_G,sup albo γ_G,inf niezależnie od pozostałych obciążeń stałych (np. obciążenie odciążające słup). Niezaznaczone: razem z pozostałymi obciążeniami stałymi (G)."><input type="checkbox" data-gfc="${id}.sep" ${g.sep ? 'checked' : ''}><span>osobne źródło (γ<sub>G,sup</sub> / γ<sub>G,inf</sub> niezależnie od pozostałych obciążeń stałych)</span></label></div>` : '')
+        + (g.kind !== 'perm' ? `<div class="lrow flags"><label class="chk sm" title="Grupa działa z oboma znakami (np. wiatr z dwóch stron) – kombinacje z +1 i −1"><input type="checkbox" data-gfc="${id}.pm" ${g.pm ? 'checked' : ''}><span>dwukierunkowe (±)</span></label>${g.kind !== 'other' ? `<span class="lpsi">${(() => { const ps = E.psiOf(g); return `ψ₀ = ${psiF(ps.p0)} · ψ₁ = ${psiF(ps.p1)} · ψ₂ = ${psiF(ps.p2)}`; })()}</span>` : ''}</div>` : '')
+        + `<div class="gmem">W grupie: ${mem.length ? mem.map(q => `<button type="button" class="lnk" data-gopen="${q.i}" title="Otwórz okno obciążenia">${esc(idOf(q.i))} ${esc(q.it.name || '—')}</button>`).join(' · ') : '<span class="lnone">brak obciążeń</span>'}</div>`
+        + (() => { const cs = cand.filter(q => grpFitsLt(g, ltOf(q.it)));
+          if (!cs.length) return `<div class="gas"><span class="lnone">Brak obciążeń, które można przypisać do tej grupy${g.kind === 'temp' ? ' (tylko temperatura)' : ''} – dodaj je w oknie „Obciążenia”.</span></div>`;
+          return `<details class="gas"${mem.length ? '' : ' open'}><summary>Przypisz obciążenia (zaznaczone – w grupie ${esc(g.name || '?')}; rodzaj obciążenia zmieni się na: ${esc(chLabel(g.kind))})</summary>${cs.map(q => { const lt = ltOf(q.it), og = q.it.grp && q.it.grp !== g.id ? grpById(q.it.grp) : null;
+            return `<label class="chk sm gas1"><input type="checkbox" data-gas="${id}|${q.i}" ${q.it.grp === g.id ? 'checked' : ''}><span>${ltIcon(lt, true)} <b>${esc(idOf(q.i))}</b> ${esc(q.it.name || LT[lt].n)} – ${loadValTxt(q.it)}${og ? ` <span class="gin">(teraz w gr. ${esc(og.name)})</span>` : !q.it.grp && q.it.kind !== g.kind ? ` <span class="gin">(teraz: ${esc(CHAR_NAME[q.it.kind] || '')})</span>` : ''}</span></label>`; }).join('')}</details>`; })()
+        + `</div>`;
+    });
+    h += `<div class="dbtn"><button class="btn" id="gAdd">+ nowa grupa</button><span style="flex:1"></span><button class="btn pri" id="gClose">${onClose ? 'Wróć' : 'Zamknij'}</button></div></div>`;
+    m.innerHTML = h; m.style.display = 'flex';
+    const resync = g => grpMembers(g.id).forEach(q => grpSyncItem(q.it));
+    $$('[data-gf]', m).forEach(el => { const [gid, f] = el.dataset.gf.split('.'), g = grpById(gid); if (!g) return;
+      if (el.tagName === 'SELECT') el.addEventListener('change', () => { g[f] = el.value; if (f === 'kind') { g.sep = false; g.pm = g.kind === 'wind'; } resync(g); changed(false); draw(); });
+      else el.addEventListener('input', () => { if (f === 'name') { g.name = el.value; $$(`[data-gcard="${gid}"] .lid, [data-gjump="${gid}"] .lid`, m).forEach(l => { l.textContent = g.name || '?'; }); changed(false); return; } const v = parseNum(el.value); const bad = v === null || v < 0 || v > 1; el.classList.toggle('bad', bad); if (bad) return; g[f] = v; resync(g); changed(false); }); });
+    $$('[data-gfc]', m).forEach(el => { const [gid, f] = el.dataset.gfc.split('.'), g = grpById(gid); if (!g) return; el.addEventListener('change', () => { g[f] = el.checked; resync(g); changed(false); draw(); }); });
+    $$('[data-gdel]', m).forEach(b => b.addEventListener('click', () => { const gid = b.dataset.gdel; grpMembers(gid).forEach(q => { q.it.grp = ''; }); S.loads.groups = grpList().filter(g => g.id !== gid); changed(false); draw(); }));
+    $$('[data-gopen]', m).forEach(b => b.addEventListener('click', () => loadPopup(+b.dataset.gopen, {})));
+    $$('[data-gas]', m).forEach(el => el.addEventListener('change', () => { const [gid, ii] = el.dataset.gas.split('|'), it = S.loads.items[+ii]; if (!it) return;
+      if (el.checked) { it.grp = gid; grpSyncItem(it); } else if (it.grp === gid) it.grp = '';
+      changed(false); draw(); }));
+    $$('[data-gjump]', m).forEach(tr => tr.addEventListener('click', () => { const c = m.querySelector(`[data-gcard="${tr.dataset.gjump}"]`); if (c) { c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 900); } }));
+    $('#gAdd', m).onclick = () => { grpNew({ kind: 'imp' }); changed(false); draw(); };
+    $('#gClose', m).onclick = () => { if (onClose) onClose(); else closeModal(); };
+  };
+  popRedraw = null;
+  draw();
+}
+U.groupsPopup = () => groupsPopup();
 // zbieranie obciążenia z pola (PN-EN 1991-1-1): N = w·A·n (·α_n dla obciążeń użytkowych kat. A–D, 6.3.1.2(11))
 const QK = { A: 2.0, B: 3.0, C: 5.0, D: 5.0, E: 7.5, F: 2.5, G: 5.0, H: 0.4 };
 function tribOf(it) {
@@ -1229,7 +1494,7 @@ function renderSection(el) {
   h += L.n ? `</div></div>` : `</div>`;
   if (L.n && R.res.length) {
     h += `<div class="h2" style="margin-top:16px">Stan graniczny przekroju – kombinacja decydująca <small>odkształcenia w stanie granicznym nośności przy N<sub>Ed</sub> (zgodność odkształceń)</small></div><div class="flex">`;
-    ['y', 'z'].forEach(d => { const o = govOf(d), s = o[d].gov; h += `<div class="box xres"><h4>Płaszczyzna ${PL(d)} – ${s.key === 'base' ? 'podstawa' : s.key === 'top' ? 'głowica' : 'strefa środkowa'} <small>${esc(o.c.name)}</small></h4>${Dw.strainSVG(R, d, s, { W: 330, H: 300 })}<table class="kv"><tr><td>M<sub>Ed,${d}</sub> / M<sub>Rd,${d}</sub></td><td>${fmt(s.M / 1e6, 1)} / ${fmt(s.MRd / 1e6, 1)}</td><td>kNm (${isFinite(s.u) ? fmt(s.u * 100, 0) : '∞'}%)</td></tr></table></div>`; });
+    ['y', 'z'].forEach(d => { const o = govOf(d), s = o[d].gov; h += `<div class="box xres"><h4>Płaszczyzna ${PL(d)} – ${s.key === 'base' ? 'podstawa' : s.key === 'top' ? 'głowica' : 'strefa środkowa'} <small>${cnm(o.c.name)}</small></h4>${Dw.strainSVG(R, d, s, { W: 330, H: 300 })}<table class="kv"><tr><td>M<sub>Ed,${d}</sub> / M<sub>Rd,${d}</sub></td><td>${fmt(s.M / 1e6, 1)} / ${fmt(s.MRd / 1e6, 1)}</td><td>kNm (${isFinite(s.u) ? fmt(s.u * 100, 0) : '∞'}%)</td></tr></table></div>`; });
     h += `</div>`;
   }
   el.innerHTML = h; renderDsum();
@@ -1459,22 +1724,61 @@ function renderCharts(el) {
   const res = R.res;
   const oc = d => selCombo !== null ? res[selCombo] : govOf(d);
   let h = `<div class="dsumx"></div><div class="h2">Wykresy i krzywe interakcji <small>kliknij punkt na krzywej interakcji lub wiersz tabeli – wybór kombinacji</small></div>`;
-  h += `<div class="rebbar"><span class="ttl">Kombinacja:</span><select id="chCombo"><option value="">decydująca w każdej płaszczyźnie</option>${res.map((q, i) => `<option value="${i}" ${selCombo === i ? 'selected' : ''}>${esc(q.c.name)} – η = ${isFinite(q.u) ? fmt(q.u * 100, 0) : '∞'}%</option>`).join('')}</select></div>`;
+  h += `<div class="rebbar"><span class="ttl">Kombinacja:</span><select id="chCombo"><option value="">decydująca w każdej płaszczyźnie</option>${res.map((q, i) => `<option value="${i}" ${selCombo === i ? 'selected' : ''}>${cnm(q.c.name)} – η = ${isFinite(q.u) ? fmt(q.u * 100, 0) : '∞'}%</option>`).join('')}</select></div>`;
   h += `<div class="flex">`;
   ['y', 'z'].forEach(d => { if (R.lay.n) h += `<div class="box">${Dw.interactionSVG(R, d, { W: 430, H: 400, gov: oc(d).ci })}</div>`; });
   h += `</div>`;
-  // wykresy na wysokości słupa: kombinacja (wartości obliczeniowe, z imperfekcją i II rzędem) albo pojedyncze obciążenie (wartości charakterystyczne)
-  const src = chSrc !== null && R.items[chSrc] ? chSrc : null;
-  h += `<div class="rebbar" style="margin-top:14px"><span class="ttl">Wykresy na wysokości:</span><select id="chSrc"><option value="">kombinacja (siły obliczeniowe)</option>${R.items.map((it, k) => `<option value="${k}" ${src === k ? 'selected' : ''}>obciążenie ${esc(it.id)} – ${esc(it.name || '')} (charakterystyczne)</option>`).join('')}</select><button class="btn sm" id="pinClr" style="display:none" title="Usuń wszystkie znaczniki z wykresów (albo prawy przycisk myszy na wykresie)">Usuń znaczniki</button><span class="hint keep" style="margin:0">Najedź kursorem – wartości na danej wysokości na wszystkich wykresach; kliknij – znacznik; kliknij wartość znacznika – jak obliczono; prawy przycisk – usuń znaczniki.</span></div><div class="flex">`;
+  // wykresy na wysokości słupa: obwiednia kombinacji SGN (max / min) – jak w BelkaŻB, kombinacja (składniki M_Ed: M₀, e_i, II rząd),
+  // pojedyncze obciążenie (charakterystyczne) albo – „bez obwiedni” – wszystkie obciążenia osobno (G razem, każde oddziaływanie zmienne)
+  const src = chSrc === 'comb' ? 'comb' : typeof chSrc === 'number' && R.items[chSrc] ? chSrc : 'env';
+  h += `<label class="chk sm" style="margin:14px 0 6px"><input type="checkbox" id="noComb" ${noComb ? 'checked' : ''}><span>Wykresy M i V bez obwiedni – od poszczególnych obciążeń (wartości charakterystyczne, bez kombinacji); odznaczone – obwiednie kombinacji SGN</span></label>`;
+  h += `<div class="rebbar"><span class="ttl">Wykresy na wysokości:</span><select id="chSrc" ${noComb ? 'disabled title="Odznacz „bez obwiedni”, aby wybrać"' : ''}><option value="env" ${src === 'env' ? 'selected' : ''}>obwiednia kombinacji SGN (max / min)</option><option value="comb" ${src === 'comb' ? 'selected' : ''}>kombinacja ${selCombo !== null ? 'wybrana' : 'decydująca'} – składniki momentu (M₀, eᵢ, II rząd)</option>${R.items.map((it, k) => `<option value="${k}" ${src === k ? 'selected' : ''}>obciążenie ${esc(it.id)} – ${esc(it.name || '')} (charakterystyczne)</option>`).join('')}</select><button class="btn sm" id="pinClr" style="display:none" title="Usuń wszystkie znaczniki z wykresów (albo prawy przycisk myszy na wykresie)">Usuń znaczniki</button><span class="hint keep" style="margin:0">Najedź kursorem – wartości na danej wysokości na wszystkich wykresach; kliknij – znacznik; kliknij wartość znacznika – jak obliczono; prawy przycisk – usuń znaczniki.</span></div><div class="flex">`;
   // schemat statyczny z obciążeniami (jak w BelkaŻB – nad wykresami): obie płaszczyzny, klik w obciążenie – zmiana
   h += `<div class="box schch"><div class="schpair">${['y', 'z'].map(d => `<div class="schemewrap">${Dw.schemeSVG(R, S, d, { W: 230, H: 470, mb: 36, diag: 'none', combo: selCombo === null ? undefined : selCombo, dims: true, cxf: 0.5 })}</div>`).join('')}</div><p class="hint keep" style="max-width:470px">Schemat statyczny i obciążenia (charakterystyczne, każde osobno) – kliknij obciążenie, aby je zmienić; podporę – warunki podparcia.</p></div>`;
+  // reakcje podporowe – obwiednia SGN, charakterystyczne od G i obciążeń zmiennych; tabela od poszczególnych obciążeń
+  h += `<div class="box reacbox"><div class="h2" style="margin:0 0 4px">Reakcje podporowe<small>R<sub>Ed</sub> – obwiednia SGN (max / min, z e<sub>i</sub> i II rzędem); N<sub>k</sub> – charakterystyczne; H dodatnie w kierunku osi y / z (siły działające na słup)</small></div>${Dw.reacSVG(R, { W: 400 })}${reacTableHTML(selCombo)}</div>`;
   const n = 40, Hc = 400;
-  if (src === null) {
+  if (noComb) {
+    // bez kombinacji: G (wszystkie stałe razem, z ciężarem własnym) i każde oddziaływanie zmienne osobno (grupa – jedno); dwukierunkowe – linia przerywana (−)
+    const pal = ['#1d5bb8', '#1d7f3c', '#6a3fb5', '#0e8fa8', '#b5651d', '#8a2027'], zero = () => new Array(n + 1).fill(0), acts = [], byAct = {};
+    const G = { l: 'G (stałe)', c: '#4a5466', w: 2, M: { y: zero(), z: zero() }, V: { y: zero(), z: zero() }, N: zero() };
+    R.items.forEach((it, k) => {
+      const dd = R.dists[k]; let A;
+      if (it.perm) A = G;
+      else { const key = it.act || 's:' + k; A = byAct[key]; if (!A) { A = byAct[key] = { l: (it.act && it.act.startsWith('g:') ? (it.gname || it.id) : `${it.id} ${it.name || ''}`).trim().slice(0, 24), c: pal[acts.length % pal.length], w: 1.4, pm: !!it.pm, M: { y: zero(), z: zero() }, V: { y: zero(), z: zero() }, N: zero() }; acts.push(A); } }
+      ['y', 'z'].forEach(d => { if (dd.sw) return; for (let i = 0; i <= n; i++) { A.M[d][i] += dd[d].M[i] / 1e6; A.V[d][i] += dd[d].V[i] / 1e3; } });
+      for (let i = 0; i <= n; i++) { const xi = i / n; A.N[i] += (dd.sw ? R.g.selfW * R.g.L * (1 - xi) : dd.Ntop + (dd.Npt && xi * R.g.L < dd.Npt.a - 0.5 ? dd.Npt.P : 0)) / 1e3; }
+    });
+    const all = [G, ...acts], nz = v => v.some(x => Math.abs(x) > 1e-6);
+    const ser = get => all.flatMap(A => { const v = get(A); if (!nz(v) && A !== G) return []; const out = [{ v, c: A.c, l: A.l, w: A.w }]; if (A.pm && nz(v)) out.push({ v: v.map(x => -x), c: A.c, w: A.w, dash: '5 3' }); return out; });
+    const mks = (se, dp) => se.filter(q => q.l).flatMap(q => { const sc = Math.max(1e-9, ...se.flatMap(z => z.v.map(Math.abs))), i = q.v.reduce((a, v, j) => (Math.abs(v) > Math.abs(q.v[a]) ? j : a), 0); return Math.abs(q.v[i]) > 0.03 * sc ? [{ xi: i / n, v: q.v[i], l: fmt(q.v[i], dp === undefined ? 1 : dp), c: q.c }] : []; });
+    ['y', 'z'].forEach(d => { const se = ser(A => A.M[d]); h += `<div class="box">${Dw.heightChart({ W: 270, H: Hc, L: R.g.L, key: 'M' + d, cu: 'kNm', title: `M_${d} – płaszczyzna ${PL(d)} [kNm] (charakt.)`, unit: `M_${d} [kNm]`, series: se, marks: mks(se) })}</div>`; });
+    ['y', 'z'].forEach(d => { const se = ser(A => A.V[d]); h += `<div class="box">${Dw.heightChart({ W: 250, H: Hc, L: R.g.L, key: 'V', cu: 'kN', title: `V_${PL(d)} – płaszczyzna ${PL(d)} [kN] (charakt.)`, unit: `V_${PL(d)} [kN]`, series: se, marks: mks(se) })}</div>`; });
+    { const se = all.filter(A => nz(A.N) || A === G).map(A => ({ v: A.N, c: A.c, l: A.l, w: A.w })); h += `<div class="box">${Dw.heightChart({ W: 230, H: Hc, L: R.g.L, key: 'N', cu: 'kN', dp: 0, title: 'N [kN] (charakt.)', unit: 'N [kN]', series: se, marks: mks(se, 0) })}<p class="hint keep" style="max-width:230px">Wartości charakterystyczne I rzędu, bez współczynników, imperfekcji i efektów II rzędu. Obciążenia dwukierunkowe (±) – linia przerywana: znak przeciwny.</p></div>`; }
+  } else if (src === 'env') {
+    // obwiednie kombinacji SGN: M_Ed (z e_i i II rzędem) max / min, M_0Ed (I rząd), M_k (kombinacje charakterystyczne); V_Ed, N_Ed max / min
+    const ev = Dw.envData(R), selO = selCombo !== null ? res[selCombo] : null, K = (R.combos.K || []).length > 0;
+    const cRow = (lab, arr, idx, unit, dp) => { const i = arr.reduce((a, v, j) => (lab.includes('min') ? (v < arr[a] ? j : a) : (v > arr[a] ? j : a)), 0), ci = idx[i]; const q = res[ci]; return `<tr ${q ? `data-selc="${ci}" style="cursor:pointer" title="Kliknij – pokaż tę kombinację"` : ''}><td>${lab}</td><td class="val">${fmt(arr[i], dp === undefined ? 1 : dp)} ${unit}</td><td><small>x = ${fmt(i / n * R.g.L / 1000, 2)} m${q ? ` · ${cnm(q.c.name)}` : ''}</small></td></tr>`; };
+    ['y', 'z'].forEach(d => {
+      const e = ev[d], se = [{ v: e.Mx, c: Dw.C.red, fill: Dw.C.red, w: 2, l: 'M_Ed,max' }, { v: e.Mn, c: Dw.C.red, fill: Dw.C.red, w: 2, l: 'M_Ed,min' }, { v: e.M0x, c: Dw.C.acc, dash: '6 3', w: 1.2, l: 'M_0Ed,max' }, { v: e.M0n, c: Dw.C.acc, dash: '6 3', w: 1.2, l: 'M_0Ed,min' }];
+      const lg = [{ l: 'M_Ed max/min', c: Dw.C.red }, { l: 'M_0Ed (I rz.)', c: Dw.C.acc, dash: '6 3' }];
+      if (K) { se.push({ v: e.Mkx, c: Dw.C.ok, dash: '2 3', w: 1.2, l: 'M_k,max' }, { v: e.Mkn, c: Dw.C.ok, dash: '2 3', w: 1.2, l: 'M_k,min' }); lg.push({ l: 'M_k (char.)', c: Dw.C.ok, dash: '2 3' }); }
+      if (selO) { se.push({ v: Dw.momentSeries(R, selO, d).tot, c: '#1b2230', w: 1.3, l: `M_Ed (${selCombo + 1})` }); lg.push({ l: `komb. ${selCombo + 1}`, c: '#1b2230' }); }
+      h += `<div class="box">${Dw.heightChart({ W: 270, H: Hc, L: R.g.L, key: 'M' + d, cu: 'kNm', title: `M_${d} – płaszczyzna ${PL(d)} [kNm] – obwiednia`, unit: `M_${d} [kNm]`, series: se, legend: lg, marks: Dw.envMarks(e.Mx, e.Mn, Dw.C.red, '#9a3b40') })}
+        <table class="kv xres envtab">${cRow('M<sub>Ed,max</sub>', e.Mx, e.Mxi, 'kNm')}${cRow('M<sub>Ed,min</sub>', e.Mn, e.Mni, 'kNm')}${cRow('M<sub>0Ed,max</sub>', e.M0x, e.M0xi, 'kNm')}${cRow('M<sub>0Ed,min</sub>', e.M0n, e.M0ni, 'kNm')}</table></div>`;
+    });
+    { const ey = ev.y, ez = ev.z, se = [{ v: ey.Vx, c: Dw.C.red, w: 1.8, l: 'V_h,max' }, { v: ey.Vn, c: Dw.C.red, w: 1.8, l: 'V_h,min' }, { v: ez.Vx, c: Dw.C.vio, w: 1.8, l: 'V_b,max' }, { v: ez.Vn, c: Dw.C.vio, w: 1.8, l: 'V_b,min' }];
+      const mk = Dw.envMarks(ey.Vx, ey.Vn, Dw.C.red).concat(Dw.envMarks(ez.Vx, ez.Vn, Dw.C.vio));
+      h += `<div class="box">${Dw.heightChart({ W: 250, H: Hc, L: R.g.L, key: 'V', cu: 'kN', title: 'V_Ed [kN] – obwiednia', unit: 'V [kN]', series: se, legend: [{ l: 'V_h max/min', c: Dw.C.red }, { l: 'V_b max/min', c: Dw.C.vio }], marks: mk })}
+        <table class="kv xres envtab">${cRow('V<sub>h,max</sub>', ey.Vx, ey.Vxi, 'kN')}${cRow('V<sub>h,min</sub>', ey.Vn, ey.Vni, 'kN')}${cRow('V<sub>b,max</sub>', ez.Vx, ez.Vxi, 'kN')}${cRow('V<sub>b,min</sub>', ez.Vn, ez.Vni, 'kN')}</table></div>`; }
+    { const eN = ev.N, se = [{ v: eN.Nx, c: Dw.C.vio, fill: Dw.C.vio, w: 1.8, l: 'N_Ed,max' }, { v: eN.Nn, c: Dw.C.vio, dash: '5 3', w: 1.4, l: 'N_Ed,min' }];
+      h += `<div class="box">${Dw.heightChart({ W: 210, H: Hc, L: R.g.L, key: 'N', cu: 'kN', dp: 0, title: 'N_Ed [kN] – obwiednia', unit: 'N [kN]', series: se, legend: [{ l: 'max', c: Dw.C.vio }, { l: 'min', c: Dw.C.vio, dash: '5 3' }], marks: Dw.envMarks(eN.Nx, eN.Nn, Dw.C.vio, Dw.C.vio, 0) })}<p class="hint keep" style="max-width:210px">Obwiednie wszystkich ${res.length} kombinacji SGN: M<sub>Ed</sub> z imperfekcją e<sub>i</sub> i efektami II rzędu (kierunek niekorzystny – jak w obliczeniach), M<sub>0Ed</sub> – I rząd${K ? ', M<sub>k</sub> – kombinacje charakterystyczne (SGU)' : ''}. Kliknij wiersz tabeli – kombinacja decydująca w tym miejscu.</p></div>`; }
+  } else if (src === 'comb') {
     ['y', 'z'].forEach(d => {
       const o = oc(d), ms = Dw.momentSeries(R, o, d), r = o[d];
       const mk = r.secs.map(s => ({ xi: s.xi, v: (s.sg || 1) * s.M / 1e6 * (Math.sign(ms.tot[Math.round(s.xi * 40)] || 1) * (s.sg || 1)), l: fmt(s.M / 1e6, 1), c: Dw.C.red }));
       h += `<div class="box">${Dw.heightChart({ W: 270, H: Hc, L: R.g.L, key: 'M' + d, cu: 'kNm', title: `M_${d} – płaszczyzna ${PL(d)} [kNm]`, unit: `M_${d} [kNm]`, series: [{ v: ms.tot, c: Dw.C.red, fill: Dw.C.red, l: 'M_Ed' }, { v: ms.imp, c: Dw.C.warn, dash: '3 3', w: 1.2, l: '+ e_i' }, { v: ms.M0, c: Dw.C.acc, dash: '6 3', w: 1.3, l: 'M₀' }], marks: mk })}
-        <table class="kv xres"><tr><td>Kombinacja</td><td colspan="2">${esc(o.c.name)}</td></tr><tr><td>λ / λ<sub>lim</sub></td><td>${fmt(r.lam, 1)} / ${fmt(r.lamLim, 1)}</td><td>${r.slender ? 'smukły' : 'krępy'}</td></tr><tr><td>M<sub>0Ed</sub> / M<sub>2</sub></td><td>${fmt(r.M0Ed / 1e6, 1)} / ${isFinite(r.M2) ? fmt(r.M2 / 1e6, 1) : '∞'}</td><td>kNm</td></tr><tr><td>e<sub>i</sub> / φ<sub>ef</sub></td><td>${fmt(r.ei, 1)} mm / ${fmt(r.phiEf, 2)}</td><td></td></tr></table></div>`;
+        <table class="kv xres"><tr><td>Kombinacja</td><td colspan="2">${cnm(o.c.name)}</td></tr><tr><td>λ / λ<sub>lim</sub></td><td>${fmt(r.lam, 1)} / ${fmt(r.lamLim, 1)}</td><td>${r.slender ? 'smukły' : 'krępy'}</td></tr><tr><td>M<sub>0Ed</sub> / M<sub>2</sub></td><td>${fmt(r.M0Ed / 1e6, 1)} / ${isFinite(r.M2) ? fmt(r.M2 / 1e6, 1) : '∞'}</td><td>kNm</td></tr><tr><td>e<sub>i</sub> / φ<sub>ef</sub></td><td>${fmt(r.ei, 1)} mm / ${fmt(r.phiEf, 2)}</td><td></td></tr></table></div>`;
     });
     // siła poprzeczna (I rząd) i przyrost od II rzędu (pochodna M_Ed)
     { const V = d => { const o = oc(d); const v1 = Array.from(o.fr[d].V).map(x => x / 1e3); const v2 = Dw.vSeries(R, o, d); return { v1, v2 }; };
@@ -1503,11 +1807,12 @@ function renderCharts(el) {
   // tabela kombinacji
   h += `<div class="h2" style="margin-top:16px">Kombinacje SGN <small>${res.length} kombinacji · η – największe wykorzystanie (zginanie w obu płaszczyznach, zginanie ukośne)</small></div><div class="tscroll"><table class="ctab ccomb"><thead><tr><th>#</th><th>Kombinacja</th><th>Wzór</th><th style="text-align:right">N<sub>Ed</sub> [kN]</th><th style="text-align:right">M<sub>Ed,y</sub></th><th style="text-align:right">M<sub>Ed,z</sub></th><th style="text-align:right">η<sub>y</sub></th><th style="text-align:right">η<sub>z</sub></th><th style="text-align:right">5.39</th><th style="text-align:right">V<sub>Ed</sub> [kN]</th></tr></thead><tbody>`;
   const pc = v => isFinite(v) ? fmt(v * 100, 0) + '%' : '∞';
-  res.forEach((q, i) => { h += `<tr data-selc="${i}" class="${selCombo === i ? 'selr' : ''}" style="cursor:pointer"><td>${i + 1}</td><td>${esc(q.c.name)}</td><td><small>${esc(E.comboDesc(q.c, R.items))}</small></td><td class="val">${fmt(q.fr.Nbot / 1e3, 0)}</td><td class="val">${fmt(q.y.MEd / 1e6, 1)}</td><td class="val">${fmt(q.z.MEd / 1e6, 1)}</td><td class="val">${pc(q.y.u)}</td><td class="val">${pc(q.z.u)}</td><td class="val">${q.biax.req ? pc(q.biax.u539) : '—'}</td><td class="val">${fmt(Math.max(q.y.VEd, q.z.VEd) / 1e3, 1)}</td></tr>`; });
+  res.forEach((q, i) => { h += `<tr data-selc="${i}" class="${selCombo === i ? 'selr' : ''}" style="cursor:pointer"><td>${i + 1}</td><td>${cnm(q.c.name)}</td><td><small>${esc(E.comboDesc(q.c, R.items))}</small></td><td class="val">${fmt(q.fr.Nbot / 1e3, 0)}</td><td class="val">${fmt(q.y.MEd / 1e6, 1)}</td><td class="val">${fmt(q.z.MEd / 1e6, 1)}</td><td class="val">${pc(q.y.u)}</td><td class="val">${pc(q.z.u)}</td><td class="val">${q.biax.req ? pc(q.biax.u539) : '—'}</td><td class="val">${fmt(Math.max(q.y.VEd, q.z.VEd) / 1e3, 1)}</td></tr>`; });
   h += `</tbody></table></div>`;
   el.innerHTML = h; renderDsum();
   $('#chCombo', el).onchange = e => { selCombo = e.target.value === '' ? null : +e.target.value; rendered = {}; renderActive(); };
-  $('#chSrc', el).onchange = e => { chSrc = e.target.value === '' ? null : +e.target.value; rendered.chart = false; renderActive(); };
+  $('#chSrc', el).onchange = e => { const v = e.target.value; chSrc = v === 'env' || v === 'comb' ? v : +v; rendered.chart = false; renderActive(); };
+  { const nc = $('#noComb', el); if (nc) nc.onchange = () => { noComb = nc.checked; try { localStorage.setItem('sz.nocomb', noComb ? '1' : '0'); } catch (e) { /* */ } const y = window.scrollY; rendered.chart = false; renderActive(); window.scrollTo(0, y); }; }
   bindHCursor(el);
   $$('[data-selc]', el).forEach(tr => tr.addEventListener('click', () => { selCombo = +tr.dataset.selc; rendered = {}; renderActive(); }));
   $$('circle[data-ci]', el).forEach(c => c.addEventListener('click', () => { selCombo = +c.dataset.ci; rendered = {}; renderActive(); }));

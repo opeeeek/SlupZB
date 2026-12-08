@@ -2210,10 +2210,10 @@ function renderElev(el) {
   if (!R.lay.n) { el.innerHTML = `<div class="dsumx"></div><div class="msg wrn">Brak zbrojenia podłużnego – dobierz zbrojenie w zakładce Przekrój i zbrojenie.</div><p><button class="btn pri" id="elAuto">⚙ Dobierz zbrojenie</button></p>`; renderDsum(); $('#elAuto', el).onclick = () => doAutoReb(); return; }
   const T = R.ties, A = R.anch;
   const W2 = Math.max(520, Math.min(760, el.clientWidth - 40 - 360));
-  let h = `<div class="dsumx"></div><div class="h2">Zbrojenie słupa <small>przesuń kursor po słupie – obok przekrój na tej wysokości; kliknij słup – przekrój i siły w tym miejscu; kliknij strefę strzemion lub wymiar zakładu, aby zmienić</small><button class="btn sm pri" id="elDxf" style="float:right">Eksport DXF</button></div>`;
+  let h = `<div class="dsumx"></div><div class="h2">Zbrojenie słupa <small>przesuń kursor po słupie – obok przekrój na tej wysokości; kliknij słup – przekrój i siły w tym miejscu; kliknij strefę strzemion lub wymiar zakładu, aby zmienić</small><span style="float:right;display:flex;gap:6px"><button class="btn sm${S.axes.on ? ' on' : ''}" id="elAx" aria-pressed="${S.axes.on}" title="Pokaż / ukryj oś konstrukcyjną w widoku słupa (także w raporcie i DXF)">Osie</button><button class="btn sm" id="elLev" title="Oznaczenia osi i kota wysokościowa (m n.p.m., ±0,000)">Kota i osie…</button><button class="btn sm pri" id="elDxf">Eksport DXF</button></span></div>`;
   h += `<div class="flex"><div class="box elevbox"><div class="v3sw segsw sm" role="tablist" aria-label="Widok"><button data-v3="2d" class="${view3d ? '' : 'on'}">2D</button><button data-v3="3d" class="${view3d ? 'on' : ''}" title="Widok przestrzenny zbrojenia – obrót, przesuw i powiększenie">3D</button></div>`;
   if (view3d) h += `<div class="v3tools segsw sm" role="toolbar" aria-label="Sterowanie widokiem 3D"><button data-v3m="rot" class="${V3.mode === 'pan' ? '' : 'on'}" title="Przeciąganie lewym przyciskiem obraca widok">⟳ Obrót</button><button data-v3m="pan" class="${V3.mode === 'pan' ? 'on' : ''}" title="Przeciąganie lewym przyciskiem przesuwa widok">✥ Przesuw</button><button data-v3z="1" title="Powiększ">+</button><button data-v3z="-1" title="Pomniejsz">−</button><button data-v3r="1" title="Widok domyślny">⌂</button></div><canvas class="v3d" width="${Math.round(W2)}" height="760"></canvas><p class="hint keep" style="margin:4px 0 0;max-width:${Math.round(W2)}px">Lewy przycisk – obrót lub przesuw (wg trybu) · prawy przycisk albo Shift + przeciągnij – przesuw · Ctrl + kółko lub +/− – powiększenie · dwa palce – przesuw i powiększenie · dwuklik – widok domyślny.</p>`;
-  else h += `<div class="elevwrap">${Dw.elevationSVG(R, S, { W: W2, H: 760 })}</div>`;
+  else h += `<div class="elevwrap">${Dw.elevationSVG(R, S, { W: W2, H: 760, edit: true })}</div>`;
   h += `</div><div style="display:flex;flex-direction:column;gap:14px;min-width:300px;flex:1"><div class="box hsec" id="hsec"></div>
     <div class="box xres"><h4>Strzemiona i zakłady</h4><table class="kv">
       <tr><td>Strzemiona</td><td>⌀${R.lay.dt} (${esc(R.m.sw.short)})</td><td></td></tr>
@@ -2226,10 +2226,13 @@ function renderElev(el) {
       <tr><td>Długość zakotwienia l<sub>bd</sub></td><td>${fmt(A.lbd, 0)}</td><td>mm</td></tr></table>
       <p class="hint">Strzemiona zagęszczone (9.5.3(4)) na długości równej większemu wymiarowi przekroju nad stropem/fundamentem i pod stropem${T.lapZone ? ', a także na długości zakładu prętów ⌀ > 14 mm' : ''}. W strefie zakładu prętów ściskanych – strzemię w odległości ≤ 4⌀ za końcem zakładu (8.7.4.2(4)).</p>
       <div class="dbtn" style="justify-content:flex-start"><button class="btn sm" id="elZone">Strefy strzemion…</button><button class="btn sm" id="elLap">Zakład…</button><button class="btn sm" id="elTie">Strzemiona…</button></div></div></div></div>`;
-  h += `<div class="h2" style="margin-top:16px">Wyciągi prętów <small>kliknij pręt lub strzemię, aby zmienić</small></div><div class="box xbars">${Dw.extractsSVG(R, S, { W: 760 })}</div>`;
+  h += `<div class="h2" style="margin-top:16px">Wyciągi prętów <small>kształty i wymiary prętów (bez skali) – długości osiowe [mm], φ<sub>m</sub> – średnica trzpienia gięcia (tab. 8.1N); strzemiona – wymiary zewnętrzne, haki ${S.stir.hookA === 90 ? 90 : 135}° (rys. 8.5: 135° – max(5⌀; 50 mm), 90° – max(10⌀; 70 mm)); kliknij pręt lub strzemię, aby zmienić</small></div><div class="box xbars"><div class="tscroll">${Dw.extractsSVG(R, S, { W: Math.max(600, Math.min(1400, (el.clientWidth || 1000) - 40)) })}</div></div>`;
   h += `<div class="h2" style="margin-top:16px">Zestawienie stali</div><div class="tscroll xres">${scheduleHTML()}</div>`;
   el.innerHTML = h; renderDsum();
   $('#elDxf', el).onclick = () => exportDXF();
+  $('#elAx', el).onclick = () => { S.axes.on = !S.axes.on; changed(true); };
+  $('#elLev', el).onclick = () => axLevPopup(E.colLevels(S) ? null : 'lev');
+  $$('[data-axlev]', el).forEach(g => g.addEventListener('click', ev => { ev.stopPropagation(); axLevPopup(g.classList.contains('level') && !E.colLevels(S) ? 'lev' : null); }));
   if (ART) { $('#elDxf', el).hidden = true; $('.h2', el).insertAdjacentHTML('beforeend', '<small>eksport DXF i raport .odt – w programie SlupZB.exe lub w pliku app.html</small>'); }
   $$('[data-v3]', el).forEach(b => b.addEventListener('click', () => { view3d = b.dataset.v3 === '3d'; rendered.elev = false; renderElev(el); }));
   const cv = $('canvas.v3d', el); if (cv) draw3D(cv);
@@ -2364,6 +2367,50 @@ function slabPopup() {
   });
   const pv = $('#modal .rbprev'); if (pv) pv.remove();
 }
+// okno „Osie i kota wysokościowa” (jak w BelkaŻB 2.12–2.13): oznaczenia osi konstrukcyjnych przez środek słupa, rzędna podstawy słupa
+// [m n.p.m.] z poziomem ±0,000 (rzędna względna liczona w obie strony); koty: podstawa, spód i góra stropu – widok słupa, raport, DXF
+function axLevPopup(focus) {
+  const m = $('#modal'), A = S.axes, Lv = S.lev, n3 = v => (v === '' || v == null ? '' : (+v).toFixed(3).replace('.', ',')), pn = v => { const t = String(v || '').trim().replace(/−/g, '-').replace(/^\+/, '').replace(/^±/, ''); return t === '' ? '' : parseNum(t); };
+  const rel0 = Lv.base !== '' && Lv.zero !== '' ? Math.round((Lv.base - Lv.zero) * 1000) / 1000 : '';
+  m.innerHTML = `<div class="dlg barpop axpop"><h3>Osie i kota wysokościowa</h3>
+    <div class="zl"><div class="opth">Osie konstrukcyjne</div>
+      <label class="chk"><input type="checkbox" id="axOn" ${A.on ? 'checked' : ''}><span>Pokaż oś słupa w widoku zbrojenia (zakładka Zbrojenie słupa, raport, DXF)</span></label>
+      <label class="chk"><input type="checkbox" id="axSec" ${A.sec ? 'checked' : ''}><span>Osie na przekroju poprzecznym (obie osie przez środek przekroju)</span></label>
+      <div class="zg"><span>Oś w widoku słupa (płaszczyzna h)</span><input class="txt" id="axH" value="${esc(A.h)}" maxlength="8" style="width:80px"><small class="mut">np. A, B, 1, A'</small></div>
+      <div class="zg"><span>Oś prostopadła (płaszczyzna b)</span><input class="txt" id="axB" value="${esc(A.b)}" maxlength="8" style="width:80px"><small class="mut">słup w przecięciu osi, np. B/3</small></div>
+      <div class="opth">Kota wysokościowa</div>
+      <label class="chk"><input type="checkbox" id="lvOn" ${Lv.on ? 'checked' : ''}><span>Pokaż koty w widoku słupa – podstawa (góra fundamentu / stropu niższego), spód i góra stropu nad słupem</span></label>
+      <div class="zg"><span>Podstawa słupa</span><input class="txt" id="lvBase" value="${n3(Lv.base)}" placeholder="np. 212,350" inputmode="decimal" style="width:110px"><span>m n.p.m.</span></div>
+      <div class="zg"><span>Poziom ±0,000</span><input class="txt" id="lvZero" value="${n3(Lv.zero)}" placeholder="opcjonalnie" inputmode="decimal" style="width:110px"><span>m n.p.m.</span></div>
+      <div class="zg"><span>Podstawa względem ±0,000</span><input class="txt" id="lvRel" value="${n3(rel0)}" placeholder="np. −0,150" inputmode="decimal" style="width:110px"><span>m</span></div>
+      <p class="hint keep" id="lvInfo"></p></div>
+    <div class="iss" id="lvErr" style="display:none"></div>
+    <div class="dbtn"><span class="sp"></span><button class="btn" id="lvCancel">Anuluj</button><button class="btn pri" id="lvOk">Zastosuj</button></div></div>`;
+  m.style.display = 'flex'; popRedraw = null;
+  const base = $('#lvBase', m), zero = $('#lvZero', m), rel = $('#lvRel', m), info = $('#lvInfo', m);
+  const showInfo = () => { const b = pn(base.value), z = pn(zero.value);
+    if (typeof b !== 'number') { info.innerHTML = 'Wpisz rzędną podstawy słupa w m n.p.m. (albo poziom ±0,000 i rzędną względną) – koty pojawią się w widoku słupa, w raporcie i w DXF.'; return; }
+    const Lm = S.geom.L, ht = S.det.hTop / 1000, r = v => typeof z === 'number' ? ` (${E.levFmt(v - z)})` : '';
+    info.innerHTML = `Podstawa <b>${E.levFmt(b)}</b>${r(b)}; spód stropu <b>${E.levFmt(b + Lm)}</b>${r(b + Lm)} (L = ${fmt(Lm, 2)} m); góra stropu <b>${E.levFmt(b + Lm + ht)}</b>${r(b + Lm + ht)} (h = ${S.det.hTop} mm) – m n.p.m.`; };
+  base.addEventListener('input', () => { const b = pn(base.value), z = pn(zero.value); if (typeof b === 'number' && typeof z === 'number') rel.value = n3(b - z); showInfo(); });
+  zero.addEventListener('input', () => { const b = pn(base.value), z = pn(zero.value), r = pn(rel.value); if (typeof z === 'number' && typeof b === 'number') rel.value = n3(b - z); else if (typeof z === 'number' && typeof r === 'number') base.value = n3(z + r); showInfo(); });
+  rel.addEventListener('input', () => { const z = pn(zero.value), r = pn(rel.value); if (typeof z === 'number' && typeof r === 'number') base.value = n3(z + r); showInfo(); });
+  showInfo();
+  const close = () => { m.style.display = 'none'; };
+  $('#lvCancel', m).onclick = close;
+  $('#lvOk', m).onclick = () => {
+    const err = $('#lvErr', m), bad = t => { err.textContent = t; err.style.display = ''; };
+    const b = pn(base.value), z = pn(zero.value);
+    if (b === null || (b !== '' && Math.abs(b) > 9000)) { base.classList.add('bad'); return bad('Rzędna podstawy słupa: liczba w m n.p.m. (np. 212,350).'); }
+    if (z === null || (z !== '' && Math.abs(z) > 9000)) { zero.classList.add('bad'); return bad('Poziom ±0,000: liczba w m n.p.m. albo puste pole.'); }
+    S.axes = { on: $('#axOn', m).checked, sec: $('#axSec', m).checked, h: $('#axH', m).value.trim().slice(0, 8) || 'A', b: $('#axB', m).value.trim().slice(0, 8) || '1' };
+    S.lev = { on: $('#lvOn', m).checked, base: b, zero: z };
+    close(); changed(true);
+  };
+  m.querySelectorAll('input.txt').forEach(inp => inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#lvOk', m).click(); } }));
+  const f = focus === 'lev' ? base : focus === 'ax' ? $('#axH', m) : null; if (f) setTimeout(() => { f.focus(); f.select && f.select(); }, 30);
+}
+U.axLevPopup = axLevPopup;
 function lapPopup() {
   const A = R.anch;
   miniPop('Zakład prętów podłużnych', () => `<div class="fields"><div class="row"><label>Długość zakładu l₀</label><div class="combo"><input id="lpL" value="${S.det.l0Man === 'auto' ? '' : esc(showNum(S.det.l0Man))}" placeholder="auto ${fmt(A.l0req, 0)}" autocomplete="off"><button tabindex="-1" data-list='["", 500, 600, 700, 800, 900, 1000, 1200, 1500]' aria-label="lista">▾</button></div><span class="unit">mm</span></div>

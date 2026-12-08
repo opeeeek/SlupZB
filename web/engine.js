@@ -339,6 +339,11 @@ function normalize(S0) {
   dt.crank = dt.crank === 'off' ? 'off' : 'auto';
   S.upSec = S.upSec && typeof S.upSec === 'object' ? { shape: S.upSec.shape === 'circ' ? 'circ' : S.upSec.shape === 'rect' ? 'rect' : 'other', b: num(S.upSec.b, 0), h: num(S.upSec.h, 0), D: num(S.upSec.D, 0), name: String(S.upSec.name || '') } : null;
   ['legTop', 'footF', 'inF', 'bF', 'bTop'].forEach(k => { dt[k] = (dt[k] === 'auto' || dt[k] === '' || dt[k] == null || !isFinite(+dt[k])) ? 'auto' : Math.max(0, +dt[k]); });
+  // osie konstrukcyjne (oznaczenia osi przechodzących przez środek słupa) i kota wysokościowa podstawy słupa [m n.p.m.] (jak w BelkaŻB 2.12–2.13)
+  { const a0 = S.axes && typeof S.axes === 'object' ? S.axes : {}, t = (v, d) => String(v == null ? d : v).trim().slice(0, 8);
+    S.axes = { on: a0.on === true, sec: a0.sec !== false, h: t(a0.h, 'A'), b: t(a0.b, '1') }; }
+  { const l0 = S.lev && typeof S.lev === 'object' ? S.lev : {}, lv = v => (v === '' || v == null || !isFinite(+v) || Math.abs(+v) > 9000 ? '' : Math.round(+v * 1000) / 1000);
+    S.lev = { on: l0.on !== false, base: lv(l0.base), zero: lv(l0.zero) }; }
   S.above = Array.isArray(S.above) ? S.above.filter(q => q && isFinite(+q.N)).map(q => ({ kind: q.kind === 'perm' || VAR_KINDS[q.kind] ? q.kind : 'perm', cat: q.cat || 'B', alt: q.alt || 'low', name: String(q.name || ''), N: +q.N, pm: !!q.pm, p0: q.p0, p1: q.p1, p2: q.p2, from: q.from || '' })) : [];
   const F = S.fire;
   if (!FIRE_COL[F.R]) F.R = '-';
@@ -2231,6 +2236,15 @@ function designDims(S0, opts) {
   return { ok: false, S: normalize(S0), msg: 'Nie znaleziono przekroju spełniającego warunki.' };
 }
 
+// rzędna: +215,350 / −1,200 / ±0,000 (3 miejsca po przecinku)
+function levFmt(v) { if (v === '' || v == null || !isFinite(+v)) return ''; const r = Math.round(+v * 1000) / 1000; return (Math.abs(r) < 5e-4 ? '±' : r > 0 ? '+' : '−') + Math.abs(r).toFixed(3).replace('.', ','); }
+// koty słupa: podstawa (góra fundamentu / stropu niższego), spód stropu nad słupem (podstawa + L), góra stropu (+ h_stropu); rzędne względne – gdy podano ±0,000
+function colLevels(S) {
+  const L = S.lev || {}; if (L.base === '' || L.base == null) return null;
+  const b = +L.base, z = L.zero !== '' && L.zero != null ? +L.zero : null, Lm = S.geom.L, ht = (S.det.hTop || 0) / 1000;
+  const pt = v => ({ v, rel: z !== null ? v - z : null });
+  return { base: pt(b), top: pt(b + Lm), slab: pt(b + Lm + ht), zero: z };
+}
 /* ------------------------------------------------------------ optymalizacja (wariantowanie) – jak w BelkaŻB 2.18 */
 // ceny przykładowe (do edycji w zakładce): beton [zł/m³] wg klasy, stal z robocizną [zł/kg], deskowanie [zł/m²]
 const OPT_PRICE = { conc: { 'C12/15': 340, 'C16/20': 355, 'C20/25': 370, 'C25/30': 390, 'C30/37': 410, 'C35/45': 440, 'C40/50': 475, 'C45/55': 515, 'C50/60': 560 }, steel: 5.5, form: 80 };
@@ -2286,7 +2300,7 @@ function optVariants(p) {
 }
 
 const API = {
-  OPT_PRICE, optQty, optMetrics, optVariant, optVariants,
+  OPT_PRICE, optQty, optMetrics, optVariant, optVariants, levFmt, colLevels,
   calc, normalize, defaultState, exampleState, SHAPES, shapeRects, inPoly, materials, coverCalc, geomCalc, layoutBars, makeULS, makeDirULS, makeBiax, elasticBiax, creepCalc,
   bucklingDir, imperfection, unitM, itemDist, genCombos, comboDesc, superpose, evalDir, m2Shape, fireCalc, anchCalc, schedule,
   autoReb, designDims, dimCandidates, applyDims, dimLabel, tryDims, badChecks, rebCandidates, applyCand, newItem, newRow, psiOf, normItem, normRow, tieDia, tieDiaAuto, barsDir, partsOf, mkCurve,

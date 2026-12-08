@@ -8,7 +8,7 @@ const enc = t => String(t).replace(/[⌀ØøΦ]/g, '%%c').replace(/°/g, '%%d').
   .replace(/[^\x20-\x7e]/g, ch => '\\U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0'));
 const LAYERS = [['BETON', 7, 'CONTINUOUS'], ['PODPORY', 8, 'CONTINUOUS'], ['OSIE', 8, 'CENTER'], ['STRZEMIONA', 1, 'CONTINUOUS'],
   ['ZBR_PODLUZNE', 5, 'CONTINUOUS'], ['ZBR_STARTOWE', 4, 'CONTINUOUS'], ['SZPILKI', 6, 'CONTINUOUS'],
-  ['WYMIARY', 8, 'CONTINUOUS'], ['OPISY', 7, 'CONTINUOUS'], ['TABELA', 7, 'CONTINUOUS'], ['PRZEKROJE', 7, 'CONTINUOUS']];
+  ['WYMIARY', 8, 'CONTINUOUS'], ['OPISY', 7, 'CONTINUOUS'], ['TABELA', 7, 'CONTINUOUS'], ['PRZEKROJE', 7, 'CONTINUOUS'], ['KOTY', 3, 'CONTINUOUS']];
 
 function writer() {
   const o = [], bb = [Infinity, Infinity, -Infinity, -Infinity];
@@ -82,6 +82,21 @@ SZX.build = function (R, S) {
   const xl = X(depth) + 70;
   let yl = Y(L * 0.75);
   sc.rows.forEach(r => { D.circle(xl, yl, 3, 'OPISY'); D.text(xl, yl - 1, 2.5, String(r.pos), 'OPISY', 'c'); D.text(xl + 5, yl - 1, 2.5, `${r.n} %%c${r.d} l=${fmt(r.len, 0)}`, 'OPISY'); yl -= 9; });
+  // oś konstrukcyjna słupa z oznaczeniem w kółku (S.axes) i koty wysokościowe (S.lev) – jak w zakładce Zbrojenie słupa
+  const bubble = (x, y, t, r) => { D.circle(x, y, r, 'OSIE'); D.text(x, y - r * 0.42, r * 0.95, t, 'OSIE', 'c'); };
+  if (S.axes && S.axes.on) { const ya = Y(zBot) - 6; D.line(X(depth / 2), Y(zTop) + 3, X(depth / 2), ya, 'OSIE'); bubble(X(depth / 2), ya - 4, S.axes.h, 4); }
+  { const LV = window.EC2.colLevels ? window.EC2.colLevels(S) : null;
+    if (S.lev && S.lev.on && LV) {
+      const lf = v => window.EC2.levFmt(v), rl = q => (q.rel !== null ? ` (${lf(q.rel)})` : ''), fw = found ? depth + 1200 : 0, sw = depth + 1400;
+      const xe = Math.max(X(depth / 2 + sw / 2), found ? X(depth / 2 + fw / 2) : 0) + 3, xk = xe + 8;
+      const mark = (z, up, t1, t2, x0) => { const y = Y(z); D.line(x0, y, xe + 46, y, 'KOTY');
+        if (up) D.pline([[xk, y], [xk - 1.6, y - 2.6], [xk + 1.6, y - 2.6]], 'KOTY', true); else D.pline([[xk, y], [xk - 1.6, y + 2.6], [xk + 1.6, y + 2.6]], 'KOTY', true);
+        D.text(xk + 3, up ? y - 3.6 : y + 0.8, 2.5, t1, 'KOTY'); D.text(xk + 3, up ? y - 6.4 : y + 4, 1.8, t2, 'KOTY'); };
+      mark(0, false, lf(LV.base.v), (found ? 'góra fundamentu' : 'góra stropu niższego') + rl(LV.base), found ? X(depth / 2 + fw / 2) : X(depth));
+      mark(L, true, lf(LV.top.v), 'spód stropu / belki' + rl(LV.top), X(depth / 2 + sw / 2));
+      mark(L + hTop, false, lf(LV.slab.v), 'góra stropu' + rl(LV.slab), X(depth / 2 + sw / 2));
+    }
+  }
   D.text(ox, Y(zTop) + 8, 3.5, `${S.meta.name || 'Słup'} – widok, skala 1:${K}`, 'OPISY');
   // ================= PRZEKRÓJ A–A (1:Ks)
   const sx = xl + 90, sy = Y(L * 0.6), Xs = x => sx + x / Ks, Ys = y => sy - y / Ks;
@@ -107,6 +122,11 @@ SZX.build = function (R, S) {
     D.dimH(Xs(0), Xs(g.b), Ys(0) + 6, fmt(g.b, 0)); D.dimV(Xs(0) - 6, Ys(g.h), Ys(0), fmt(g.h, 0));
   }
   lay.bars.forEach(b => D.dot(Xs(b.x), Ys(b.y), Math.max(0.6, b.d / Ks), 'ZBR_PODLUZNE'));
+  if (S.axes && S.axes.on && S.axes.sec) {   // osie przez środek przekroju z oznaczeniami
+    const sb = g.round ? g.D : g.b, shh = g.round ? g.D : g.h, xc = g.round ? g.D / 2 : g.xc !== undefined ? g.xc : g.b / 2, yc = g.round ? g.D / 2 : g.yc !== undefined ? g.yc : g.h / 2;
+    D.line(Xs(0) - 3, Ys(yc), Xs(sb) + 5, Ys(yc), 'OSIE'); bubble(Xs(sb) + 8, Ys(yc), S.axes.h, 3);
+    D.line(Xs(xc), Ys(0) + 3, Xs(xc), Ys(shh) - 4, 'OSIE'); D.line(Xs(xc), Ys(shh) - 9.2, Xs(xc), Ys(shh) - 11, 'OSIE'); bubble(Xs(xc), Ys(shh) - 14, S.axes.b, 3);
+  }
   D.text(sx, Ys(g.h) - 8, 2.5, `${lay.n} %%c${lay.dmax}, strz. %%c${lay.dt}, cnom=${cov.cnom}`, 'OPISY');
   // ================= ZESTAWIENIE STALI
   const cols = [['Poz.', 12], ['Nazwa', 88], ['%%c', 12], ['l [mm]', 20], ['n [szt.]', 18], ['L [m]', 20], ['m [kg]', 20]];
@@ -122,6 +142,69 @@ SZX.build = function (R, S) {
   const yEnd = ty0 - lines.length * rh;
   D.line(sx, yEnd, sx + tw, yEnd, 'TABELA');
   { let xx = sx; [0, ...cols.map(q => q[1])].forEach(cw => { xx += cw; D.line(xx, ty0, xx, yEnd, 'TABELA'); }); }
+
+  // ================= WYCIĄGI PRĘTÓW (jak w BelkaŻB 2.18): pręty podłużne w skali widoku, strzemiona i szpilki w skali przekroju
+  {
+    const Z = window.SZD, hA = S.stir.hookA === 90 ? 90 : 135, rad = Math.PI / 180, km = d => (d <= 16 ? 4 : 7);
+    let y0 = yEnd - 12;
+    D.text(sx, y0, 3, `Wyciągi prętów (podłużne 1:${K}, strzemiona 1:${Ks}; wymiary osiowe [mm], strzemiona – zewnętrzne)`, 'OPISY');
+    y0 -= 9;
+    const lab = (x, y, r, t) => { D.circle(x + 3, y, 2.2, 'OPISY'); D.text(x + 3, y - 0.9, 1.8, String(r.pos), 'OPISY', 'c'); D.text(x + 7, y - 1, 2.5, t || `${r.n} %%c${r.d}`, 'OPISY'); };
+    sc.rows.filter(r => r.kind !== 'tie' && r.kind !== 'pin').forEach(r => {
+      const Lr = r.kind === 'start' ? 'ZBR_STARTOWE' : 'ZBR_PODLUZNE', xa = sx + 30;
+      if (r.shape === 'L') {
+        const lg = Math.max(4, r.leg / K), xb = xa + r.straight / K, yb = y0 - lg - 1, phm = km(r.d) * r.d, rr = Math.min(lg * 0.8, (phm / 2 + r.d / 2) / K);
+        D.line(xa, yb + lg, xa, yb + rr, Lr); if (rr > 0.05) D.arc(xa + rr, yb + rr, rr, 180, 270, Lr); D.line(xa + rr, yb, xb, yb, Lr);
+        lab(sx, yb, r); D.text((xa + xb) / 2, yb - 3, 2, fmt(r.straight, 0), 'WYMIARY', 'c'); D.text(xa - 1, yb + lg / 2, 2, fmt(r.leg, 0), 'WYMIARY', 'r');
+        D.text(xa + 2, yb + 1, 1.8, `φm = ${fmt(phm, 0)}`, 'OPISY'); D.text(xb + 6, yb - 1, 2.5, `l = ${fmt(r.len, 0)}`, 'OPISY'); y0 = yb - 9;
+      } else if (r.shape === 'K') {
+        const yb = y0 - 3, x1 = xa + r.a / K, x2 = x1 + r.lk / K, x3 = x2 + r.b / K, e = r.ek / K;
+        D.pline([[xa, yb], [x1, yb], [x2, yb + e], [x3, yb + e]], Lr);
+        lab(sx, yb, r); D.text((xa + x1) / 2, yb + 0.8, 2, fmt(r.a, 0), 'WYMIARY', 'c'); D.text((x2 + x3) / 2, yb + e + 0.8, 2, fmt(r.b, 0), 'WYMIARY', 'c');
+        D.text((x1 + x2) / 2, yb - 3, 1.8, `${fmt(r.lk, 0)}, e = ${fmt(r.ek, 0)} (1:6)`, 'OPISY', 'c'); D.text(x3 + 6, yb - 1, 2.5, `l = ${fmt(r.len, 0)}`, 'OPISY'); y0 = yb - 9;
+      } else {
+        const yb = y0 - 3, xb = xa + r.straight / K;
+        D.line(xa, yb, xb, yb, Lr); lab(sx, yb, r); D.text((xa + xb) / 2, yb + 0.8, 2, fmt(r.straight, 0), 'WYMIARY', 'c'); D.text(xb + 6, yb - 1, 2.5, `l = ${fmt(r.len, 0)}`, 'OPISY'); y0 = yb - 9;
+      }
+    });
+    let sx0 = sx, sRowH = 0; y0 -= 4;
+    sc.rows.filter(r => r.kind === 'tie' || r.kind === 'pin').forEach(r => {
+      const phm = km(r.d) * r.d, rc = (phm / 2 + r.d / 2) / Ks, i0 = r.d / 2 / Ks;
+      const Bp = r.shape === 'S' ? (r.bt + r.d) / Ks : r.shape === 'O' ? (r.Dt + r.d) / Ks : 0, Hp = r.shape === 'S' ? (r.ht + r.d) / Ks : r.shape === 'O' ? Bp : (r.len - 2 * r.hook) / Ks;
+      const w = Math.max(Bp, 10) + 50;
+      if (sx0 + w > sx + 210 && sx0 > sx) { sx0 = sx; y0 -= sRowH + 16; sRowH = 0; }
+      const ax = sx0 + 18, top = y0 - 7, bot = top - Hp;
+      lab(sx0, y0 + 1, r, `${r.n} szt. %%c${r.d}  l = ${fmt(r.len, 0)}`);
+      if (r.shape === 'S') {
+        const bw0 = Bp - 2 * i0, bh0 = Hp - 2 * i0, f = 100 / Math.max(bw0, bh0, 1);
+        const G = Z.stirSkew(bw0 * f, bh0 * f, hA, Math.max(12, Math.min(r.hook / Ks * f * 1.15, bw0 * f * 0.45, 30)));
+        const M = p => [ax + i0 + p[0] / f, top - i0 - p[1] / f];
+        Z.filletGeom(G.pts, Math.max(2.5, rc * f)).forEach(q => {
+          if (q.L) { const P = M(q.L[0]), Q = M(q.L[1]); D.line(P[0], P[1], Q[0], Q[1], 'STRZEMIONA'); return; }
+          const c = M(q.A.c), t1 = M(q.A.t1), t2 = M(q.A.t2), an = P => Math.atan2(P[1] - c[1], P[0] - c[0]) * 180 / Math.PI;
+          if (-q.A.cr > 0) D.arc(c[0], c[1], q.A.r / f, an(t1), an(t2), 'STRZEMIONA'); else D.arc(c[0], c[1], q.A.r / f, an(t2), an(t1), 'STRZEMIONA'); });
+        const val = { B: fmt(r.bt + r.d, 0), H: fmt(r.ht + r.d, 0), e: fmt(r.hook, 0) };
+        const P = G.labs.map(([Mp, dir, ns, kk]) => { const h = kk === 'e' ? 1.6 : 2; return Object.assign(Z.segLabPos(Mp, dir, ns, h * f, (kk === 'e' ? 0.6 : 0.8) * f), { kk, h }); });
+        const he = P.filter(q => q.kk === 'e'), tight = he.length === 2 && Math.hypot(he[0].x - he[1].x, he[0].y - he[1].y) < 1.6 * f * (1 + 0.6 * val.e.length);
+        P.forEach((q, i) => { if (tight && i === 4) return; const X0 = M([q.x, q.y]); D.text(X0[0], X0[1], q.h, tight && i === 5 ? '2×' + val.e : val[q.kk], 'WYMIARY', 'c', q.rot ? -q.rot : 0); });
+        D.text(ax + Bp + 4, top - 4, 1.8, `haki ${hA}°`, 'OPISY');
+      } else if (r.shape === 'P') {
+        const xx = ax + 4, Rk = rc, eT = r.hook / Ks, a = hA, cT = [xx + Rk, top - Rk], cB = [xx + Rk, bot + Rk];
+        D.line(xx, cT[1], xx, cB[1], 'SZPILKI');
+        D.arc(cT[0], cT[1], Rk, 180 - a, 180, 'SZPILKI'); const tE = [cT[0] + Rk * Math.cos((180 - a) * rad), cT[1] + Rk * Math.sin((180 - a) * rad)]; D.line(tE[0], tE[1], tE[0] + eT * Math.sin((180 - a) * rad), tE[1] - eT * Math.cos((180 - a) * rad), 'SZPILKI');
+        D.arc(cB[0], cB[1], Rk, 180, 180 + a, 'SZPILKI'); const bE = [cB[0] + Rk * Math.cos((180 + a) * rad), cB[1] + Rk * Math.sin((180 + a) * rad)]; D.line(bE[0], bE[1], bE[0] - eT * Math.sin((180 + a) * rad), bE[1] + eT * Math.cos((180 + a) * rad), 'SZPILKI');
+        D.dimV(xx - 6, bot, top, fmt(r.len - 2 * r.hook, 0)); D.text(xx + 2 * Rk + 4, top - 2, 1.8, `hak ${a}° ${fmt(r.hook, 0)}`, 'OPISY'); D.text(xx + 2 * Rk + 4, bot + 1, 1.8, `hak ${a}° ${fmt(r.hook, 0)}`, 'OPISY');
+      } else if (r.shape === 'O') {
+        const R0 = r.Dt / 2 / Ks, cx = ax + R0, cy = top - R0, ag = 12, hl = Math.min(r.hook / Ks, R0 * 0.8);
+        D.arc(cx, cy, R0, 90 + ag, 90 - ag, 'STRZEMIONA');
+        const pA = [cx + R0 * Math.cos((90 + ag) * rad), cy + R0 * Math.sin((90 + ag) * rad)], pB = [cx + R0 * Math.cos((90 - ag) * rad), cy + R0 * Math.sin((90 - ag) * rad)];
+        D.line(pA[0], pA[1], pA[0] + hl * 0.92, pA[1] - hl * 0.4, 'STRZEMIONA'); D.line(pB[0], pB[1], pB[0] - hl * 0.92, pB[1] - hl * 0.4, 'STRZEMIONA');
+        D.dimH(cx - R0, cx + R0, cy, '%%c' + fmt(r.Dt, 0) + ' (oś)');
+      }
+      D.text(sx0, bot - 7, 1.8, `φm = ${fmt(phm, 0)} (${km(r.d)}%%c), r = ${fmt(phm / 2, 0)}`, 'OPISY');
+      sx0 += w + 14; sRowH = Math.max(sRowH, Hp + 18);
+    });
+  }
 
   // ================= nagłówek, tabele, zapis
   const bb = D.bbox();

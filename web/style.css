@@ -921,3 +921,14 @@ table.otab tr.opr td { font-size: 11.5px; }
 table.otab tr.opr .ofail { color: var(--ink3); }
 @media (max-width: 900px) { .optgrid { grid-template-columns: minmax(0, 1fr); } .oprow { grid-template-columns: minmax(0, 1fr); } }
 table.otab td.nw { white-space: nowrap; }
+/* 1.5 – okno „Osie i kota wysokościowa” */
+.dlg.axpop { max-width: 620px; }
+.axpop .zl { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; background: var(--panel2); display: flex; flex-direction: column; gap: 4px; }
+.axpop .zg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0; font-size: 12.5px; color: var(--ink2); }
+.axpop .zg > span:first-child { min-width: 220px; }
+.axpop .zg .txt { height: 26px; text-align: right; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--field); color: var(--ink); font: inherit; }
+.axpop .zg .txt.bad { border-color: var(--fail); background: var(--failbg); }
+.axpop .opth { margin-top: 8px; }
+.axpop .dbtn { display: flex; gap: 8px; margin-top: 12px; }
+.axpop .dbtn .sp { flex: 1; }
+.elevwrap g.level:hover text, .elevwrap g.axel:hover text { fill: var(--acc); }

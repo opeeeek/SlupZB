@@ -62,7 +62,7 @@ D.sectionSVG = function (R, o) {
         s += `<circle cx="${cx}" cy="${cy}" r="${lay.Rs * k}" fill="none" stroke="transparent" stroke-width="${Math.max(12, (lay.dmax + 18) * k)}" style="pointer-events:stroke" data-z="ring:out" class="zhit ringz"><title>Pręty – obwód zewnętrzny</title></circle><circle cx="${cx}" cy="${cy}" r="${ri0 * k}" fill="none" stroke="transparent" stroke-width="${Math.max(12, (lay.dmax + 18) * k)}" style="pointer-events:stroke" data-z="ring:in" class="zhit ringz"><title>Pręty – obwód wewnętrzny${lay.Rsi ? '' : ' (brak – kliknij, aby dodać)'}</title></circle>`;
         s += D.barHits(lay, X, Y, k);
       }
-    } else if (o.edit) s += `<circle cx="${cx}" cy="${cy}" r="${(g.D / 2 - g.t / 2) * k}" fill="transparent" stroke="transparent" stroke-width="${g.t * k}" data-z="bars" class="zhit"/>` + tx(cx, cy + 4, 'brak zbrojenia – kliknij', { fs: 11, c: C.mut });
+    } else if (s += `<circle cx="${cx}" cy="${cy}" r="${(g.D / 2 - c - dt / 2) * k}" fill="none" stroke="${tieCol}" stroke-width="${tw}" pointer-events="none"/>`, o.edit) s += `<circle cx="${cx}" cy="${cy}" r="${(g.D / 2 - g.t / 2) * k}" fill="transparent" stroke="transparent" stroke-width="${g.t * k}" data-z="bars" class="zhit"/>` + tx(cx, cy + 4, 'brak zbrojenia – kliknij', { fs: 11, c: C.mut });
     if (!o.small) {
       s += dimH(ox, ox + bw, oy - 16, `D = ${g.D}`) + dimH(X(g.D / 2 + g.Di / 2), ox + bw, cy, `t = ${g.t}`, { fs: 9.5 });
       if (lay.n) s += D.covLbl(o, cx, oy + bh + 26, c, 'middle', `${lay.n}⌀${lay.dmax} · `, '');
@@ -88,6 +88,7 @@ D.sectionSVG = function (R, o) {
         }); }
       s += barsSVG();
     }
+    if (!lay.n) g.rects.forEach(r => { const i = c + dt / 2, rr2 = 2.5 * dt * k; s += `<rect x="${X(r.x0 + i)}" y="${Y(r.y0 + i)}" width="${Math.max(2, (r.x1 - r.x0 - 2 * i) * k)}" height="${Math.max(2, (r.y1 - r.y0 - 2 * i) * k)}" rx="${rr2}" fill="none" stroke="${tieCol}" stroke-width="${tw}" pointer-events="none"/>`; });
     if (o.edit && (o.small || !lay.n)) g.rects.forEach(r => { s += `<rect x="${X(r.x0) + 2}" y="${Y(r.y0) + 2}" width="${(r.x1 - r.x0) * k - 4}" height="${(r.y1 - r.y0) * k - 4}" fill="transparent" data-z="bars" class="zhit barsh"/>`; });
     if (o.edit && !o.small && lay.n) {
       const pth = `M${g.outline.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' L')} Z`, inset = (c + dt + lay.offC) ;
@@ -99,7 +100,7 @@ D.sectionSVG = function (R, o) {
       s += pcHits + D.barHits(lay, X, Y, k);
     }
     if (o.pick && lay.n) s += pcHits + D.barHits(lay, X, Y, k, o.pickTip, o.pickSel);
-    if (!lay.n && o.edit) s += tx(X(g.xc), Y(g.yc), 'brak zbrojenia – kliknij', { fs: 11, c: C.mut });
+    if (!lay.n && o.edit) { const r0 = g.rects.reduce((a, r) => ((r.x1 - r.x0) * (r.y1 - r.y0) > (a.x1 - a.x0) * (a.y1 - a.y0) ? r : a)); s += tx(X((r0.x0 + r0.x1) / 2), Y((r0.y0 + r0.y1) / 2), 'brak prętów – kliknij', { fs: 11, c: C.mut }); }
     if (!o.small) {
       const G = S.geom;
       s += `<g ${o.edit ? 'data-z="dims" class="zdim"' : ''}>`;
@@ -111,6 +112,7 @@ D.sectionSVG = function (R, o) {
   } else if (g.circ) {
     const cx = X(g.D / 2), cy = Y(g.D / 2), r = g.D / 2 * k;
     s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C.conc}" stroke="${C.concL}" stroke-width="1.4" ${o.edit ? 'data-z="dims" class="zhit"' : ''}/>`;
+    if (!lay.n) s += `<circle cx="${cx}" cy="${cy}" r="${(g.D / 2 - c - dt / 2) * k}" fill="none" stroke="${C.tie}" stroke-width="${Math.max(1.4, dt * k)}" pointer-events="none"/>`;
     if (lay.n) {
       const rt = (g.D / 2 - c - dt / 2) * k;
       if (o.edit && !o.small) s += `<circle cx="${cx}" cy="${cy}" r="${(lay.Rs - lay.dmax / 2 - 6) * k}" fill="transparent" data-z="ties" class="zhit inz"><title>Wnętrze – strzemiona</title></circle>` + `<circle cx="${cx}" cy="${cy}" r="${(g.D / 2 - c / 2) * k}" fill="none" stroke="transparent" stroke-width="${Math.max(6, c * k)}" style="pointer-events:stroke" data-z="cov" class="zhit covz"><title>Otulina c_nom = ${c} mm – kliknij, aby zmienić</title></circle>`;
@@ -124,13 +126,14 @@ D.sectionSVG = function (R, o) {
     }
   } else {
     s += `<rect x="${ox}" y="${oy}" width="${bw}" height="${bh}" fill="${C.conc}" stroke="${C.concL}" stroke-width="1.4"/>`;
+    const cfOf = () => { const q = {}; ['top', 'bot', 'lft', 'rgt'].forEach(f => { const v = S.env.cf ? S.env.cf[f] : 'auto'; q[f] = v === 'auto' || v === undefined ? c : +v; }); return q; };
+    const cf = lay.cf || cfOf(), cb0 = lay.bars.find(b => b.corner) || lay.bars[0], rin = lay.rin || 2 * dt, rr = (Math.max(rin, cb0 ? cb0.d / 2 : (S.reb.dc || 16) / 2) + dt / 2) * k;
+    const x0 = ox + (cf.lft + dt / 2) * k, y0 = oy + (cf.top + dt / 2) * k, x1 = ox + bw - (cf.rgt + dt / 2) * k, y1 = oy + bh - (cf.bot + dt / 2) * k;
+    const tieCol = fail.ties ? C.red : C.tie, tw = Math.max(1.3, dt * k), hA = S.stir.hookA === 90 ? 90 : 135, hL = (R.sched ? R.sched.hook : Math.max(10 * dt, 75)) * k;
+    s += `<path d="M${x0 + rr},${y0} H${x1 - rr} A${rr},${rr} 0 0 1 ${x1},${y0 + rr} V${y1 - rr} A${rr},${rr} 0 0 1 ${x1 - rr},${y1} H${x0 + rr} A${rr},${rr} 0 0 1 ${x0},${y1 - rr} V${y0 + rr} A${rr},${rr} 0 0 1 ${x0 + rr},${y0} Z" fill="none" stroke="${tieCol}" stroke-width="${tw}" ${o.edit ? 'data-z="ties" class="zhit tieh"' : ''}><title>Strzemię ⌀${dt}: łuki wokół prętów narożnych, φ_m = ${dt <= 16 ? 4 : 7}⌀ = ${(dt <= 16 ? 4 : 7) * dt} mm (tab. 8.1N)</title></path>`;
+    // haki w lewym górnym narożu – owinięte wokół pręta narożnego (jak w BelkaŻB)
+    if (!o.small) s += D.cornerHooks([x0 + rr, y0 + rr], rr, Math.min(hL, (y1 - y0) * 0.4), hA, tieCol, tw);
     if (lay.n) {
-      const cf = lay.cf || { top: c, bot: c, lft: c, rgt: c }, cb0 = lay.bars.find(b => b.corner) || lay.bars[0], rin = lay.rin || 2 * dt, rr = (Math.max(rin, cb0 ? cb0.d / 2 : 0) + dt / 2) * k;
-      const x0 = ox + (cf.lft + dt / 2) * k, y0 = oy + (cf.top + dt / 2) * k, x1 = ox + bw - (cf.rgt + dt / 2) * k, y1 = oy + bh - (cf.bot + dt / 2) * k;
-      const tieCol = fail.ties ? C.red : C.tie, tw = Math.max(1.3, dt * k), hA = S.stir.hookA === 90 ? 90 : 135, hL = (R.sched ? R.sched.hook : Math.max(10 * dt, 75)) * k;
-      s += `<path d="M${x0 + rr},${y0} H${x1 - rr} A${rr},${rr} 0 0 1 ${x1},${y0 + rr} V${y1 - rr} A${rr},${rr} 0 0 1 ${x1 - rr},${y1} H${x0 + rr} A${rr},${rr} 0 0 1 ${x0},${y1 - rr} V${y0 + rr} A${rr},${rr} 0 0 1 ${x0 + rr},${y0} Z" fill="none" stroke="${tieCol}" stroke-width="${tw}" ${o.edit ? 'data-z="ties" class="zhit tieh"' : ''}><title>Strzemię ⌀${dt}: łuki wokół prętów narożnych, φ_m = ${dt <= 16 ? 4 : 7}⌀ = ${(dt <= 16 ? 4 : 7) * dt} mm (tab. 8.1N)</title></path>`;
-      // haki w lewym górnym narożu – owinięte wokół pręta narożnego (jak w BelkaŻB)
-      if (!o.small) s += D.cornerHooks([x0 + rr, y0 + rr], rr, Math.min(hL, (y1 - y0) * 0.4), hA, tieCol, tw);
       // elementy wewnętrzne: strzemiona wewnętrzne, romb, szpilki (haki owinięte wokół prętów; średnica i haki każdego elementu)
       const pcR = D.rectPieces(S, R, lay, X, Y, k, { small: o.small, edit: (o.edit || o.pick) && !o.small, col: tieCol, dt, bw, bh, sel: o.selPc }); s += pcR.s; pcHits = pcR.hits;
       lay.bars.forEach(b => { s += `<circle cx="${X(b.x)}" cy="${Y(b.y)}" r="${Math.max(2, b.d / 2 * k)}" fill="${fail.bars ? C.red : C.bar}" ${!b.corner && !b.rest && !o.small ? `stroke="${C.warn}" stroke-width="1.2"` : ''}/>`; });
@@ -151,7 +154,17 @@ D.sectionSVG = function (R, o) {
         s += pcHits + D.barHits(lay, X, Y, k);
       }
       if (o.pick) s += pcHits + D.barHits(lay, X, Y, k, o.pickTip, o.pickSel);
-    } else if (o.edit) s += `<rect x="${ox}" y="${oy}" width="${bw}" height="${bh}" fill="transparent" data-z="bars" class="zhit"/>` + tx(ox + bw / 2, oy + bh / 2, 'brak zbrojenia – kliknij', { fs: 11, c: C.mut });
+    } else if (o.edit && o.small) s += `<rect x="${ox}" y="${oy}" width="${bw}" height="${bh}" fill="transparent" data-z="bars" class="zhit"/>`;
+    else if (o.edit) {
+      const FN = { top: 'górny', bot: 'dolny', lft: 'lewy', rgt: 'prawy' }, th = Math.max(16, ((S.reb.dc || 16) + 24) * k);
+      [['top', ox, oy, bw, (cf.top + dt) * k], ['bot', ox, oy + bh - (cf.bot + dt) * k, bw, (cf.bot + dt) * k], ['lft', ox, oy, (cf.lft + dt) * k, bh], ['rgt', ox + bw - (cf.rgt + dt) * k, oy, (cf.rgt + dt) * k, bh]].forEach(([q, x, y, w, h]) => {
+        s += `<rect x="${x}" y="${y}" width="${Math.max(3, w)}" height="${Math.max(3, h)}" fill="transparent" data-z="cv:${q}" class="zhit covz"><title>Bok ${FN[q]}: otulina c = ${cf[q]} mm – kliknij, aby zmienić</title></rect>`; });
+      const a0 = x0 + rr / 2, a1 = x1 - rr / 2, b0 = y0 + rr / 2, b1 = y1 - rr / 2;
+      [['top', a0, y0 + tw / 2, a1 - a0, th], ['bot', a0, y1 - tw / 2 - th, a1 - a0, th], ['lft', x0 + tw / 2, b0, th, b1 - b0], ['rgt', x1 - tw / 2 - th, b0, th, b1 - b0]].forEach(([q, x, y, w, h]) => {
+        if (w > 6 && h > 6) s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" data-z="f:${q}" class="zhit facez"><title>Bok ${FN[q]}: brak prętów – kliknij, aby dodać</title></rect>`; });
+      if (x1 - x0 - 2 * th > 8 && y1 - y0 - 2 * th > 8) s += `<rect x="${x0 + th + tw}" y="${y0 + th + tw}" width="${x1 - x0 - 2 * th - 2 * tw}" height="${y1 - y0 - 2 * th - 2 * tw}" fill="transparent" data-z="ties" class="zhit inz"><title>Wnętrze – strzemiona: kliknij, aby zmienić</title></rect>`;
+      s += tx(ox + bw / 2, oy + bh / 2 + 4, 'brak prętów – kliknij bok', { fs: 11, c: C.mut });
+    }
     if (!o.small) {
       s += `<g ${o.edit ? 'data-z="dims" class="zdim"' : ''}>` + dimH(ox, ox + bw, oy - 16, `b = ${g.b}`) + dimV(ox - 18, oy, oy + bh, `h = ${g.h}`) + '</g>';
       if (lay.n) {

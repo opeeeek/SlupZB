@@ -259,22 +259,26 @@ const ex8 = () => { const S = E.exampleState(); Object.assign(S.reb, { nb: 3, nh
     truth('spirala: jeden pręt w zestawieniu', r.n === 1 && r.shape === 'H'); }
 }
 
-console.log('\n14. Zasady konstrukcyjne: naroża i co drugi pręt, strzemiona czterocięte przy boku ≥ 350 mm');
+console.log('\n14. Zasady konstrukcyjne: naroża i co drugi pręt, pręt pośredni utrzymany przy boku ≥ 350 mm');
 {
   const Q = (b, h, n, f) => { const S = ex8(); Object.assign(S.geom, { b, h }); Object.assign(S.reb, { set: true, pf: false, nb: n, nh: n, dc: 16, dm: 16 }); if (f) f(S); return E.calc(S); };
   const pat = (R, k) => R.lay.faces[k].rest.map(r => (r ? 'R' : 'u')).join('');
   const ck = (R, id) => R.checks.find(c => c.id === id);
   { const R = Q(300, 300, 5);
     truth(`5 prętów na boku 300 mm: utrzymane 2 narożne i środkowy (${pat(R, 'top')})`, pat(R, 'top') === 'RuRuR' && pat(R, 'lft') === 'RuRuR');
-    truth('bok < 350 mm: bez wymogu strzemion czterociętych', !ck(R, 'leg350') && ck(R, 'alt').status === 'ok'); }
+    truth('bok < 350 mm: bez wymogu pręta pośredniego', !ck(R, 'leg350') && ck(R, 'alt').status === 'ok'); }
   { const R = Q(400, 400, 5);
-    truth(`bok 400 mm, 5 prętów: pręty przy 1/3 i 2/3 boku utrzymane (${pat(R, 'top')}), 4 ramiona w obu kierunkach`, pat(R, 'top') === 'RRuRR' && R.lay.legs.y === 4 && R.lay.legs.z === 4 && ck(R, 'leg350').status === 'ok');
+    truth(`bok 400 mm, 5 prętów: utrzymany tylko środkowy (${pat(R, 'top')}), jedna szpilka w każdym kierunku, 3 ramiona`, pat(R, 'top') === 'RuRuR' && R.lay.pins.length === 2 && R.lay.legs.y === 3 && R.lay.legs.z === 3 && ck(R, 'leg350').status === 'ok');
     const Ri = Q(400, 400, 5, S => { S.stir.kind = 'inner'; });
-    truth(`rodzaj „strzemiona wewnętrzne”: strzemię czterocięte = obwodowe + wewnętrzne (${Ri.lay.inner.length} wewn., ${Ri.lay.pins.length} szpilek)`, Ri.lay.inner.length === 2 && !Ri.lay.pins.length && Ri.lay.legs.y === 4); }
-  { const R = Q(400, 400, 4);
-    truth('bok 400 mm, 4 pręty na boku: oba pręty pośrednie utrzymane', pat(R, 'top') === 'RRRR' && R.lay.legs.y === 4); }
+    truth(`rodzaj „strzemiona wewnętrzne”, jeden pręt pośredni utrzymany – szpilka (${Ri.lay.inner.length} wewn., ${Ri.lay.pins.length} szpilek)`, !Ri.lay.inner.length && Ri.lay.pins.length === 2); }
   { const R = Q(400, 400, 3);
-    truth('bok 400 mm, 3 pręty na boku: 3 ramiona < 4 – uwaga (warunek miękki)', R.lay.legs.y === 3 && ck(R, 'leg350').status === 'warn'); }
+    truth(`bok 400 mm, 3 pręty: szpilka przy środkowym (${pat(R, 'top')}), bez uwag`, pat(R, 'top') === 'RRR' && R.lay.pins.length === 2 && ck(R, 'leg350').status === 'ok'); }
+  { const R = Q(400, 400, 4);
+    truth(`bok 400 mm, 4 pręty (ręcznie): jedna szpilka na kierunek (${pat(R, 'top')}), bez „pajęczyny”`, R.lay.pins.length === 2 && !/uu/.test(pat(R, 'top')) && ck(R, 'leg350').status === 'ok'); }
+  { const R = Q(400, 400, 2);
+    truth('bok 400 mm, tylko pręty narożne: 2 ramiona – uwaga (warunek miękki)', R.lay.legs.y === 2 && ck(R, 'leg350').status === 'warn'); }
+  { const R = Q(600, 600, 7);
+    truth(`7 prętów na boku: co drugi pręt (${pat(R, 'top')})`, pat(R, 'top') === 'RuRuRuR' && ck(R, 'alt').status === 'ok'); }
   { const R = Q(500, 500, 8);
     truth(`8 prętów na boku: żadne dwa sąsiednie pręty nieutrzymane (${pat(R, 'top')})`, !/uu/.test(pat(R, 'top')) && ck(R, 'alt').status === 'ok'); }
   { const R = Q(300, 300, 4, S => { S.stir.pins = 'none'; });
@@ -282,13 +286,16 @@ console.log('\n14. Zasady konstrukcyjne: naroża i co drugi pręt, strzemiona cz
   { const R = Q(300, 300, 5, S => { S.stir.man = true; S.stir.pcs = []; });
     truth('układ ręczny bez szpilek, 5 prętów na boku – uwaga „co drugi pręt”', ck(R, 'alt').status === 'warn'); }
   { const R = Q(400, 400, 5, S => { S.stir.alt = false; S.stir.b350 = false; });
-    truth(`zasady wyłączone: tylko 9.5.3(6) (${pat(R, 'top')}), bez sprawdzeń alt i leg350`, !ck(R, 'alt') && !ck(R, 'leg350') && R.lay.legs.y < 4); }
+    truth(`zasady wyłączone: tylko 9.5.3(6) (${pat(R, 'top')}), bez sprawdzeń alt i leg350`, !ck(R, 'alt') && !ck(R, 'leg350') && R.lay.legs.y < 3); }
   { const R = E.calc(E.exampleState());
-    truth('przykład programu (350×350, 12⌀16): strzemiona czterocięte, bez uwag', R.lay.legs.y === 4 && R.lay.legs.z === 4 && !R.checks.some(c => c.status === 'warn' || c.status === 'fail')); }
+    truth(`przykład programu (350×350, 8⌀20): szpilki przy prętach środkowych (${R.lay.pins.length}), bez uwag`, R.lay.n === 8 && R.lay.pins.length === 2 && R.lay.legs.y === 3 && !R.checks.some(c => c.status === 'warn' || c.status === 'fail')); }
   { const r = E.autoReb(ex8());
-    truth(`dobór zbrojenia przy boku 350 mm: co najmniej 2 pręty pośrednie na boku (${r.R.lay.n}⌀${r.R.lay.dmax})`, r.ok && r.S.reb.nb >= 4 && r.S.reb.nh >= 4 && ck(r.R, 'leg350').status === 'ok'); }
+    truth(`dobór przy boku 350 mm: co najmniej 3 pręty na boku, liczba nieparzysta (${r.R.lay.n}⌀${r.R.lay.dmax}, ${r.S.reb.nb}/${r.S.reb.nh})`, r.ok && r.S.reb.nb >= 3 && r.S.reb.nh >= 3 && r.S.reb.nb % 2 === 1 && r.S.reb.nh % 2 === 1 && ck(r.R, 'leg350').status === 'ok'); }
+  { const S = ex8(); S.geom.b = 400; S.geom.h = 400; S.loads.items[0].N = 1900; S.loads.items[0].Myt = 110; S.loads.items[0].Mzt = 55; const r = E.autoReb(S);
+    const ns = [r.S.reb.nb, r.S.reb.nh];
+    truth(`dobór 400×400 przy większym obciążeniu: bez 4 i 6 prętów na boku (${r.R.lay.n}⌀${r.R.lay.dmax}, ${ns.join('/')}), szpilek ${r.R.lay.pins.length}`, r.ok && ns.every(n => n === 2 || n % 2 === 1) && ['top', 'lft'].every(k => !/uu/.test(pat(r.R, k)))); }
   { const S = ex8(); S.geom.shape = 'T'; const r = E.autoReb(S);
-    truth('teownik: ramiona strzemienia środnika liczone w półce – dobór spełnia warunek czterociętych', r.ok && ck(r.R, 'leg350').status === 'ok'); }
+    truth('teownik: ramiona strzemienia środnika liczone w półce – dobór spełnia warunek pręta pośredniego', r.ok && ck(r.R, 'leg350').status === 'ok'); }
 }
 
 console.log(`\nWynik: ${nOk} zgodnych, ${nBad} niezgodnych.`);

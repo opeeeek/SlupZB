@@ -1,4 +1,4 @@
-# SłupŻB 1.7 – obliczenia słupów żelbetowych wg PN-EN 1992-1-1
+# SłupŻB 1.8 – obliczenia słupów żelbetowych wg PN-EN 1992-1-1
 
 Program analogiczny do BelkaŻB (ten sam układ, wygląd i sposób pracy), przeznaczony do wymiarowania i sprawdzania słupów żelbetowych.
 
@@ -6,6 +6,22 @@ Trzy postacie tej samej aplikacji (wspólny kod z katalogu `web/`):
 - `SlupZB.exe` – program dla Windows 10/11 (jeden plik, bez instalacji, WebView2); projekty `*.slup`, autozapis w `%LOCALAPPDATA%\SlupZB`,
 - `app/app.html` – plik do otwarcia w dowolnej przeglądarce (offline),
 - `webapp/slupzb.html` – wersja do publikacji jako strona claude.ai (artefakt): „Moje projekty” na koncie, pobieranie projektu i raportu.
+
+## Poprawki 1.8 – nieparzysta liczba prętów, okna jak w BelkaŻB
+
+- **Dobór zbrojenia i szpilki – bez „pajęczyny”:** przy boku ≥ 350 mm, gdy potrzebne są 4 pręty na boku, program **dodaje piąty pręt** i szpilką łączy **tylko pręt środkowy** (●○●○●) – zamiast szpilek do każdego pręta w obu kierunkach. Dobór daje nieparzyste liczby prętów na boku (2, 3, 5, 7…), przy boku ≥ 350 mm co najmniej 3.
+  - zasada konstrukcyjna zmieniona z „co najmniej czterocięte” na: **przy boku ≥ 350 mm pręt pośredni utrzymany szpilką lub strzemieniem (strzemiona co najmniej trzycięte)**; dalej obowiązuje „pręty narożne i co drugi pręt pośredni” oraz 9.5.3(6) – pręt ≤ 150 mm od pręta utrzymanego;
+  - gdy na boku jest parzysta liczba prętów (np. zadana ręcznie), utrzymane są pręty symetrycznie, z jak najmniejszą liczbą szpilek;
+  - **przykład:** 8⌀20 (po 3 pręty na boku 400 × 400 mm), strzemię obwodowe + 2 szpilki przy prętach środkowych.
+- **Wyczyść zbrojenie zostawia strzemię:** usuwa pręty podłużne (oraz szpilki i elementy zadane ręcznie), strzemię obwodowe z jego ⌀, rozstawem i hakami zostaje i jest rysowane na pustym przekroju (prostokąt, T, L, wielobok, koło, pierścień); klik w bok pustego przekroju dodaje pręty.
+- **Okno zbrojenia boku jak strefa w BelkaŻB:**
+  - **Warstwa 1** – wiersze n × ⌀ (przyciski wyboru), **„+ pręty innej średnicy w tej warstwie”** (np. 2⌀20 + 1⌀16), **Rozmieszczenie**: równomiernie, normowo od naroży (wolny środek na buławę), ręcznie (osie prętów pośrednich);
+  - **„+ dodaj warstwę”** – **warstwa 2** przy boku: n × ⌀, położenie względem warstwy 1 (sparowane z prętami pośrednimi warstwy 1 albo równomiernie), **odstęp w świetle** między warstwami (domyślnie wg 8.2(2));
+  - podgląd boku na żywo: A<sub>s</sub> boku, rozstaw i odstęp w świetle, prześwit na buławę, „✓ Odstępy prętów wg 8.2(2) spełnione” albo komunikat; przyciski **Anuluj / Zastosuj**, **Zastosuj do wszystkich boków**, **Zastosuj też do boku przeciwległego**;
+  - pręty warstwy 2 liczone w nośności (N–M, ρ, A<sub>s</sub>), w zestawieniu stali, raporcie i DXF; w sprawdzeniu 9.5.3(6) – odległość od pręta utrzymanego.
+- **Okno „Wymiary przekroju”** (klik w wymiar na rysunku): b, h (D, wymiary T, L, rury), kształt przekroju, sprawdzenie danych, **Anuluj / Zastosuj**.
+- **Okno „Otulina zbrojenia (4.4.1)”** (klik w pas otuliny lub opis c<sub>nom</sub>): klasy ekspozycji i konstrukcji, Δc<sub>dev</sub>, c<sub>nom</sub>, oraz **otulina poszczególnych boków** (pole puste = „auto: c<sub>nom</sub>”), objaśnienie otuliny.
+- **Zaznaczanie prętów:** klik – jeden pręt, Shift + klik – kolejne; pasek **„Zaznaczono n prętów … Usuń (Delete) / Anuluj”** pod przekrojem (jak w BelkaŻB); usuwanie działa także dla prętów warstwy 2 i prętów innej średnicy. Pręty narożne pozostają (9.5.2(4)).
 
 ## Poprawki 1.7 – zbrojenie jak w BelkaŻB, zasady konstrukcyjne strzemion
 

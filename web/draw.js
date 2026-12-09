@@ -196,6 +196,8 @@ D.sectionSVG = function (R, o) {
       (lay.n ? ln(xc, Y(0) - 6, xc, yb + 9) + ln(xc, yb + 45, xc, by - 7.5) : ln(xc, Y(0) - 6, xc, by - 7.5)) + '</g>' +
       bub(bx, yc, S.axes.h) + bub(xc, by, S.axes.b) + '</g>';
   }
+  // podświetlenie prętów edytowanej strefy (okno boku / obwodu / krawędzi – jak w oknie strefy BelkaŻB)
+  if (o.hl && lay.n) s += `<g pointer-events="none">${lay.bars.filter(o.hl).map(b => `<circle cx="${X(b.x).toFixed(1)}" cy="${Y(b.y).toFixed(1)}" r="${(Math.max(2, b.d / 2 * k) + 3).toFixed(1)}" fill="none" stroke="${C.acc}" stroke-width="2"/>`).join('')}</g>`;
   return s + '</svg>';
 };
 
@@ -492,20 +494,20 @@ D.schemeSVG = function (R, S, dir, o) {
       const pts0 = vals.map((v, i) => `${X(v).toFixed(1)},${Y(i / n).toFixed(1)}`).join(' ');
       s += `<polygon points="${cx},${Y(0)} ${ptsT} ${cx},${Y(1)}" fill="${C.red}" fill-opacity="0.12" stroke="none"/>`;
       s += `<polyline points="${ptsT}" fill="none" stroke="${C.red}" stroke-width="1.6"/><polyline points="${pts0}" fill="none" stroke="${C.acc}" stroke-width="1.3" stroke-dasharray="5 3"/>`;
-      // opisy: podstawa, środek, głowica (wartości obliczeniowe z przekrojów)
-      r.secs.forEach(sc2 => { const y = Y(sc2.xi), v = tot[Math.round(sc2.xi * n)]; s += `<circle cx="${X(v)}" cy="${y}" r="2.6" fill="${C.red}"/>` + tx(Math.min(W - 4, X(v) + (v >= 0 ? 5 : -5)), y + (sc2.key === 'top' ? 12 : sc2.key === 'base' ? -5 : 4), fmt(sc2.M / 1e6, 1), { fs: 9.5, c: C.red, a: v >= 0 ? 'start' : 'end', w: 600 }); });
+      // opisy: podstawa, środek, głowica (wartości obliczeniowe z przekrojów); przy największym |M_Ed| – zbrojenie wymagane (jak w BelkaŻB: pod wartością na wykresie M)
+      const gi = r.secs.reduce((a2, q, k) => (Math.abs(q.M) > Math.abs(r.secs[a2].M) ? k : a2), 0);
+      r.secs.forEach((sc2, k) => { const y = Y(sc2.xi), v = tot[Math.round(sc2.xi * n)], ax = Math.min(W - 4, X(v) + (v >= 0 ? 5 : -5)), al = v >= 0 ? 'start' : 'end', yv = y + (sc2.key === 'top' ? 12 : sc2.key === 'base' ? -5 : 4);
+        s += `<circle cx="${X(v)}" cy="${y}" r="2.6" fill="${C.red}"/>` + tx(ax, yv, fmt(sc2.M / 1e6, 1), { fs: 9.5, c: C.red, a: al, w: 600 });
+        if (k !== gi || !o.prop) return;
+        // zbrojenie wymagane z doboru w tle (wszystkie warunki) – klik: wybór średnicy (liczba prętów dobierana do niej)
+        const yb = sc2.key === 'base' ? yv - 12 : yv + 13, pr = o.prop;
+        if (pr.pend) { s += tx(ax, yb, 'dobór…', { fs: 9, c: C.mut, a: al }); return; }
+        const t = pr.txt ? pr.txt : pr.err ? 'przekrój za mały' : ''; if (!t) return;
+        const tw = t.length * 6.6 + 4, ax2 = al === 'start' ? Math.min(ax, W - tw) : Math.max(ax, tw), bx = al === 'start' ? ax2 - 2 : ax2 - tw + 2;
+        s += `<g class="dsel" data-dsel="${dir}" style="cursor:pointer"><title>${pr.txt ? `Zbrojenie wymagane: ${t} (dobór: najmniejsza masa stali spełniająca wszystkie warunki – SGN z II rzędem, A_s,min, rozstaw 8.2, SGU, pożar – przy obecnych wymiarach; to samo zada „Dobierz zbrojenie”). Kliknij, aby wybrać średnicę prętów.` : 'Przy tych wymiarach nie da się dobrać zbrojenia spełniającego wszystkie warunki – powiększ przekrój (✖ przy wymiarach). Kliknij – wybór średnicy prętów.'}</title><rect x="${bx.toFixed(1)}" y="${(yb - 11).toFixed(1)}" width="${tw.toFixed(1)}" height="14" fill="transparent"/>` + tx(ax2, yb, t, { fs: 11, c: pr.err ? C.red : '#9b1c22', a: al, w: 700, attr: 'class="dsel"' }) + '</g>';
+      });
       s += `<g font-size="9.5"><line x1="8" y1="${H - 42}" x2="24" y2="${H - 42}" stroke="${C.acc}" stroke-dasharray="5 3"/>` + tx(28, H - 39, 'M₀ – I rząd', { fs: 9.5, a: 'start', c: C.ink2 }) + `<line x1="100" y1="${H - 42}" x2="116" y2="${H - 42}" stroke="${C.red}" stroke-width="1.6"/>` + tx(120, H - 39, 'M_Ed [kNm]', { fs: 9.5, a: 'start', c: C.ink2 }) +
         (o.mrd || o.mrdP ? `<line x1="8" y1="${H - 28}" x2="24" y2="${H - 28}" stroke="${C.ok}" stroke-width="1.5" ${o.mrd ? '' : 'stroke-dasharray="7 3"'}/>` + tx(28, H - 25, o.mrd ? 'M_Rd – przyjęte' + (o.mrdP ? ' (- - wymagane)' : '') : 'M_Rd – zbrojenie wymagane', { fs: 9.5, a: 'start', c: C.ink2 }) : '') + '</g>';
-      // proponowane zbrojenie (dobór w tle) – opis przy największym momencie; kliknięcie – wybór średnicy
-      if (o.prop || o.cur) {
-        void tot;
-        const t1 = o.cur ? `przyjęte: ${o.cur}` : '', t2 = o.prop ? (o.prop.pend ? 'dobór zbrojenia…' : o.prop.txt ? `${o.prop.txt} ▾` : o.prop.err ? 'brak – przekrój za mały' : '') : '';
-        const big = !o.cur && o.prop && o.prop.txt, lines = [t1, t2].filter(Boolean), tw = Math.max(big ? 98 : 0, Math.max(t1.length, t2.length) * (big ? 7 : 5.6) + 12), bx = W - tw - 6;
-        const yy = 62;
-        s += `<g class="dsel" data-dsel="${dir}" style="cursor:pointer"><title>Zbrojenie wymagane (dobór: najmniejsza masa stali spełniająca wszystkie warunki przy obecnych wymiarach) – kliknij, aby wybrać średnicę prętów</title><rect x="${bx}" y="${yy - (big ? 22 : 11)}" width="${Math.max(tw, big ? 98 : 0)}" height="${lines.length * 13 + (big ? 18 : 5)}" rx="4" fill="#ffffff" fill-opacity="0.92" stroke="${C.ok}" stroke-width="1"/>` +
-          (big ? tx(bx + 6, yy - 10, 'zbrojenie wymagane', { fs: 8.5, a: 'start', c: C.mut }) : '') +
-          lines.map((t, i) => tx(bx + 6, yy + i * 13 + (big ? 3 : 0), t, { fs: big ? 12 : 10, a: 'start', c: i === lines.length - 1 && o.prop ? (o.prop.err ? C.red : C.ok) : C.ink, w: 700 })).join('') + '</g>';
-      }
     } else if (mode === 'N') {
       const mx = Math.max(Math.abs(fr.Nbot), 1), sc = (W - cx - 40) / mx * 0.8;
       s += `<polygon points="${cx},${Y(0)} ${cx + fr.Nbot * sc},${Y(0)} ${cx + fr.Ntop * sc},${Y(1)} ${cx},${Y(1)}" fill="${C.vio}" fill-opacity="0.12" stroke="${C.vio}"/>` + tx(cx + fr.Nbot * sc + 4, Y(0) - 4, fmt(fr.Nbot / 1e3, 0), { fs: 9.5, c: C.vio, a: 'start' }) + tx(cx + fr.Ntop * sc + 4, Y(1) + 12, fmt(fr.Ntop / 1e3, 0), { fs: 9.5, c: C.vio, a: 'start' });

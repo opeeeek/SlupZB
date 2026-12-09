@@ -1,4 +1,4 @@
-# SłupŻB 1.6 – obliczenia słupów żelbetowych wg PN-EN 1992-1-1
+# SłupŻB 1.7 – obliczenia słupów żelbetowych wg PN-EN 1992-1-1
 
 Program analogiczny do BelkaŻB (ten sam układ, wygląd i sposób pracy), przeznaczony do wymiarowania i sprawdzania słupów żelbetowych.
 
@@ -6,6 +6,24 @@ Trzy postacie tej samej aplikacji (wspólny kod z katalogu `web/`):
 - `SlupZB.exe` – program dla Windows 10/11 (jeden plik, bez instalacji, WebView2); projekty `*.slup`, autozapis w `%LOCALAPPDATA%\SlupZB`,
 - `app/app.html` – plik do otwarcia w dowolnej przeglądarce (offline),
 - `webapp/slupzb.html` – wersja do publikacji jako strona claude.ai (artefakt): „Moje projekty” na koncie, pobieranie projektu i raportu.
+
+## Poprawki 1.7 – zbrojenie jak w BelkaŻB, zasady konstrukcyjne strzemion
+
+- **Schemat w zakładce Dane:** zbrojenie wymagane (n⌀ w płaszczyznach y i z) wypisane jak w belce – **na wykresie M**, przy przekroju o największym momencie; kliknięcie napisu otwiera wybór średnicy prętów (warianty n⌀ dla każdej średnicy). Usunięto osobną ramkę w narożniku schematu.
+- **Zakładka Wykresy i interakcja N–M:** na górze wykresy na wysokości słupa (M, V, N, ugięcie) i reakcje, niżej krzywe interakcji N–M (wybór kombinacji, kontur obciążenia dwukierunkowego) i tablica kombinacji SGN.
+- **Automatyczne szpilki i strzemiona – zasady konstrukcyjne** (jak w BelkaŻB):
+  - **pręty narożne i co drugi pręt pośredni utrzymane** strzemieniem lub szpilką – np. przy 5 prętach na boku utrzymane są 2 narożne i środkowy (●○●○●), przy 7 – ●○●○●○●; nigdy dwa sąsiednie pręty nieutrzymane;
+  - **strzemiona co najmniej czterocięte przy boku przekroju ≥ 350 mm** (min. 2 pręty pośrednie utrzymane na takim boku – szpilki, strzemię wewnętrzne albo romb); dobór zbrojenia przy boku ≥ 350 mm daje co najmniej 4 pręty na boku;
+  - obie reguły działają razem z wymaganiem PN-EN 1992-1-1 9.5.3(6) (pręt narożny, odległość ≤ 150 mm); w przekrojach T, L i wielobokach liczone dla każdego boku każdego strzemienia z uwzględnieniem ramion innych strzemion;
+  - nowe sprawdzenia w Podsumowaniu i raporcie (ostrzeżenia ⚠, klik → okno Strzemiona z podświetloną opcją); przy układzie ręcznym albo „bez szpilek” program ostrzega, nie zmienia zbrojenia;
+  - reguły można wyłączyć w oknie **Strzemiona i szpilki** (PN-EN 1992-1-1 sama ich nie wymaga – są to zasady konstrukcyjne, jak w BelkaŻB).
+- **Przykład:** 12⌀16 (po 4 pręty na boku 400 × 400 mm), strzemię obwodowe + szpilki – czterocięte w obu kierunkach.
+- **Zakładka Przekrój i zbrojenie – sterowanie jak w BelkaŻB:**
+  - pasek nad przekrojem: **Dobierz zbrojenie wymagane**, **Wyczyść zbrojenie**, tablica pól przekroju prętów, strzemiona (⌀, rozstaw, cięcie – klik otwiera okno Strzemiona), **Jedna średnica na boku**, buława wibratora;
+  - **Wyczyść zbrojenie** czyści także strzemiona: elementy zadane ręcznie, szpilki, rodzaj i średnice wracają do ustawień domyślnych;
+  - **dodawanie prętów jak w belce:** klik w bok, naroże, krawędź lub obwód otwiera okno z liczbą i średnicą prętów (przyciski wyboru), podglądem przekroju na żywo (osie prętów, rozstaw, odległość w świetle, które pręty są utrzymane ●/○), podpowiedzią zbrojenia wymaganego oraz przyciskami **Anuluj / Zastosuj**; na pustym przekroju – „+ zbrojenie wymagane” albo „+ pręty narożne”;
+  - **Jedna średnica na boku** (domyślnie włączona) – wyłączona pozwala dobierać pręty pośrednie cieńsze od narożnych.
+- Poprawka: w oknie boku górnego / dolnego wymiar boku to b (wcześniej h).
 
 ## Poprawki 1.6 – strzemiona i szpilki zadawane ręcznie
 

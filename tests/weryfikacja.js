@@ -10,6 +10,8 @@ const near = (name, got, exp, tol) => {
   console.log(`${ok ? '✔' : '✖'} ${name}: ${(+got).toPrecision(6)} (oczekiwane ${(+exp).toPrecision(6)})`);
 };
 const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔' : '✖'} ${name}`); };
+// słup przykładowy z obliczeniami ręcznymi dla zbrojenia 8⌀20 (przykład programu ma od wersji 1.7 zbrojenie 12⌀16)
+const ex8 = () => { const S = E.exampleState(); Object.assign(S.reb, { nb: 3, nh: 3, dc: 20, dm: 20, set: true }); return S; };
 
 /* 1. Statyka – momenty od obciążeń jednostkowych w schematach podparcia (x od podstawy) */
 {
@@ -32,7 +34,7 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
 
 /* 2. Długości wyboczeniowe (rys. 5.7, wzory 5.15/5.16) */
 {
-  const S = E.exampleState(); S.geom.L = 5;
+  const S = ex8(); S.geom.L = 5;
   const g = E.geomCalc(E.normalize(S), { errors: [] });
   const B = sch => { const T = E.normalize(Object.assign({}, S, { buck: { same: false, y: { sch, mode: 'auto' }, z: { sch: 'pp', mode: 'auto' } } })); return E.bucklingDir(T, g, 'y').l0; };
   near('l₀ wspornik = 2l', B('cant'), 10000); near('l₀ utwierdzenie–przegub = 0,7l', B('fp'), 3500); near('l₀ utwierdzenie–utwierdzenie = 0,5l', B('ff'), 2500);
@@ -45,7 +47,7 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
 
 /* 3. Nośność przekroju – ściskanie osiowe i zginanie czyste (przekrój 400×400, 8⌀20, C30/37, B500) */
 {
-  const S = E.exampleState(); S.geom.b = 400; S.geom.h = 400; S.reb = { nb: 3, nh: 3, dc: 20, dm: 20, set: true };
+  const S = ex8(); S.geom.b = 400; S.geom.h = 400; S.reb = { nb: 3, nh: 3, dc: 20, dm: 20, set: true };
   S.loads.items = [E.newItem('perm', { N: 100 })];
   const R = E.calc(S, { fast: true });
   const m = R.m, As = R.lay.As;
@@ -70,7 +72,7 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
 
 /* 4. Słup wzorcowy – metoda nominalnej krzywizny, obliczenie ręczne krok po kroku */
 {
-  const S = E.exampleState();          // 350×350, l = 4,2 m, przegub–przegub, C30/37, 8⌀20
+  const S = ex8();          // 350×350, l = 4,2 m, przegub–przegub, C30/37, 8⌀20
   const R = E.calc(S);
   const o = R.res.find(q => q.c.name === '6.10a – Q1' && q.c.gl === 'sup');
   const r = o.y, m = R.m;
@@ -116,7 +118,7 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
 
 /* 5. Zginanie ukośne – wykładnik a (5.39) */
 {
-  const S = E.exampleState(); const R = E.calc(S);
+  const S = ex8(); const R = E.calc(S);
   const cs = R.res[0].biax.secs[0].cases[0];
   const ratio = cs.ratio, aExp = ratio <= 0.1 ? 1 : ratio <= 0.7 ? 1 + (ratio - 0.1) / 0.6 * 0.5 : 1.5 + (ratio - 0.7) / 0.3 * 0.5;
   near('a (interpolacja wg N_Ed/N_Rd)', cs.a, aExp, 1e-9);
@@ -124,7 +126,7 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
 
 /* 6. Zakład prętów (8.7.3) i zakotwienie */
 {
-  const S = E.exampleState(); const R = E.calc(S); const A = R.anch, m = R.m;
+  const S = ex8(); const R = E.calc(S); const A = R.anch, m = R.m;
   const fbd = 2.25 * 1 * 1 * Math.min(2.0, 2.0) / 1.4;         // C30/37: f_ctk,0.05 = 2,0 MPa
   near('f_bd = 2,25·η₁·η₂·f_ctd', A.fbd, fbd, 1e-9);
   near('l_b,rqd = ⌀/4·f_yd/f_bd', A.lbrqd, 20 / 4 * m.fyd / fbd, 1e-9);
@@ -133,7 +135,7 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
 
 /* 7. Odporność ogniowa – wzór (5.7) */
 {
-  const S = E.exampleState(); S.fire.R = 'R60'; S.fire.muSel = 'manual'; S.fire.mu = 0.5; S.fire.l0fiK = 0.7;
+  const S = ex8(); S.fire.R = 'R60'; S.fire.muSel = 'manual'; S.fire.mu = 0.5; S.fire.l0fiK = 0.7;
   const R = E.calc(S); const F = R.fire, m = R.m;
   const w = R.lay.As * m.fyd / (350 * 350 * m.fcd), a = F.a;
   const Reta = 83 * (1 - 0.5 * (1 + w) / (0.85 + w)), Ra = 1.6 * (a - 30), Rl = 9.6 * (5 - 0.7 * 4.2), Rb = 0.09 * 350, Rn = 12;
@@ -143,7 +145,7 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
 
 /* 8. Wymagania konstrukcyjne 9.5 */
 {
-  const S = E.exampleState(); const R = E.calc(S);
+  const S = ex8(); const R = E.calc(S);
   near('A_s,min = max(0,1·N_Ed/f_yd; 0,002·A_c)', R.AsMin, Math.max(0.1 * R.NEdMax / R.m.fyd, 0.002 * 350 * 350), 1e-9);
   near('s_cl,tmax = min(20⌀; b; 400)', R.ties.scl, Math.min(20 * 20, 350, 400), 1e-9);
   truth('⌀_t ≥ max(6; ⌀/4)', R.lay.dt >= Math.max(6, 20 / 4));
@@ -151,13 +153,13 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
 
 /* 9. Kombinacje: 1 obciążenie stałe + użytkowe + wiatr ± (6.10a/b) */
 {
-  const S = E.exampleState(); const R = E.calc(S);
+  const S = ex8(); const R = E.calc(S);
   truth(`liczba kombinacji SGN: ${R.combos.U.length} (> 0, w tym γ_G,inf i wiatr ±)`, R.combos.U.length >= 20 && R.combos.U.some(c => c.gl === 'inf') && R.combos.U.some(c => Array.from(c.f).some(v => v < 0)));
 }
 
 /* 10. Dobór zbrojenia i przekroju – wynik spełnia wszystkie warunki */
 {
-  const S = E.exampleState(); S.loads.items[0].N = 1500;
+  const S = ex8(); S.loads.items[0].N = 1500;
   const A = E.autoReb(S);
   truth(`dobór zbrojenia: ${A.ok ? A.cand.n + '⌀' + A.cand.d : A.msg}`, A.ok && A.R.ok);
   const D = E.designDims(Object.assign(S, { geom: Object.assign(S.geom, { b: 250, h: 250 }) }));
@@ -166,7 +168,7 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
 
 /* 11. Przekroje T, L i pierścieniowe – charakterystyki geometryczne i nośność */
 {
-  const mk = (shape, f) => { const S = E.exampleState(); S.geom.shape = shape; if (f) f(S); return S; };
+  const mk = (shape, f) => { const S = ex8(); S.geom.shape = shape; if (f) f(S); return S; };
   // T: b_f = 700, h_f = 200, b_w = 300, h = 600
   { const R = E.calc(mk('T'), { fast: true }), g = R.g;
     const A1 = 700 * 200, A2 = 300 * 400, yc = (A1 * 100 + A2 * 400) / (A1 + A2);
@@ -214,7 +216,7 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
 
 /* 13. Strzemiona i szpilki zadawane ręcznie (rodzaj strzemion, szpilki, strzemiona wewnętrzne, romb, spirala) */
 {
-  const W = f => { const S = E.exampleState(); S.geom.b = 700; S.geom.h = 600; S.reb.nb = 6; S.reb.nh = 5; if (f) f(S); return S; };
+  const W = f => { const S = ex8(); S.geom.b = 700; S.geom.h = 600; S.reb.nb = 6; S.reb.nh = 5; if (f) f(S); return S; };
   const A6 = Math.PI * 36 / 4, A8 = Math.PI * 64 / 4, A10 = Math.PI * 100 / 4;
   // automatycznie: szpilki tylko przy prętach wymaganych (≤ 150 mm), każdy pręt pośredni ≤ 150 mm od utrzymanego
   { const R = E.calc(W()), L = R.lay, far = Math.max(L.faces.b.far, L.faces.h.far);
@@ -251,10 +253,42 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
   { const R = E.calc(W(S => { S.stir.ext = 40; }));
     truth('hak 135° o prostym odcinku 40 mm < max(5⌀; 50) – niespełnione', R.checks.find(c => c.id === 'hook').status === 'fail'); }
   // spirala: długość = Σ √((π·D_t)² + Δz²) + 2 zwoje + 2 haki
-  { const S = E.exampleState(); S.geom.shape = 'circ'; S.geom.D = 500; S.stir.rk = 'spiral'; const R = E.calc(S), T = R.ties, r = R.sched.rows.find(x => x.spiral), Dt = r.Dt;
+  { const S = ex8(); S.geom.shape = 'circ'; S.geom.D = 500; S.stir.rk = 'spiral'; const R = E.calc(S), T = R.ties, r = R.sched.rows.find(x => x.spiral), Dt = r.Dt;
     let Ls = 0; for (let i = 0; i < T.pos.length - 1; i++) Ls += Math.hypot(Math.PI * Dt, T.pos[i + 1] - T.pos[i]);
     near('spirala: długość pręta', r.len, Math.ceil((Ls + 2 * Math.PI * Dt + 2 * r.hook) / 10) * 10, 1e-9);
     truth('spirala: jeden pręt w zestawieniu', r.n === 1 && r.shape === 'H'); }
+}
+
+console.log('\n14. Zasady konstrukcyjne: naroża i co drugi pręt, strzemiona czterocięte przy boku ≥ 350 mm');
+{
+  const Q = (b, h, n, f) => { const S = ex8(); Object.assign(S.geom, { b, h }); Object.assign(S.reb, { set: true, pf: false, nb: n, nh: n, dc: 16, dm: 16 }); if (f) f(S); return E.calc(S); };
+  const pat = (R, k) => R.lay.faces[k].rest.map(r => (r ? 'R' : 'u')).join('');
+  const ck = (R, id) => R.checks.find(c => c.id === id);
+  { const R = Q(300, 300, 5);
+    truth(`5 prętów na boku 300 mm: utrzymane 2 narożne i środkowy (${pat(R, 'top')})`, pat(R, 'top') === 'RuRuR' && pat(R, 'lft') === 'RuRuR');
+    truth('bok < 350 mm: bez wymogu strzemion czterociętych', !ck(R, 'leg350') && ck(R, 'alt').status === 'ok'); }
+  { const R = Q(400, 400, 5);
+    truth(`bok 400 mm, 5 prętów: pręty przy 1/3 i 2/3 boku utrzymane (${pat(R, 'top')}), 4 ramiona w obu kierunkach`, pat(R, 'top') === 'RRuRR' && R.lay.legs.y === 4 && R.lay.legs.z === 4 && ck(R, 'leg350').status === 'ok');
+    const Ri = Q(400, 400, 5, S => { S.stir.kind = 'inner'; });
+    truth(`rodzaj „strzemiona wewnętrzne”: strzemię czterocięte = obwodowe + wewnętrzne (${Ri.lay.inner.length} wewn., ${Ri.lay.pins.length} szpilek)`, Ri.lay.inner.length === 2 && !Ri.lay.pins.length && Ri.lay.legs.y === 4); }
+  { const R = Q(400, 400, 4);
+    truth('bok 400 mm, 4 pręty na boku: oba pręty pośrednie utrzymane', pat(R, 'top') === 'RRRR' && R.lay.legs.y === 4); }
+  { const R = Q(400, 400, 3);
+    truth('bok 400 mm, 3 pręty na boku: 3 ramiona < 4 – uwaga (warunek miękki)', R.lay.legs.y === 3 && ck(R, 'leg350').status === 'warn'); }
+  { const R = Q(500, 500, 8);
+    truth(`8 prętów na boku: żadne dwa sąsiednie pręty nieutrzymane (${pat(R, 'top')})`, !/uu/.test(pat(R, 'top')) && ck(R, 'alt').status === 'ok'); }
+  { const R = Q(300, 300, 4, S => { S.stir.pins = 'none'; });
+    truth('bez szpilek, 4 pręty na boku: dwa sąsiednie nieutrzymane – uwaga „co drugi pręt”', ck(R, 'alt').status === 'warn'); }
+  { const R = Q(300, 300, 5, S => { S.stir.man = true; S.stir.pcs = []; });
+    truth('układ ręczny bez szpilek, 5 prętów na boku – uwaga „co drugi pręt”', ck(R, 'alt').status === 'warn'); }
+  { const R = Q(400, 400, 5, S => { S.stir.alt = false; S.stir.b350 = false; });
+    truth(`zasady wyłączone: tylko 9.5.3(6) (${pat(R, 'top')}), bez sprawdzeń alt i leg350`, !ck(R, 'alt') && !ck(R, 'leg350') && R.lay.legs.y < 4); }
+  { const R = E.calc(E.exampleState());
+    truth('przykład programu (350×350, 12⌀16): strzemiona czterocięte, bez uwag', R.lay.legs.y === 4 && R.lay.legs.z === 4 && !R.checks.some(c => c.status === 'warn' || c.status === 'fail')); }
+  { const r = E.autoReb(ex8());
+    truth(`dobór zbrojenia przy boku 350 mm: co najmniej 2 pręty pośrednie na boku (${r.R.lay.n}⌀${r.R.lay.dmax})`, r.ok && r.S.reb.nb >= 4 && r.S.reb.nh >= 4 && ck(r.R, 'leg350').status === 'ok'); }
+  { const S = ex8(); S.geom.shape = 'T'; const r = E.autoReb(S);
+    truth('teownik: ramiona strzemienia środnika liczone w półce – dobór spełnia warunek czterociętych', r.ok && ck(r.R, 'leg350').status === 'ok'); }
 }
 
 console.log(`\nWynik: ${nOk} zgodnych, ${nBad} niezgodnych.`);

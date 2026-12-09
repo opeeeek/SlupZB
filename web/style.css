@@ -642,8 +642,8 @@ svg .nedarr[data-nx] { cursor: pointer; }
 .schemewrap .diag .zh { cursor: ew-resize; touch-action: none; }
 .schemewrap .diag .zh:hover path { stroke-width: 2.6; }
 .schemewrap .diag .zclick { cursor: pointer; }
-.schemewrap .diag .dsel { cursor: pointer; text-decoration: underline dotted; }
-.schemewrap .diag .dsel:hover { fill: #a35d00; }
+.schemewrap .diag .dsel, .schemesvg text.dsel { cursor: pointer; text-decoration: underline dotted; }
+.schemewrap .diag .dsel:hover, .schemesvg g.dsel:hover text { fill: #a35d00; }
 .dselpop .dchips { display: flex; flex-wrap: wrap; gap: 6px; }
 svg.elev .anchdim { cursor: pointer; }
 .litem .lrow.ec1 { display: block; font-size: 12px; line-height: 1.45; color: var(--ink2); }
@@ -955,3 +955,8 @@ table.otab td.nw { white-space: nowrap; }
   .tiepop > .fields, .tiepop > .tprev { grid-column: 1; grid-row: auto; }
 }
 .tpcs td, .tpcs th { text-align: left !important; padding: 3px 6px; }
+/* okno strefy zbrojenia (bok, naroża, obwód, krawędź) – jak okno strefy BelkaŻB */
+.rebzone .zed .zg .zfix { display: inline-block; min-width: 46px; text-align: center; font-weight: 650; color: var(--ink); }
+.rebzone .zed .zg .seg button { padding: 2px 8px; font-size: 12px; }
+.rebzone .zed .zg .mut, .rebzone .zed .zg small.mut { color: var(--ink3); }
+.rebzone .addb[disabled] { opacity: 0.5; cursor: default; }

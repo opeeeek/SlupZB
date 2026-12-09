@@ -523,6 +523,9 @@ svg.elev .bend { cursor: pointer; } svg.elev .bend:hover circle { fill-opacity: 
 .barpop .zg .txt { width: 90px; height: 28px; text-align: right; }
 .barpop select { height: 28px; }
 .barpop .btn[disabled] { opacity: .45; cursor: not-allowed; }
+.barpop .okm { font-size: 13px; margin: 8px 0 2px; color: var(--ink); }
+.barpop .iss { font-size: 13px; margin: 8px 0 2px; color: var(--fail); }
+.barpop .zg select { flex: 1 1 auto; min-width: 0; }
 .rtools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rtools .sp { flex: 1; }
 .segsw { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -967,6 +970,25 @@ table.otab td.nw { white-space: nowrap; }
 .rebzone .zed .zg .mut, .rebzone .zed .zg small.mut { color: var(--ink3); }
 .rebzone .addb[disabled] { opacity: 0.5; cursor: default; }
 
+/* okno „Przekrój” (Dane) – jak w BelkaŻB */
+#modal .dlg.secwin { max-width: min(980px, 96vw); }
+.swbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.swcards { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.swcard { border: 1px solid var(--line2); border-radius: 8px; padding: 8px; flex: 0 1 300px; }
+.swcard .mst { font-size: 12.5px; font-weight: 650; margin-bottom: 2px; }
+.swcard svg { max-width: 100%; height: auto; }
+.swcard .msd { font-size: 11.5px; color: var(--ink2); margin-top: 4px; line-height: 1.4; }
+.swgeo { display: flex; align-items: center; gap: 5px; font-size: 12.5px; margin-top: 4px; flex-wrap: wrap; }
+.swgeo input { width: 62px; text-align: right; }
+.swgeo input.bad { border-color: var(--fail); background: var(--failbg); }
+
+/* zestawienie stali i tabele zakotwień – wiersze klikalne (okno Wymiary pręta / Strzemiona) */
+table.sched tr.clk { cursor: pointer; }
+table.sched tr.clk:hover td { background: var(--acc2); }
+.elevleg { display: flex; flex-wrap: wrap; gap: 3px 16px; margin: 6px 10px 2px; font-size: 11.5px; color: var(--ink2); }
+.elevleg i { display: inline-block; width: 24px; border-top: 2.2px solid; vertical-align: middle; margin-right: 6px; }
+.elevleg i.ds { border-top-style: dashed; }
+
 /* wygenerowane przez gen_svgtheme.py – kolory rysunków SVG */
 :root { --sv-0e8fa8: #0e8fa8; --sv-1b2230: #1b2230; --sv-1d2a3f: #1d2a3f; --sv-1d3f78: #1d3f78; --sv-1d5bb8: #1d5bb8; --sv-1d7f3c: #1d7f3c; --sv-39414f: #39414f; --sv-3b5b8f: #3b5b8f; --sv-3d4656: #3d4656; --sv-4a5466: #4a5466; --sv-5d6778: #5d6778; --sv-6a3fb5: #6a3fb5; --sv-7a3db8: #7a3db8; --sv-7a8494: #7a8494; --sv-7b8494: #7b8494; --sv-7fa3e0: #7fa3e0; --sv-8a2027: #8a2027; --sv-9a3b40: #9a3b40; --sv-9aa3b0: #9aa3b0; --sv-9aa3b2: #9aa3b2; --sv-9b1c22: #9b1c22; --sv-a04848: #a04848; --sv-a35d00: #a35d00; --sv-b5651d: #b5651d; --sv-c0262d: #c0262d; --sv-c4cad4: #c4cad4; --sv-c9ced6: #c9ced6; --sv-c9d4e6: #c9d4e6; --sv-c9d9f3: #c9d9f3; --sv-cfd4db: #cfd4db; --sv-d9dde3: #d9dde3; --sv-dbe7fb: #dbe7fb; --sv-e08a8a: #e08a8a; --sv-e6a35a: #e6a35a; --sv-e9ecf1: #e9ecf1; --sv-eceef1: #eceef1; --sv-eef0f3: #eef0f3; --sv-f3c4c6: #f3c4c6; --sv-f3f4f6: #f3f4f6; --sv-ffcccc: #ffcccc; --sv-ffddbb: #ffddbb; --sv-ffffff: #ffffff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sv-0e8fa8: #59d5ed; --sv-1b2230: #b8c2d7; --sv-1d2a3f: #aebcd3; --sv-1d3f78: #6e96d8; --sv-1d5bb8: #6497e3; --sv-1d7f3c: #6cda8f; --sv-39414f: #a2acbc; --sv-3b5b8f: #8197bb; --sv-3d4656: #9ca7b9; --sv-4a5466: #909bae; --sv-5d6778: #8c96a6; --sv-6a3fb5: #9879cd; --sv-7a3db8: #a377cf; --sv-7a8494: #8e96a4; --sv-7b8494: #8e96a4; --sv-7fa3e0: #81a4de; --sv-8a2027: #da6d74; --sv-9a3b40: #ad8587; --sv-9aa3b0: #9aa3b0; --sv-9aa3b2: #9aa3b2; --sv-9b1c22: #e0676c; --sv-a04848: #ad8585; --sv-a35d00: #fab04c; --sv-b5651d: #e2a064; --sv-c0262d: #de696e; --sv-c4cad4: #38404d; --sv-c9ced6: #373d48; --sv-c9d4e6: #28354a; --sv-c9d9f3: #243043; --sv-cfd4db: #333a44; --sv-d9dde3: #2c323c; --sv-dbe7fb: #1d2636; --sv-e08a8a: #de8c8c; --sv-e6a35a: #e3a663; --sv-e9ecf1: #1f2631; --sv-eceef1: #21262d; --sv-eef0f3: #1f242b; --sv-f3c4c6: #462627; --sv-f3f4f6: #1d2027; --sv-ffcccc: #3c2020; --sv-ffddbb: #453525; --sv-ffffff: #151b24; } }
@@ -1195,9 +1217,9 @@ function defaultState() {
     },
     sec2: { method: 'nc', imp: 'theta', ei: '', c: '10', creep: 'calc', nsVar: 'full', V2: true, biax: '539', e0: true },
     sls: { RH: 50, t0: 28, cem: 'N', phiSel: 'auto', phi: 2.0, check: true },
-    reb: { nb: 3, nh: 3, dc: 16, dm: 16, nc: 8, nci: 0, dci: 0, sMax: 200, set: false, pf: false, fc: null, edge: {} },
+    reb: { nb: 3, nh: 3, dc: 16, dm: 16, nc: 8, nci: 0, dci: 0, sMax: 200, set: false, pf: false, fc: null, edge: {}, sameD: true, vibOn: false, vib: 50 },
     stir: { d: 'auto', s: 'auto', pins: 'auto', hookA: 135, kind: 'pins', rk: 'hoop', man: false, pcs: [], pinD: '', pinHook: '', ext: 'auto', pinExt: 'auto', alt: true, b350: true },
-    det: { base: 'found', top: 'cont', hTop: 300, hF: 800, cF: 50, lap: '100', sigma: 'fyd', Lmax: 12, kicker: 0 },
+    det: { base: 'found', top: 'cont', hTop: 300, hF: 800, cF: 50, lap: '100', sigma: 'fyd', Lmax: 12, kicker: 0, dTop: 0, dSt: 0 },
     fire: { R: '-', side: 'more', eta: 0.7, muSel: 'auto', mu: 0.7, l0fiK: 0.7 },
     coef: { gc: 1.4, gs: 1.15, gcE: 1.2, acc: 1.0, act: 1.0, k1: 0.6, k2: 0.45, k3: 0.8, phiMin: 12, eMaxFi: 0.15 },
   };
@@ -1374,6 +1396,8 @@ function normalize(S0) {
   dt.sigma = dt.sigma === 'actual' ? 'actual' : 'fyd';
   dt.l0Man = (dt.l0Man === 'auto' || dt.l0Man === '' || dt.l0Man == null || !isFinite(+dt.l0Man)) ? 'auto' : Math.max(0, +dt.l0Man);
   dt.crank = dt.crank === 'off' ? 'off' : 'auto';
+  // przedłużenie (+) / skrócenie (−) wypustu prętów nad stropem (dTop) i prętów startowych nad fundamentem (dSt) – okno „Wymiary pręta”
+  ['dTop', 'dSt'].forEach(k => { dt[k] = clamp(Math.round(num(dt[k], 0)), -5000, 5000); });
   S.upSec = S.upSec && typeof S.upSec === 'object' ? { shape: S.upSec.shape === 'circ' ? 'circ' : S.upSec.shape === 'rect' ? 'rect' : 'other', b: num(S.upSec.b, 0), h: num(S.upSec.h, 0), D: num(S.upSec.D, 0), name: String(S.upSec.name || '') } : null;
   ['legTop', 'footF', 'inF', 'bF', 'bTop'].forEach(k => { dt[k] = (dt[k] === 'auto' || dt[k] === '' || dt[k] == null || !isFinite(+dt[k])) ? 'auto' : Math.max(0, +dt[k]); });
   // osie konstrukcyjne (oznaczenia osi przechodzących przez środek słupa) i kota wysokościowa podstawy słupa [m n.p.m.] (jak w BelkaŻB 2.12–2.13)
@@ -2816,9 +2840,11 @@ function schedule(S, g, lay, cov, anch, ties, crank) {
   const dias = Object.keys(groups).map(Number).sort((a, b) => b - a);
   let pos = 0;
   const bendLeg = d => Math.max(12 * d, 150);
+  // wypust nad stropem (zakład z prętami słupa wyżej) i prętów startowych nad fundamentem: l₀ ± zmiana zadana ręcznie
+  const lapTop = Math.max(0, anch.l0 + (S.det.dTop || 0)), lapSt = Math.max(0, anch.l0 + (S.det.dSt || 0));
   dias.forEach(d => {
     const n = groups[d];
-    const lTopStraight = top === 'cont' ? S.det.hTop + anch.l0 : S.det.hTop - c - dt - d;
+    const lTopStraight = top === 'cont' ? S.det.hTop + lapTop : S.det.hTop - c - dt - d;
     const straight = L + lTopStraight;
     const legAuto = top === 'anch' ? ceilTo(Math.max(bendLeg(d), anch.lbd - (S.det.hTop - c)), 10) : 0;
     const leg = top === 'anch' ? (S.det.legTop !== 'auto' ? S.det.legTop : legAuto) : 0;
@@ -2826,22 +2852,22 @@ function schedule(S, g, lay, cov, anch, ties, crank) {
       // zmiana przekroju > 75 mm: pręty słupa dolnego kończą się w stropie, słup wyżej – osobne pręty startowe zakotwione w słupie dolnym
       const st = S.det.hTop - c - dt - d;
       rows.push({ pos: ++pos, kind: 'main', name: 'Pręty podłużne słupa', d, n, len: ceilTo(L + st, 10), straight: ceilTo(L + st, 10), leg: 0, shape: 'I' });
-      rows.push({ pos: ++pos, kind: 'startUp', name: 'Pręty startowe słupa wyżej', d, n, len: ceilTo(anch.lbd + S.det.hTop + anch.l0, 10), straight: ceilTo(anch.lbd + S.det.hTop + anch.l0, 10), leg: 0, shape: 'I', up: true });
+      rows.push({ pos: ++pos, kind: 'startUp', name: 'Pręty startowe słupa wyżej', d, n, len: ceilTo(anch.lbd + S.det.hTop + lapTop, 10), straight: ceilTo(anch.lbd + S.det.hTop + lapTop, 10), leg: 0, shape: 'I', up: true, lapTop });
       return;
     }
     if (top === 'cont' && crank && crank.ek > 0) {
-      const a = crank.z0, inc = Math.hypot(crank.lk, crank.ek), b = anch.l0;
-      rows.push({ pos: ++pos, kind: 'main', name: 'Pręty podłużne słupa (odgięte)', d, n, len: ceilTo(a + inc + b, 10), straight: ceilTo(a, 10), a: ceilTo(a, 10), b: ceilTo(b, 10), ek: crank.ek, lk: crank.lk, leg: 0, shape: 'K' });
+      const a = crank.z0, inc = Math.hypot(crank.lk, crank.ek), b = lapTop;
+      rows.push({ pos: ++pos, kind: 'main', name: 'Pręty podłużne słupa (odgięte)', d, n, len: ceilTo(a + inc + b, 10), straight: ceilTo(a, 10), a: ceilTo(a, 10), b: ceilTo(b, 10), ek: crank.ek, lk: crank.lk, leg: 0, shape: 'K', lapTop });
       return;
     }
-    rows.push({ pos: ++pos, kind: 'main', name: 'Pręty podłużne słupa', d, n, len: ceilTo(straight + leg, 10), straight: ceilTo(straight, 10), leg, shape: top === 'anch' ? 'L' : 'I' });
+    rows.push({ pos: ++pos, kind: 'main', name: 'Pręty podłużne słupa', d, n, len: ceilTo(straight + leg, 10), straight: ceilTo(straight, 10), leg, legAuto, shape: top === 'anch' ? 'L' : 'I', lapTop: top === 'cont' ? lapTop : 0 });
   });
   if (base === 'found') dias.forEach(d => {
     const n = groups[d];
     const inF = S.det.inF !== 'auto' ? Math.min(S.det.inF, S.det.hF - S.det.cF - 20) : S.det.hF - S.det.cF - 2 * 10;   // nad siatką dolną fundamentu
     const foot = S.det.footF !== 'auto' ? S.det.footF : ceilTo(Math.max(15 * d, 200), 10);
-    const above = anch.l0 + (S.det.kicker || 0);
-    rows.push({ pos: ++pos, kind: 'start', name: 'Pręty startowe (w fundamencie)', d, n, len: ceilTo(inF + above + foot, 10), straight: ceilTo(inF + above, 10), leg: foot, inF, above, shape: 'L' });
+    const above = lapSt + (S.det.kicker || 0);
+    rows.push({ pos: ++pos, kind: 'start', name: 'Pręty startowe (w fundamencie)', d, n, len: ceilTo(inF + above + foot, 10), straight: ceilTo(inF + above, 10), leg: foot, inF, above, lapSt, footAuto: ceilTo(Math.max(15 * d, 200), 10), inFAuto: S.det.hF - S.det.cF - 20, shape: 'L' });
   });
   // strzemiona: okrągłe (albo spirala), zamknięte obwodowe, wewnętrzne, romb; szpilki – każdy element z własną średnicą i hakami
   const spiral = g.round && S.stir.rk === 'spiral';
@@ -2874,7 +2900,7 @@ function schedule(S, g, lay, cov, anch, ties, crank) {
   const byD = {}; rows.forEach(r => { const k = r.steel + r.d; byD[k] = byD[k] || { d: r.d, steel: r.steel, m: 0, kg: 0 }; byD[k].m += r.tot; byD[k].kg += r.kg; });
   const tot = rows.reduce((a, r) => a + r.kg, 0);
   const tooLong = rows.filter(r => S.det.Lmax > 0 && r.len > S.det.Lmax * 1000);
-  return { rows, byD: Object.values(byD).sort((a, b) => a.steel.localeCompare(b.steel) || a.d - b.d), tot, hook, hookMin, tooLong };
+  return { rows, byD: Object.values(byD).sort((a, b) => a.steel.localeCompare(b.steel) || a.d - b.d), tot, hook, hookMin, tooLong, lapTop: top === 'cont' ? lapTop : null, lapSt: base === 'found' ? lapSt : null };
 }
 
 /* ======================================================================
@@ -3316,6 +3342,10 @@ function checksCalc(R, S) {
     if (T.zMan) { const req = Math.max(T.zBotReq, T.zTopReq), short = Math.max(T.zBotReq - T.zBot, Math.min(T.zTopReq, g.L - T.zBot) - T.zTop); add(gD, 'stz', 'Długość stref zagęszczenia strzemion (przy stropach i w strefie zakładu) – zadana ręcznie', '9.5.3(4)', Math.max(T.zBotReq, T.zTopReq), Math.max(T.zBotReq, T.zTopReq) - Math.max(0, short), 'mm', { rel: '≥', note: `dół ${Math.round(T.zBot)} mm (wymagane ${Math.round(T.zBotReq)}), góra ${Math.round(T.zTop)} mm (wymagane ${Math.round(T.zTopReq)})`, sec: 'ties' }); }
     if (R.anch && R.anch.l0man) add(gD, 'lap', 'Długość zakładu prętów l₀ – zadana ręcznie', '8.7.3', R.anch.l0req, R.anch.l0, 'mm', { rel: '≥', sec: 'anch' });
     const sch = R.sched;
+    if (sch && R.anch && ((S.det.dTop && sch.lapTop !== null) || (S.det.dSt && sch.lapSt !== null))) {
+      const L2 = [sch.lapTop !== null && S.det.dTop ? ['nad stropem', sch.lapTop, S.det.dTop] : null, sch.lapSt !== null && S.det.dSt ? ['prętów startowych nad fundamentem', sch.lapSt, S.det.dSt] : null].filter(Boolean), w = L2.reduce((a, q) => (q[1] < a[1] ? q : a));
+      add(gD, 'lapE', 'Długość zakładu prętów – przedłużenie / skrócenie końca pręta zadane ręcznie', '8.7.3', R.anch.l0req, w[1], 'mm', { rel: '≥', note: L2.map(q => `${q[0]}: ${Math.round(q[1])} mm (${q[2] > 0 ? '+' : '−'}${Math.abs(q[2])} mm)`).join('; '), sec: 'anch' });
+    }
     if (sch && sch.tooLong.length) add(gD, 'Lmax', `Długość pręta ≤ L_max = ${S.det.Lmax} m`, '—', Math.max(...sch.tooLong.map(r => r.len)) / 1000, S.det.Lmax, 'm', { soft: true, note: 'podziel pręty zakładem', sec: 'sched' });
     if (S.det.base === 'found') {
       const av = S.det.inF !== 'auto' ? Math.min(S.det.inF, S.det.hF - S.det.cF - 20) : S.det.hF - S.det.cF - 20;
@@ -3541,6 +3571,7 @@ function optVariant(S0, v, o) {
   if (v.cls) { S.mat.concrete = v.cls; S.mat.autoC = false; S.mat.lockC = true; S.mat.cDes = ''; }
   S.reb.fixD = v.d > 0 ? String(v.d) : '';
   if (v.ds > 0) S.stir.d = v.ds;
+  if (o.sAuto !== false) S.stir.s = 'auto';
   let r;
   try { r = autoReb(normalize(S), { eta: o.eta || 1, maxTry: o.maxTry || 160 }); }
   catch (e) { return { v, ok: false, err: String(e && e.message || e), fails: [], ms: Date.now() - t0 }; }
@@ -3898,7 +3929,7 @@ D.strainSVG = function (R, dir, sec, o) {
   o = o || {};
   const U = R.dirs[dir].U, g = R.g, gd = g.dir[dir], m = R.m;
   const r = U.MRdX(sec.N, sec.sg || 1); if (!r) return '';
-  const W = o.W || 300, H = o.H || 300, mt = 30, mb = 34, hh = H - mt - mb, k = hh / gd.depth;
+  const W = o.W || 300, H = o.H || 300, mt = 30, mb = 54, hh = H - mt - mb, k = hh / gd.depth;
   const flip = (sec.sg || 1) < 0;
   const yOf = y => mt + (flip ? gd.depth - y : y) * k;
   let s = svgOpen(W, H);
@@ -3928,8 +3959,8 @@ D.strainSVG = function (R, dir, sec, o) {
     if (r.x !== Infinity && r.x < gd.depth) { const yx = yA + dirY * a; s += `<line x1="${8}" y1="${yx}" x2="${x1 + 50}" y2="${yx}" stroke="${C.red}" stroke-dasharray="4 3"/>` + tx(x1 + 52, yx + 3.5, `x = ${fmt(r.x, 0)}`, { fs: 9.5, c: C.red, a: 'start' }); }
   }
   const smax = Math.max(...(r.bs || []).map(b => -b.s), 0), cmax = Math.max(...(r.bs || []).map(b => b.s), 0);
-  s += tx(10, H - 16, `N = ${fmt(sec.N / 1e3, 1)} kN, M_Rd = ${fmt(Math.abs(r.M) / 1e6, 1)} kNm`, { fs: 10, a: 'start', c: C.ink2 });
-  s += tx(10, H - 3, `σ_s: rozc. ${fmt(smax, 0)} MPa, ścisk. ${fmt(cmax, 0)} MPa`, { fs: 10, a: 'start', c: C.ink2 });
+  s += tx(10, H - 21, `N = ${fmt(sec.N / 1e3, 1)} kN, M_Rd = ${fmt(Math.abs(r.M) / 1e6, 1)} kNm`, { fs: 10, a: 'start', c: C.ink2 });
+  s += tx(10, H - 5, `σ_s: rozc. ${fmt(smax, 0)} MPa, ścisk. ${fmt(cmax, 0)} MPa`, { fs: 10, a: 'start', c: C.ink2 });
   return s + '</svg>';
 };
 
@@ -4095,14 +4126,17 @@ D.schLoads = function (R, dir, o) {
     jq++;
   });
   // momenty: skupiony (na wysokości z albo w głowicy) i momenty na końcach z analizy ramy – łuk ze strzałką przy słupie
-  const arc = (y, v, c, lab, it, side) => { const r = 9, x0 = cx + side * (cw / 2 + 2), ye = v >= 0 ? y + r : y - r, sw = side < 0 ? 0 : 1;
-    return `<g ${hit(it, 'M')}><title>${esc(it.id)} ${esc(it.name || '')}: ${esc(lab)} – kliknij, aby zmienić</title><rect x="${Math.min(x0, x0 + side * 40)}" y="${y - 12}" width="40" height="24" fill="transparent"/><path d="M${x0},${y - r} A${r},${r} 0 0,${sw} ${x0},${y + r}" fill="none" stroke="${c}" stroke-width="1.5"/><path d="M${x0 - side * 1.5},${ye} l${side * 6},-3 v6z" fill="${c}"/>` + tx(x0 + side * (r + 3), y + 3, `${it.id} ${lab.replace(/ kNm$/, '')}`, { fs: 8, c, a: side < 0 ? 'end' : 'start', w: 600 }) + '</g>'; };
+  // łuk po lewej stronie słupa (strona obciążeń – po prawej jest wykres M): zwrot obrotu jak po prawej, opis w dwóch liniach między słupem a wymiarem L
+  D.nArc = 0; const arcUsed = {}, yMid = (Y(0) + Y(1)) / 2;
+  const arc = (y, v, c, lab, it, side) => { D.nArc++; { const k = Math.round(y), j = arcUsed[k] = (arcUsed[k] || 0) + 1; y += (j - 1) * (y < yMid ? 24 : -24); } const r = 9, x0 = cx + side * (cw / 2 + 2), ye = (v >= 0) === (side > 0) ? y + r : y - r, sw = side < 0 ? 0 : 1, t = lab.replace(/ kNm$/, '');
+    const halo = 'stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round"', txt = side < 0 ? tx(x0 - r - 3, y - 1.5, it.id, { fs: 8, c, a: 'end', w: 600, attr: halo }) + tx(x0 - r - 3, y + 7.5, t, { fs: 8, c, a: 'end', w: 600, attr: halo }) : tx(x0 + side * (r + 3), y + 3, `${it.id} ${t}`, { fs: 8, c, a: 'start', w: 600 });
+    return `<g ${hit(it, 'M')}><title>${esc(it.id)} ${esc(it.name || '')}: ${esc(lab)} – kliknij, aby zmienić</title><rect x="${Math.min(x0, x0 + side * 40)}" y="${y - 12}" width="40" height="24" fill="transparent"/><path d="M${x0},${y - r} A${r},${r} 0 0,${sw} ${x0},${y + r}" fill="none" stroke="${c}" stroke-width="1.5"/><path d="M${x0 - side * 1.5},${ye} l${side * 6},-3 v6z" fill="${c}"/>` + txt + '</g>'; };
   its.forEach(it => {
     const c = col(it), lt = it.lt || 'F';
-    if (lt === 'M' && (it.dir === 'z' ? 'z' : 'y') === dir && +it.C) { const z = zOf(it.zC), zz = z === null ? g.L - 1 : z; s += arc(Y(zz / g.L), +it.C, c, `M=${pm(it)}${fmt(+it.C, 1)} kNm`, it, 1); }
+    if (lt === 'M' && (it.dir === 'z' ? 'z' : 'y') === dir && +it.C) { const z = zOf(it.zC), zz = z === null ? g.L - 1 : z; s += arc(Y(zz / g.L), +it.C, c, `M=${pm(it)}${fmt(+it.C, 1)} kNm`, it, -1); }
     if (lt === 'F') { const Mt = +(dir === 'y' ? it.Myt : it.Mzt) || 0, Mb = +(dir === 'y' ? it.Myb : it.Mzb) || 0;
-      if (Mt) s += arc(Y(1) + 14, Mt, c, `M=${fmt(Mt, 1)} kNm`, it, 1);
-      if (Mb) s += arc(Y(0) - 14, Mb, c, `M=${fmt(Mb, 1)} kNm`, it, 1); }
+      if (Mt) s += arc(Y(1) + 14, Mt, c, `M=${fmt(Mt, 1)} kNm`, it, -1);
+      if (Mb) s += arc(Y(0) - 14, Mb, c, `M=${fmt(Mb, 1)} kNm`, it, -1); }
     if (lt === 'T' && (it.dir === 'z' ? 'z' : 'y') === dir && +it.dT) { const y1 = Y(0.62), y2 = Y(0.38);
       s += `<g ${hit(it, 'T')}><title>${esc(it.id)} ${esc(it.name || '')}: ΔT = ${fmt(+it.dT, 1)} K (różnica temperatur boków) – kliknij, aby zmienić</title><rect x="${cx - cw / 2}" y="${y1}" width="${cw / 2}" height="${y2 - y1}" fill="#c0262d" opacity="0.28"/><rect x="${cx}" y="${y1}" width="${cw / 2}" height="${y2 - y1}" fill="#1d5bb8" opacity="0.22"/>` + tx(cx + cw / 2 + 4, (y1 + y2) / 2 + 3, `${it.id} ΔT=${fmt(+it.dT, 0)} K`, { fs: 8, c, a: 'start', w: 600 }) + '</g>'; }
   });
@@ -4245,7 +4279,7 @@ D.schemeSVG = function (R, S, dir, o) {
     s += tx(8, H - 9, `${(oc.c.name || '').slice(0, 40)} · N_Ed,głowica = ${fmt(NT / 1e3, 0)} kN`, { fs: 9, a: 'start', c: C.mut });
   }
   // wymiary
-  if (o.dims !== false) s += dimV(cx - cw / 2 - 46, Y(1), Y(0), `L = ${fmt(g.L / 1000, 2)} m`, { fs: 10 });
+  if (o.dims !== false) s += dimV(cx - cw / 2 - (D.nArc ? 60 : 46), Y(1), Y(0), `L = ${fmt(g.L / 1000, 2)} m`, { fs: 10 });
   // na środku słupa: klasa betonu i przekrój × długość (jak w BelkaŻB 2.10 – na środku przęsła)
   if (o.cls) s += tx(cx + 3, Y(xiLab), `${o.cls} · ${o.sec || ''} × ${fmt(g.L / 1000, 2)} m`, { fs: 8.5, rot: -90, c: C.ink2, w: 600 });
   s += tx(W - 6, 16, `l₀ = ${fmt(B.l0 / 1000, 2)} m`, { fs: 10.5, a: 'end', w: 600, c: C.warn }) + tx(W - 6, 30, `λ = ${fmt(B.lam, 1)}`, { fs: 10, a: 'end', c: C.ink2 });
@@ -4455,19 +4489,22 @@ D.elevationSVG = function (R, S, o) {
   const g = R.g, lay = R.lay, sch = R.sched, T = R.ties, A = R.anch, cov = R.cov;
   if (!lay.n || !sch) return '';
   const det = S.det, L = g.L, hTop = det.hTop, found = det.base === 'found', cont = det.top === 'cont';
-  const zTop = L + hTop + (cont ? A.l0 : 0), zBot = found ? -det.hF : -Math.min(400, A.l0 * 0.4);
+  // wypusty prętów: nad stropem (zakład z prętami słupa wyżej) i prętów startowych nad fundamentem – l₀ ± zmiana zadana w oknie „Wymiary pręta”
+  const lT = sch.lapTop != null ? sch.lapTop : A.l0, lS = sch.lapSt != null ? sch.lapSt : A.l0;
+  const zTop = L + hTop + (cont ? lT : 0), zBot = found ? -det.hF : -Math.min(400, A.l0 * 0.4);
   const span = zTop - zBot;
-  const H = o.H || 720, W = o.W || 560, mt = 30, mb = 40;
+  const H = o.H || 720, W = o.W || 560, mt = 46, mb = 40;
   const k = (H - mt - mb) / span;
-  const depth = g.dir.y.depth, wcol = Math.max(40, Math.min(150, depth * k * 1.0));
-  const kx = wcol / depth;
-  const cx = 210;
-  const Y = z => H - mb - (z - zBot) * k, X = x => cx - wcol / 2 + x * kx;
+  const depth = g.dir.y.depth, wcol = Math.max(56, Math.min(150, depth * k * 2.5));
+  const kx = wcol / depth, ex = Math.round(kx / k * 10) / 10;
   const bF = det.bF !== 'auto' && det.bF ? det.bF : depth + 800, bT = det.bTop !== 'auto' && det.bTop ? det.bTop : depth + 1200;
-  const fw = Math.min(380, Math.max(wcol + 20, bF * kx)), sw = Math.min(400, Math.max(wcol + 30, bT * kx));
+  const fw = Math.min(wcol + 150, Math.max(wcol + 30, bF * kx)), sw = Math.min(wcol + 170, Math.max(wcol + 40, bT * kx));
+  // oś słupa: po lewej miejsce na wymiary (L, h, zakłady) poza obrysem stropu i fundamentu
+  const wMax = Math.max(sw, found ? fw : 0, wcol + 140), cx = Math.max(150, 76 + wMax / 2);
+  const Y = z => H - mb - (z - zBot) * k, X = x => cx - wcol / 2 + x * kx;
   let s = svgOpen(W, H, `class="elevsvg" data-zb="${zBot}" data-zt="${zTop}" data-k="${k}" data-hh="${H}" data-mb="${mb}" data-x0="${X(0)}" data-x1="${X(depth)}" data-l="${L}"`);
   // fundament / słup niższy (kliknięcie – wymiary)
-  if (found) s += `<g class="fhit" data-el="found" style="cursor:pointer"><title>Fundament h_F = ${det.hF} mm, szerokość ${fmt(bF, 0)} mm – kliknij, aby zmienić wymiary i zakotwienie prętów startowych</title><rect x="${cx - fw / 2}" y="${Y(0)}" width="${fw}" height="${Y(zBot) - Y(0)}" fill="${C.conc}" stroke="${C.concL}"/>` + tx(cx + fw / 2 - 4, Y(zBot) - 6, `fundament h_F = ${det.hF}`, { fs: 9.5, a: 'end', c: C.mut }) + '</g>';
+  if (found) s += `<g class="fhit" data-el="found" style="cursor:pointer"><title>Fundament h_F = ${det.hF} mm, szerokość ${fmt(bF, 0)} mm – kliknij, aby zmienić wymiary i zakotwienie prętów startowych</title><rect x="${cx - fw / 2}" y="${Y(0)}" width="${fw}" height="${Y(zBot) - Y(0)}" fill="${C.conc}" stroke="${C.concL}"/>` + (fw / 2 - wcol / 2 >= 112 ? tx(cx + wcol / 2 + (fw / 2 - wcol / 2) / 2 + 4, Y(-det.hF * 0.42) + 3, `fundament h_F = ${det.hF}`, { fs: 9, c: C.mut }) : tx(cx + fw / 2 + 6, Y(-det.hF * 0.5) + 3, `fundament h_F = ${det.hF}`, { fs: 9, a: 'start', c: C.mut })) + '</g>';
   else s += `<g class="fhit" data-el="found" style="cursor:pointer"><title>Słup kondygnacji niższej – kliknij, aby zmienić (fundament / słup niższy)</title><rect x="${X(0)}" y="${Y(0)}" width="${wcol}" height="${Y(zBot) - Y(0)}" fill="${C.conc}" stroke="${C.concL}" stroke-dasharray="5 3"/>` + tx(cx, Y(zBot) - 4, 'słup kondygnacji niższej', { fs: 9.5, c: C.mut }) + '</g>';
   // słup – odcinki zmiennego przekroju (szerokość wg wymiaru odcinka w płaszczyźnie h)
   const PP = (S.geom.parts || []).filter(p => !g.isPoly && p.z1 > p.z0);
@@ -4475,9 +4512,9 @@ D.elevationSVG = function (R, S, o) {
   const cuts = [...new Set([0, L].concat(PP.flatMap(p => [Math.max(0, Math.min(L, p.z0 * 1000)), Math.max(0, Math.min(L, p.z1 * 1000))])))].sort((a2, b2) => a2 - b2);
   for (let i = 0; i < cuts.length - 1; i++) { const z0 = cuts[i], z1 = cuts[i + 1]; if (z1 - z0 < 1) continue; const rd = redAt((z0 + z1) / 2); s += `<rect x="${X(rd)}" y="${Y(z1)}" width="${(depth - 2 * rd) * kx}" height="${Y(z0) - Y(z1)}" fill="${C.conc}" stroke="${C.concL}" stroke-width="1.2"/>`; if (rd > 0 && Y(z0) - Y(z1) > 40) s += tx(X(depth - rd) + 3, (Y(z0) + Y(z1)) / 2, g.round ? `⌀${depth - 2 * rd}` : `h = ${depth - 2 * rd}`, { fs: 8.5, rot: -90, c: C.mut }); }
   // strop / belka u góry (kliknięcie – wymiary)
-  s += `<g class="fhit" data-el="slab" style="cursor:pointer"><title>Strop / belka nad słupem h = ${hTop} mm – kliknij, aby zmienić</title><rect x="${cx - sw / 2}" y="${Y(L + hTop)}" width="${sw}" height="${Y(L) - Y(L + hTop)}" fill="${C.conc}" stroke="${C.concL}"/>` + tx(cx + sw / 2 - 4, Y(L + hTop) - 4, `strop / belka h = ${hTop}`, { fs: 9.5, a: 'end', c: C.mut }) + '</g>';
+  s += `<g class="fhit" data-el="slab" style="cursor:pointer"><title>Strop / belka nad słupem h = ${hTop} mm – kliknij, aby zmienić</title><rect x="${cx - sw / 2}" y="${Y(L + hTop)}" width="${sw}" height="${Y(L) - Y(L + hTop)}" fill="${C.conc}" stroke="${C.concL}"/>` + (sw / 2 - wcol / 2 >= 118 && Y(L) - Y(L + hTop) >= 11 ? tx(cx + wcol / 2 + (sw / 2 - wcol / 2) / 2 + 2, (Y(L) + Y(L + hTop)) / 2 + 3, `strop / belka h = ${hTop}`, { fs: 9, c: C.mut }) : tx(cx + sw / 2 + 6, (Y(L) + Y(L + hTop)) / 2 + 3, `strop / belka h = ${hTop}`, { fs: 9, a: 'start', c: C.mut })) + '</g>';
   const CK = R.crank, up = S.upSec, upD = up && up.shape !== 'other' ? (g.round ? up.D : up.h) : 0, upR = upD && upD < depth ? (depth - upD) / 2 : 0;
-  if (cont) s += `<rect x="${X(upR)}" y="${Y(zTop)}" width="${(depth - 2 * upR) * kx}" height="${Y(L + hTop) - Y(zTop)}" fill="none" stroke="${C.concL}" stroke-dasharray="5 3"/>` + tx(cx, Y(zTop) - 4, `słup kondygnacji wyższej${upR ? ` (${g.round ? '⌀' + upD : 'h = ' + upD})` : ''}`, { fs: 9.5, c: C.mut });
+  if (cont) s += `<rect x="${X(upR)}" y="${Y(zTop)}" width="${(depth - 2 * upR) * kx}" height="${Y(L + hTop) - Y(zTop)}" fill="none" stroke="${C.concL}" stroke-dasharray="5 3"/>` + tx(X(depth - upR) + 6, Y(zTop) + 11, `słup kondygnacji wyższej${upR ? ` (${g.round ? '⌀' + upD : 'h = ' + upD})` : ''}`, { fs: 9, a: 'start', c: C.mut });
   // pręty: dwa skrajne w widoku (lewy / prawy)
   const ysB = lay.bars.map(q => q.y), xb = [Math.min(...ysB), Math.max(...ysB)];
   const main = sch.rows.find(r => r.kind === 'main'), start = sch.rows.find(r => r.kind === 'start');
@@ -4495,24 +4532,27 @@ D.elevationSVG = function (R, S, o) {
     if (crk) { pts.push([xx + sg * rTop, CK.z0], [xx + sg * (rTop + CK.ek), CK.z1], [xx + sg * (rTop + CK.ek), zEnd]); }
     else if (cont && !sepUp) pts.push([xx + sg * rTop, zEnd]);
     const zE = sepUp ? L + hTop - cov.cnom - lay.dt - dM : zEnd;
+    // pręt klikalny (okno „Wymiary pręta”): szeroka niewidoczna linia ułatwiająca trafienie
+    s += `<g class="xbar" data-pos="${main.pos}" style="cursor:pointer"><title>Poz. ${main.pos}: ${main.n}⌀${dM} l = ${fmt(main.len, 0)} mm – kliknij, aby zmienić średnicę i wymiary pręta</title><polyline points="${pts.map(q => `${X(q[0])},${Y(q[1])}`).join(' ')} ${X(pts[pts.length - 1][0])},${Y(cont && !sepUp ? zEnd : zE)}" fill="none" stroke="transparent" stroke-width="10"/>`;
     if (!cont || sepUp) {
       // koniec w stropie: odgięcie do wnętrza (anch) lub prosty (zakład osobnymi prętami)
       const xe = xx + sg * rTop;
       if (!cont) { const leg = Math.min(main.leg, depth * 1.6), rx = Rm * kx, ry = Rm * k, xp = X(xe);
         s += `<path d="M${X(pts[0][0])},${Y(0)} ${pts.slice(1).map(q => `L${X(q[0])},${Y(q[1])}`).join(' ')} L${xp},${Y(zE - Rm)} A${rx.toFixed(2)},${ry.toFixed(2)} 0 0 ${sg > 0 ? 1 : 0} ${xp + sg * rx},${Y(zE)} H${xp + sg * leg * kx}" fill="none" stroke="${C.bar}" stroke-width="2.2" stroke-linejoin="round"><title>Pręt ⌀${dM}: odgięcie w stropie – ramię ${fmt(main.leg, 0)} mm, φ_m = ${(dM <= 16 ? 4 : 7)}⌀ = ${(dM <= 16 ? 4 : 7) * dM} mm (tab. 8.1N)</title></path>`; }
       else s += `<polyline points="${pts.map(q => `${X(q[0])},${Y(q[1])}`).join(' ')} ${X(xe)},${Y(zE)}" fill="none" stroke="${C.bar}" stroke-width="2.2"/>`;
-    } else s += `<polyline points="${pts.map(q => `${X(q[0])},${Y(q[1])}`).join(' ')}" fill="none" stroke="${C.bar}" stroke-width="2.2" stroke-linejoin="round"><title>Pręt ⌀${dM}${crk ? `: odgięcie (butelkowanie) e_k = ${fmt(CK.ek, 0)} mm na ${fmt(CK.lk, 0)} mm (1:6), dalej zakład l₀ = ${fmt(A.l0, 0)} mm w słupie wyżej` : `: zakład l₀ = ${fmt(A.l0, 0)} mm w słupie wyżej`}</title></polyline>`;
+    } else s += `<polyline points="${pts.map(q => `${X(q[0])},${Y(q[1])}`).join(' ')}" fill="none" stroke="${C.bar}" stroke-width="2.2" stroke-linejoin="round"><title>Pręt ⌀${dM}${crk ? `: odgięcie (butelkowanie) e_k = ${fmt(CK.ek, 0)} mm na ${fmt(CK.lk, 0)} mm (1:6), dalej zakład ${fmt(lT, 0)} mm w słupie wyżej` : `: zakład ${fmt(lT, 0)} mm w słupie wyżej`}</title></polyline>`;
+    s += '</g>';
     // pręty słupa wyżej (zakład) – od góry stropu, po zewnętrznej stronie prętów odgiętych
     if (cont) { const xu = X(xx + sg * Math.max(upR, sepUp ? 0 : rTop)), zu0 = sepUp ? L + hTop - (A.lbd || A.l0) : L + hTop, zu1 = zTop; s += `<line x1="${xu}" y1="${Y(zu0)}" x2="${xu}" y2="${Y(zu1) - 6}" stroke="${C.mut}" stroke-width="2" stroke-dasharray="7 3"><title>${sepUp ? 'Pręty startowe słupa wyżej – zakotwione w słupie dolnym' : 'Pręty słupa wyżej – zakład z prętami odgiętymi'}</title></line>`; }
     // koniec pręta u góry – kliknięcie: odgięcie / zakład
     const xEnd = X(pts[pts.length - 1][0]);
-    s += `<g class="bend" data-end="top" style="cursor:pointer"><title>${cont ? `Zakład z prętami słupa wyżej l₀ = ${fmt(A.l0, 0)} mm${crk ? `, odgięcie 1:6 (e_k = ${fmt(CK.ek, 0)} mm)` : ''}` : `Odgięcie w stropie ${fmt(main.leg, 0)} mm`} – kliknij, aby zmienić</title><circle cx="${cont ? xEnd : X(xx + sg * rTop)}" cy="${Y(cont ? (crk ? CK.z1 : zE) : zE)}" r="7" fill="transparent" stroke="${C.acc}" stroke-width="1" stroke-dasharray="2 2"/></g>`;
+    s += `<g class="bend" data-end="top" style="cursor:pointer"><title>${cont ? `Zakład z prętami słupa wyżej ${fmt(lT, 0)} mm (l₀ = ${fmt(A.l0, 0)} mm)${crk ? `, odgięcie 1:6 (e_k = ${fmt(CK.ek, 0)} mm)` : ''}` : `Odgięcie w stropie ${fmt(main.leg, 0)} mm`} – kliknij, aby zmienić</title><circle cx="${cont ? xEnd : X(xx + sg * rTop)}" cy="${Y(cont ? (crk ? CK.z1 : zE) : zE)}" r="7" fill="transparent" stroke="${C.acc}" stroke-width="1" stroke-dasharray="2 2"/></g>`;
     // pręty startowe: stopka w fundamencie z łukiem gięcia w skali; albo pręty słupa niższego (zakład)
     const xs = x + sg * 4;
     if (found && start) { const dS = start.d, Rs = rAx(dS), rx = Rs * kx, ry = Rs * k, leg = Math.max(Rs + 20, start.leg) * kx;
-      s += `<path d="M${xs - sg * leg},${Y(zbS)} H${xs - sg * rx} A${rx.toFixed(2)},${ry.toFixed(2)} 0 0 ${sg > 0 ? 0 : 1} ${xs},${Y(zbS + Rs)} V${Y(A.l0)}" fill="none" stroke="${C.acc}" stroke-width="2"><title>Pręt startowy ⌀${dS}: stopka ${fmt(start.leg, 0)} mm, φ_m = ${(dS <= 16 ? 4 : 7)}⌀ = ${(dS <= 16 ? 4 : 7) * dS} mm</title></path><g class="bend" data-end="foot" style="cursor:pointer"><title>Pręty startowe: zagłębienie ${fmt(start.inF, 0)} mm, stopka ${fmt(start.leg, 0)} mm – kliknij, aby zmienić</title><circle cx="${xs}" cy="${Y(zbS)}" r="7" fill="transparent" stroke="${C.acc}" stroke-width="1" stroke-dasharray="2 2"/></g>`; }
+      s += `<g class="xbar" data-pos="${start.pos}" style="cursor:pointer"><path d="M${xs - sg * leg},${Y(zbS)} H${xs},${Y(zbS)} V${Y(lS)}" fill="none" stroke="transparent" stroke-width="10"/><path d="M${xs - sg * leg},${Y(zbS)} H${xs - sg * rx} A${rx.toFixed(2)},${ry.toFixed(2)} 0 0 ${sg > 0 ? 0 : 1} ${xs},${Y(zbS + Rs)} V${Y(lS)}" fill="none" stroke="${C.acc}" stroke-width="2"><title>Pręt startowy ⌀${dS}: stopka ${fmt(start.leg, 0)} mm, φ_m = ${(dS <= 16 ? 4 : 7)}⌀ = ${(dS <= 16 ? 4 : 7) * dS} mm – kliknij, aby zmienić wymiary pręta</title></path></g><g class="bend" data-end="foot" style="cursor:pointer"><title>Pręty startowe: zagłębienie ${fmt(start.inF, 0)} mm, stopka ${fmt(start.leg, 0)} mm – kliknij, aby zmienić</title><circle cx="${xs}" cy="${Y(zbS)}" r="7" fill="transparent" stroke="${C.acc}" stroke-width="1" stroke-dasharray="2 2"/></g>`; }
     else s += `<line x1="${xs}" y1="${Y(zBot)}" x2="${xs}" y2="${Y(A.l0)}" stroke="${C.mut}" stroke-width="2" stroke-dasharray="6 3"/>`;
-    if (i === 1) { tgt.main = [X(xx + sg * redAt(L * 0.3)), Y(Math.min(zEnd, L) * 0.55 + 0.45 * Math.max(A.l0, 0))]; tgt.startUp = [xs, Y(A.l0 * 0.55)]; }
+    if (i === 1) { tgt.main = [X(xx + sg * redAt(L * 0.3)), Y(Math.min(zEnd, L) * 0.55 + 0.45 * Math.max(found && start ? lS : A.l0, 0))]; tgt.startUp = [xs, Y((found && start ? lS : A.l0) * 0.55)]; }
   });
   if (crk) { const xq = X(depth) + 6, yq = (Y(CK.z0) + Y(CK.z1)) / 2; s += tx(X(0) - 8, Y(CK.z0) + 3, `1:6`, { fs: 8.5, a: 'end', c: C.bar, w: 600 }); void xq; void yq; }
   if (sepUp) s += tx(cx, Y(L + hTop) - 6, `zmiana przekroju ${fmt(CK.red, 0)} mm > 75 – osobne pręty startowe`, { fs: 8.5, c: C.red });
@@ -4526,12 +4566,12 @@ D.elevationSVG = function (R, S, o) {
   } else T.pos.forEach(z => { const rd = redAt(z); s += `<line x1="${X(rd) + 3}" y1="${Y(z)}" x2="${X(depth - rd) - 3}" y2="${Y(z)}" stroke="${C.tie}" stroke-width="1.2"/>`; });
   if (crk && !CK.inSlab) { const zz = Math.max(0, CK.z0 - 20); s += `<line x1="${X(0) + 3}" y1="${Y(zz)}" x2="${X(depth) - 3}" y2="${Y(zz)}" stroke="${C.tie}" stroke-width="2"><title>Dodatkowe strzemię w miejscu odgięcia (siła odchylająca ≈ F/6)</title></line>`; }
   // wymiary – lewa strona
-  const xl = cx - wcol / 2 - 70;
+  const xl = cx - Math.max(wcol / 2 + 70, wMax / 2 + 14);
   s += dimV(xl, Y(L), Y(0), `L = ${fmt(L, 0)}`);
   s += dimV(xl, Y(L + hTop), Y(L), `${hTop}`, { fs: 9.5 });
-  const lapG = (a, b) => `<g class="lapdim" style="cursor:pointer"><title>Długość zakładu prętów l₀ = ${fmt(A.l0, 0)} mm${A.l0man ? ' (zadana ręcznie)' : ''} – kliknij, aby zmienić</title><rect x="${xl - 40}" y="${Y(b)}" width="26" height="${Y(a) - Y(b)}" fill="transparent"/>` + dimV(xl - 26, Y(b), Y(a), `l₀ = ${fmt(A.l0, 0)}${A.l0man ? '*' : ''}`, { fs: 9.5, c: A.l0man ? C.acc : undefined }) + '</g>';
-  s += lapG(0, A.l0);
-  if (cont) s += lapG(L + hTop, zTop);
+  const lapG = (a, b, wh) => { const v = b - a, man = A.l0man || Math.abs(v - A.l0) > 0.5, bad = v < A.l0req - 0.5; return `<g class="lapdim" data-lap="${wh}" style="cursor:pointer"><title>Długość zakładu prętów ${fmt(v, 0)} mm (wymagane l₀ = ${fmt(A.l0req, 0)} mm)${man ? ' – zadana ręcznie' : ''} – kliknij, aby zmienić</title><rect x="${xl - 40}" y="${Y(b)}" width="26" height="${Y(a) - Y(b)}" fill="transparent"/>` + dimV(xl - 26, Y(b), Y(a), `l₀ = ${fmt(v, 0)}${man ? '*' : ''}`, { fs: 9.5, c: bad ? C.red : man ? C.acc : undefined }) + '</g>'; };
+  s += lapG(0, found && start ? lS : A.l0, 'bot');
+  if (cont) s += lapG(L + hTop, zTop, 'top');
   if (found && start) s += `<g class="fhit" data-el="found" style="cursor:pointer">${dimV(xl, Y(0), Y(zbS), `${fmt(start.inF, 0)}`, { fs: 9.5 })}</g>`;
   // strefy strzemion – prawa strona: linia wymiarowa z opisem pionowym, uchwyty granic stref (przeciąganie)
   const xr = cx + wcol / 2 + 16;
@@ -4554,11 +4594,11 @@ D.elevationSVG = function (R, S, o) {
   items.sort((a, b2) => a.t[1] - b2.t[1]);
   let yPrev = -Infinity;
   items.forEach(it => {
-    let yl = Math.max(it.t[1] - 26, yPrev + rowH, mt + 14); yl = Math.min(yl, H - mb - 4); yPrev = yl;
+    let yl = Math.max(it.t[1] - 26, yPrev + rowH, Y(L) + 18); yl = Math.min(yl, found ? Y(0) - 8 : H - mb - 4); yPrev = yl;
     const tw = it.txt.length * 5.6 + 24, x0 = xLab, y0 = yl + 4;
     const dx = it.t[0] - x0, dy = it.t[1] - y0, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, ah = 7, aw = 3.2;
     const bx = it.t[0] - ux * ah, by = it.t[1] - uy * ah;
-    s += `<g class="ldr"><line x1="${x0}" y1="${y0}" x2="${x0 + tw}" y2="${y0}" stroke="${C.ink2}" stroke-width="0.9"/><line x1="${x0}" y1="${y0}" x2="${bx}" y2="${by}" stroke="${C.ink2}" stroke-width="0.9"/>` +
+    s += `<g class="ldr" data-pos="${it.pos}" style="cursor:pointer"><title>Poz. ${it.pos} – kliknij, aby zmienić</title><rect x="${x0}" y="${yl - 13}" width="${tw}" height="18" fill="transparent"/><line x1="${x0}" y1="${y0}" x2="${x0 + tw}" y2="${y0}" stroke="${C.ink2}" stroke-width="0.9"/><line x1="${x0}" y1="${y0}" x2="${bx}" y2="${by}" stroke="${C.ink2}" stroke-width="0.9"/>` +
       `<path d="M${it.t[0]},${it.t[1]} L${bx - uy * aw},${by + ux * aw} L${bx + uy * aw},${by - ux * aw} Z" fill="${C.ink}"/>` +
       `<circle cx="${x0 + 9}" cy="${yl - 4}" r="7.5" fill="#ffffff" stroke="${C.ink}"/>` + tx(x0 + 9, yl - 0.8, String(it.pos), { fs: 9, w: 700 }) + tx(x0 + 20, yl, it.txt, { fs: 9.5, a: 'start' }) + '</g>';
   });
@@ -4584,7 +4624,7 @@ D.elevationSVG = function (R, S, o) {
   // przekrój A–A
   const za = L * 0.5;
   s += `<g stroke="${C.ink}" stroke-width="1.2"><line x1="${X(0) - 18}" y1="${Y(za)}" x2="${X(0) - 4}" y2="${Y(za)}"/><line x1="${X(depth) + 4}" y1="${Y(za)}" x2="${X(depth) + 12}" y2="${Y(za)}"/></g>` + tx(X(0) - 22, Y(za) + 4, 'A', { fs: 11, w: 700, a: 'end' });
-  s += tx(8, 16, 'Widok słupa – płaszczyzna h (rysunek poglądowy, wymiary w mm)', { fs: 11, w: 650, a: 'start' });
+  s += tx(8, 16, 'Widok słupa – płaszczyzna h', { fs: 11, w: 650, a: 'start' }) + tx(8, 30, `rysunek poglądowy – skala pozioma powiększona ×${String(ex).replace('.', ',')}; wymiary w mm`, { fs: 9, a: 'start', c: C.mut });
   return s + '</svg>';
 };
 // wyciągi prętów (kształty z wymiarami, bez skali)
@@ -4798,7 +4838,7 @@ function partData(R, S, h, full) {
   if (lay.n) o += line(`Zbrojenie podłużne: ${rebT}; A<sub>s</sub> = ${f(lay.As, 0)} mm², ρ = ${f(lay.As / g.Ac * 100, 2)}%`);
   else o += line('<b>Zbrojenie podłużne nie zostało zadane</b> – sprawdzenia nośności dotyczą przekroju niezbrojonego.');
   if (lay.n) o += line(`${g.round && S.stir.rk === 'spiral' ? `Spirala ⌀${lay.dt}, skok` : `Strzemiona ⌀${lay.dt}, rozstaw`} s = ${R.ties.s} mm, przy stropach i w strefie zakładu s = ${R.ties.sRed} mm${pcsDesc(R)}`);
-  o += line(`Metoda analizy efektów II rzędu: ${{ nc: 'nominalnej krzywizny (5.8.8)', ns: 'nominalnej sztywności (5.8.7)', gen: 'ogólna – analiza nieliniowa (5.8.6)' }[S.sec2.method]}; zginanie ukośne: ${S.sec2.biax === 'fiber' ? 'kontur nośności (metoda włókien)' : 'wzór (5.39)'}`);
+  o += line(`Metoda analizy efektów II rzędu: ${{ nc: 'nominalnej krzywizny (5.8.8)', ns: 'nominalnej sztywności (5.8.7)', gen: 'ogólna – analiza nieliniowa (5.8.6)' }[S.sec2.method]}; zginanie ukośne: ${S.sec2.biax === 'fiber' ? 'kontur nośności (metoda włókien)' : 'uproszczone – interakcja momentów M<sub>y</sub>, M<sub>z</sub> (5.8.9(4), wzór 5.39)'}`);
   o += H2('Parametry materiałowe');
   o += H3(`Beton ${esc(S.mat.concrete)}`);
   o += eq('f_{ck}', '', '', f(m.fck, 0), 'MPa', 'tab. 3.1') + eq('f_{cm}', 'f_{ck} + 8', '', f(m.fcm, 0), 'MPa');
@@ -5083,7 +5123,7 @@ SZR.build = function (R, S) {
     t += eq('⌀_{t}', '≥ max(6 mm; ⌀_{max}/4)', `max(6; ${lay.dmax}/4)`, f(T.dtReq, 1), 'mm', '9.5.3(1)') + cmp(lay.dt, '≥', T.dtReq, 'mm (przyjęto ⌀' + lay.dt + ')', 1);
     t += eq('s_{cl,tmax}', 'min(20·⌀_{min}; b_{min}; 400 mm)', `min(20·${lay.dmin}; ${g.dmin}; 400)`, f(T.scl, 0), 'mm', '9.5.3(3)') + cmp(T.s, '≤', T.scl, 'mm (przyjęto s = ' + T.s + ' mm)', 0);
     t += eq('0,6·s_{cl,tmax}', '', '', f(T.sclRed, 0), 'mm', '9.5.3(4)') + cmp(T.sRed, '≤', T.sclRed, 'mm – strefy przy stropach (długość ' + f(T.zB0, 0) + ' mm) i zakładu', 0);
-    if (!g.round) { const far = g.isPoly ? lay.far : Math.max(lay.faces.b.far, lay.faces.h.far, lay.farIn || 0); t += line(`Największa odległość w świetle pręta od pręta utrzymanego strzemieniem lub szpilką: ${f(far, 0)} mm ≤ 150 mm ${far <= 150 ? '<span class="ok">✔</span>' : '<span class="fail">✖</span>'}; ${pcsDesc(R)}`, '9.5.3(6)'); }
+    if (!g.round) { const far = g.isPoly ? lay.far : Math.max(lay.faces.b.far, lay.faces.h.far, lay.farIn || 0); t += line(`Największa odległość w świetle pręta od pręta utrzymanego strzemieniem lub szpilką: ${f(far, 0)} mm ≤ 150 mm ${far <= 150 ? '<span class="ok">✔</span>' : '<span class="fail">✖</span>'}${pcsDesc(R)}`, '9.5.3(6)'); }
     if (!g.round) { const zk = ['alt', 'leg350'].map(id => R.checks.find(c => c.id === id)).filter(Boolean); if (zk.length) t += line('Zasady konstrukcyjne (jak w BelkaŻB, poza wymaganiem PN-EN 1992-1-1 9.5.3(6)): ' + zk.map(c => `${esc(c.name.toLowerCase())} ${c.status === 'ok' ? '<span class="ok">✔</span>' : '<span class="warn">⚠</span>'}`).join('; '), 'konstr.'); }
     if (g.round && S.stir.rk === 'spiral') t += line(`Spirala ciągła: skok jak rozstaw strzemion w strefach, na końcach po jednym zwoju zamykającym; długość pręta l = ${f(R.sched.rows.find(r => r.spiral) ? R.sched.rows.find(r => r.spiral).len : 0, 0)} mm`, '9.5.3(1)');
     if (R.sched) { const hr = R.sched.rows.filter(r => (r.kind === 'tie' || r.kind === 'pin') && r.hook); if (hr.length) t += line('Haki: ' + hr.map(r => `poz. ${r.pos} ${esc(r.name)} ⌀${r.d} – ${r.hA && r.hB && r.hA !== r.hB ? r.hA + '° + ' + r.hB + '°' : (r.hA || (S.stir.hookA === 90 ? 90 : 135)) + '°'}, prosty odcinek ${f(r.hook, 0)} mm (min. ${f(r.hookMin, 0)} mm)`).join('; '), '8.5, rys. 8.5'); }
@@ -5098,11 +5138,15 @@ SZR.build = function (R, S) {
     a += line(`Pręty ${A.tension ? 'rozciągane (w kombinacjach SGN występuje rozciąganie krawędzi przekroju)' : 'ściskane we wszystkich kombinacjach SGN'}; α₁ = α₂ = α₃ = α₅ = 1,0; α₆ = ${f(A.a6, 1)} (${S.det.lap === '100' ? 'wszystkie pręty łączone w jednym przekroju' : '50% prętów'})`, 'tab. 8.2, 8.3');
     a += eq('l_{0,min}', 'max(0,3·α_{6}·l_{b,rqd}; 15⌀; 200 mm)', '', f(A.l0minC, 0), 'mm', '(8.11)') + eq('l_{0}', 'α_{6}·l_{b,rqd} ≥ l_{0,min}', `${f(A.a6, 1)}·${f(A.lbrqd, 0)}`, f(A.l0, 0), 'mm', '(8.10)');
     a += eq('l_{bd}', A.tension ? 'max(α_{1}·l_{b,rqd}; l_{b,min}) (rozciąganie)' : 'max(l_{b,rqd}; l_{b,min}) (ściskanie)', `l_{b,min} = ${f(A.tension ? A.lbminT : A.lbminC, 0)} mm`, f(A.lbd, 0), 'mm', '(8.4)');
-    if (S.det.base === 'found') { const av = S.det.hF - S.det.cF - 20; a += line(`Zakotwienie prętów startowych w fundamencie: h<sub>F</sub> − c − 20 = ${f(av, 0)} mm ${av >= A.lbd ? '≥' : '<'} l<sub>bd</sub> = ${f(A.lbd, 0)} mm ${av >= A.lbd ? '<span class="ok">✔</span>' : '<span class="warn">⚠ zwiększ wysokość fundamentu lub zastosuj odgięcia (przy rozciąganiu) / mniejsze średnice</span>'}`, '8.4.4'); }
+    if (S.det.base === 'found') { const stR = R.sched && R.sched.rows.find(r => r.kind === 'start'), av = stR ? stR.inF : S.det.hF - S.det.cF - 20; a += line(`Zakotwienie prętów startowych w fundamencie: h<sub>F</sub> − c − 20 = ${f(av, 0)} mm ${av >= A.lbd ? '≥' : '<'} l<sub>bd</sub> = ${f(A.lbd, 0)} mm ${av >= A.lbd ? '<span class="ok">✔</span>' : '<span class="warn">⚠ zwiększ wysokość fundamentu lub zastosuj odgięcia (przy rozciąganiu) / mniejsze średnice</span>'}`, '8.4.4'); }
     if (S.det.top === 'cont' && R.crank && R.crank.ek > 0) a += line(`Góra słupa – węzeł ze stropem (h = ${S.det.hTop} mm): pręty słupa ściskane przedłużone do słupa wyżej na długość zakładu l<sub>0</sub> = ${f(A.l0, 0)} mm, odgięte do wnętrza (butelkowanie) o e<sub>k</sub> = ${f(R.crank.ek, 0)} mm (⌀${R.crank.d}${R.crank.red ? ` + zmniejszenie przekroju słupa wyżej ${f(R.crank.red, 0)} mm` : ''}) na długości ${f(R.crank.lk, 0)} mm – nachylenie 1:6; pręty słupa wyżej układane obok prętów odgiętych${R.crank.inSlab ? '; odgięcie w grubości stropu' : '; odgięcie zaczyna się poniżej spodu stropu – w miejscu odgięcia dodatkowe strzemię przenoszące siłę odchylającą ≈ F<sub>s</sub>/6'}.`);
     if (S.det.top === 'cont' && R.crank && R.crank.sep) a += line(`Góra słupa: zmniejszenie przekroju słupa wyżej o ${f(R.crank.red, 0)} mm na stronę (> 75 mm) – pręty słupa kończą się w stropie, słup wyżej zbrojony osobnymi prętami startowymi zakotwionymi w słupie dolnym (l<sub>bd</sub> = ${f(A.lbd, 0)} mm) i wychodzącymi na zakład l<sub>0</sub> = ${f(A.l0, 0)} mm.`);
     if (S.det.top === 'cont' && R.crank && R.crank.off) a += line(`Góra słupa: pręty proste przedłużone do słupa wyżej na zakład l<sub>0</sub> = ${f(A.l0, 0)} mm (bez odgięcia – pręty słupa wyżej po wewnętrznej stronie).`);
     if (S.det.top === 'anch') a += line(`Góra słupa: pręty zakotwione w stropie (h = ${S.det.hTop} mm) z odgięciem 90° – długość odgięcia ${f(R.sched.rows[0].leg, 0)} mm.`);
+    // wypusty prętów zmienione ręcznie (okno „Wymiary pręta”): zakład w danym miejscu = l₀ ± Δ, porównanie z wymaganym
+    const lapL = (nm, v, dv) => line(`${nm}: zakład l<sub>0</sub> ${dv > 0 ? '+' : '−'} ${f(Math.abs(dv), 0)} mm = <b>${f(v, 0)} mm</b> ${v >= A.l0req - 0.5 ? '≥' : '<'} l<sub>0,wym</sub> = ${f(A.l0req, 0)} mm ${v >= A.l0req - 0.5 ? '<span class="ok">✔</span>' : '<span class="fail">✖ zakład za krótki</span>'} (wypust zadany ręcznie)`, '8.7.3');
+    if (R.sched && R.sched.lapTop != null && S.det.dTop) a += lapL('Wypust prętów nad stropem (zakład z prętami słupa wyżej)', R.sched.lapTop, S.det.dTop);
+    if (R.sched && R.sched.lapSt != null && S.det.dSt) a += lapL('Wypust prętów startowych nad fundamentem', R.sched.lapSt, S.det.dSt);
     o += sec('anch', a);
   }
   // ---- pożar
@@ -5123,10 +5167,10 @@ SZR.build = function (R, S) {
   // ---- zestawienie stali
   if (R.sched) {
     let s = H2('Zbrojenie słupa i zestawienie stali');
-    s += `<div class="fig">${D.elevationSVG(R, S, { W: 560, H: 700 })}${D.sectionSVG(R, { W: 320, H: 320 })}</div>`;
+    s += `<p class="note">Rysunek poglądowy (skala pozioma powiększona); numery pozycji w kółkach odpowiadają zestawieniu stali. Długości osiowe z odgięciami i hakami; φ<sub>m</sub> – średnica trzpienia gięcia.</p><div class="fig">${D.elevationSVG(R, S, { W: 560, H: 700 })}${D.sectionSVG(R, { W: 320, H: 320 })}</div>`;
     R.sched.rows.forEach(r => { s += line(`Poz. ${r.pos} – ${esc(r.name)}: ${r.n} × ⌀${r.d}, l = ${f(r.len, 0)} mm, razem ${f(r.tot, 2)} m, ${f(r.kg, 1)} kg`); });
     R.sched.byD.forEach(q => { s += line(`${esc(q.steel === 'W' ? m.sw.short : m.st.short)} ⌀${q.d}: ${f(q.m, 2)} m × ${f(window.EC2.massPerM(q.d), 3)} kg/m = ${f(q.kg, 1)} kg`); });
-    s += line(`<b>Masa stali razem: ${f(R.sched.tot, 1)} kg</b> (bez naddatków)`);
+    { const q = window.EC2.optQty(S, R.g); s += line(`Razem: ${R.sched.byD.map(q2 => `⌀${q2.d} – ${f(q2.kg, 1)} kg`).join('; ')}; <b>masa całkowita ${f(R.sched.tot, 1)} kg</b> (bez naddatków); objętość betonu ${f(q.V, 3)} m³; wskaźnik ${q.V > 0 ? f(R.sched.tot / q.V, 0) : '—'} kg/m³`); }
     o += sec('sched', s);
   }
   // ---- zestawienie sprawdzeń
@@ -5326,7 +5370,8 @@ SZX.build = function (R, S) {
   const U = window.SZ, fmt = (v, dp) => U.fmt(v, dp).replace(/[\s   ]/g, '');
   const g = R.g, lay = R.lay, A = R.anch, T = R.ties, sc = R.sched, cov = R.cov, det = S.det;
   const L = g.L, hTop = det.hTop, found = det.base === 'found', cont = det.top === 'cont';
-  const zTop = L + hTop + (cont ? A.l0 : 0), zBot = found ? -det.hF : -A.l0 * 0.5;
+  const sch0 = R.sched || {}, lT = sch0.lapTop != null ? sch0.lapTop : A.l0, lS = sch0.lapSt != null ? sch0.lapSt : A.l0;
+  const zTop = L + hTop + (cont ? lT : 0), zBot = found ? -det.hF : -A.l0 * 0.5;
   const K = [20, 25, 50, 75, 100].find(k => (zTop - zBot) / k <= 260) || 125;
   const Ks = Math.max(g.b, g.h) <= 800 ? 10 : 20;
   const D = writer();
@@ -5347,13 +5392,13 @@ SZX.build = function (R, S) {
     if (cont && CK && CK.ek > 0) D.line(X(xx), Y(L + hTop), X(xx), Y(zEnd), 'ZBR_STARTOWE');   // pręty słupa wyżej (zakład)
     if (!cont) D.line(X(xx), Y(zEnd), X(xx + (i === 0 ? 1 : -1) * main.leg), Y(zEnd), 'ZBR_PODLUZNE');
     const xs = xx + (i === 0 ? 1 : -1) * main.d;
-    if (found && start) { const zb = -(det.hF - det.cF - 20); D.pline([[X(xs + (i === 0 ? -1 : 1) * start.leg), Y(zb)], [X(xs), Y(zb)], [X(xs), Y(A.l0)]], 'ZBR_STARTOWE'); }
+    if (found && start) { const zb = -(det.hF - det.cF - 20); D.pline([[X(xs + (i === 0 ? -1 : 1) * start.leg), Y(zb)], [X(xs), Y(zb)], [X(xs), Y(lS)]], 'ZBR_STARTOWE'); }
   });
   T.pos.forEach(z => D.line(X(lay.dt + cov.cnom), Y(z), X(depth - cov.cnom - lay.dt), Y(z), 'STRZEMIONA'));
   // wymiary
   const xd = X(0) - 14;
-  D.dimV(xd, Y(0), Y(L), fmt(L, 0)); D.dimV(xd, Y(L), Y(L + hTop), fmt(hTop, 0)); D.dimV(xd - 8, Y(0), Y(A.l0), 'l0=' + fmt(A.l0, 0));
-  if (cont) D.dimV(xd - 8, Y(L + hTop), Y(zTop), 'l0=' + fmt(A.l0, 0));
+  D.dimV(xd, Y(0), Y(L), fmt(L, 0)); D.dimV(xd, Y(L), Y(L + hTop), fmt(hTop, 0)); D.dimV(xd - 8, Y(0), Y(found ? lS : A.l0), 'l0=' + fmt(found ? lS : A.l0, 0));
+  if (cont) D.dimV(xd - 8, Y(L + hTop), Y(zTop), 'l0=' + fmt(lT, 0));
   const xr = X(depth) + 10;
   [[50, T.zBot, T.sRed], [T.zBot, L - T.zTop, T.s], [L - T.zTop, L - 50, T.sRed]].filter(q => q[1] - q[0] > 1).forEach(([a, b, s]) => { D.dimV(xr, Y(a), Y(b), ''); D.text(xr + 3, (Y(a) + Y(b)) / 2, 2, `${fmt(b - a, 0)}: %%c${lay.dt} co ${fmt(s, 0)}`, 'OPISY'); });
   // opisy pozycji
@@ -6191,8 +6236,12 @@ function gotoCheck(c) {
   if (id === 'hook') return go('sec', () => inPop(() => tiePopup(), ['[data-k="stir.ext"]', '[data-k="stir.pinExt"]']));
   if (id === 'st' || id === 'st2' || /^V[yz]$/.test(id)) return go('sec', () => inPop(() => tiePopup(), ['[data-k="stir.s"]', '[data-k="stir.d"]']));
   if (/^Vmax/.test(id)) return dat(dims);
-  if (id === 'Lmax') return dat(['#inputs [data-k="det.Lmax"]']);
-  if (id === 'anchF') return dat(['#inputs [data-k="det.hF"]', '#inputs [data-k="det.base"]']);
+  // zakłady, zakotwienie i długości prętów – zakładka Zbrojenie słupa, okno „Wymiary pręta” (jak w BelkaŻB)
+  const posK = k => { const r = R.sched && R.sched.rows.find(q => q.kind === k); return r ? r.pos : null; };
+  if (id === 'lapE') return go('elev', () => { const top = S.det.dTop && R.sched.lapTop != null && (R.sched.lapSt == null || !S.det.dSt || R.sched.lapTop <= R.sched.lapSt); barPopup(top ? (posK('main') || posK('startUp')) : posK('start'), 'T'); });
+  if (id === 'lap') return go('elev', () => inPop(() => lapPopup(), ['#lpL']));
+  if (id === 'Lmax') return go('elev', () => { const lg = (R.sched.tooLong || []).map(r => `#p-elev .xbars [data-pos="${r.pos}"]`); if (!hlg(lg)) hlg(['#p-elev .xbars']); });
+  if (id === 'anchF') return posK('start') ? go('elev', () => barPopup(posK('start'), 'B')) : dat(['#inputs [data-k="det.hF"]', '#inputs [data-k="det.base"]']);
   if (['sck', 'scqp', 'ssk', 'wk'].includes(id)) return sec([...barZ(''), '#p-sec .zdim']);
   if (/^fire/.test(id)) return dat(['#inputs [data-k="fire.R"]', '#inputs [data-k="fire.muSel"]', ...dims, '#inputs [data-k="env.cnomSel"]']);
   return go('sum', () => { const i = R.checks.indexOf(c); const tr = $(`#p-sum tr[data-ci="${i}"]`); if (tr) { tr.scrollIntoView({ block: 'center' }); flash(tr); } });
@@ -6235,7 +6284,7 @@ function doAutoReb() {
 }
 // pasek zbrojenia zakładki Przekrój i zbrojenie (jak w BelkaŻB): dobór, czyszczenie, tablica pól; strzemiona; jedna średnica; buława wibratora
 function rebBarHTML() {
-  const g = R.g, L = R.lay, T = R.ties, vOn = S.reb.vibOn !== false;
+  const g = R.g, L = R.lay, T = R.ties, vOn = S.reb.vibOn === true;
   let h = `<div class="rebbar"><button class="btn sm pri" id="sbAuto" title="Dobór zbrojenia wymaganego wg schematu i obciążeń z zakładki Dane (to samo, co opis na wykresie M): pręty podłużne o najmniejszej masie spełniające SGN z efektami II rzędu, A_s,min, odstępy 8.2, SGU i pożar; strzemiona, szpilki i strzemiona wewnętrzne automatycznie">Dobierz zbrojenie wymagane</button>`;
   h += `<button class="btn sm" id="sbClr" title="Usuń całe zbrojenie: pręty podłużne i ustawienia strzemion – szpilki, strzemiona wewnętrzne, średnice, rozstawy i haki elementów (powrót do domyślnych – automatycznie)">Wyczyść zbrojenie</button><button class="btn sm" id="sbAreas" title="Pola przekroju A_s [mm²] dla n prętów ⌀ oraz masa 1 m pręta">Tablica pól przekroju prętów</button><span class="sp"></span>`;
   h += `<button class="btn sm" id="sbTie" title="Strzemiona, szpilki i strzemiona wewnętrzne: średnica, rozstaw, rodzaj, haki; edytor elementów (klik w pręt – szpilka)">Strzemiona${L.n ? `: <b>⌀${L.dt} co ${T.s}${g.round ? '' : L.pins.length || (L.inner || []).length || (L.diamond || []).length ? ` · ${Number.isInteger(L.legs.y) && Number.isInteger(L.legs.z) ? `${Math.max(L.legs.y, L.legs.z)}-cięte` : 'z elementami'}` : ' · dwucięte'}</b>` : ''}</button>`;
@@ -6442,23 +6491,40 @@ function ctxMenu(x, y, items) {
   document.addEventListener('mousedown', out, true); document.addEventListener('keydown', esc1, true);
   $$('[data-cm]', m).forEach(b => b.onclick = () => { close(); items[+b.dataset.cm][1](); });
 }
-// okno „Przekrój” (z paska nad schematem): rysunek z klikalnymi strefami, wymiary, otulina, dobór
+// okno „Przekrój” (z paska nad schematem) – jak w BelkaŻB: pasek doboru, karta przekroju z klikalnymi strefami, wymiary wpisywane w karcie
 function secWinPopup() {
   const m = $('#modal');
   const draw = () => {
-    if (!R || !R.g || R.errors.length) { m.innerHTML = `<div class="dlg sm">${errBox()}<div class="dbtn"><button class="btn pri" id="swClose">Zamknij</button></div></div>`; $('#swClose', m).onclick = closeModal; return; }
-    m.innerHTML = `<div class="dlg wide"><h3>Przekrój słupa – ${esc(shapeTxt(S))} mm ${dimBadge()}</h3>
-      <div class="flex" style="gap:12px;align-items:flex-start"><div class="secedit">${Dw.sectionSVG(R, { W: 360, H: 360, edit: true })}</div><div style="flex:1;min-width:240px">${secPropsHTML()}${dimSugHTML()}
-      <p class="hint keep">Kliknij bok przekroju (zbrojenie, otulina, wymiar i obciążenie tego boku), naroże, wnętrze (strzemiona), pas otuliny lub wymiar.</p>
-      <div class="dbtn" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn sm" id="swDims">⚙ Dobierz przekrój</button><button class="btn sm" id="swReb">⚙ Dobierz zbrojenie</button><button class="btn sm pri" id="swAll">⚙ Dobierz wszystko</button><button class="btn sm" id="swGeo">Wymiary…</button><button class="btn sm" id="swCov">Otulina…</button><button class="btn sm" id="swAreas">Tablica A<sub>s</sub></button></div></div></div>
+    if (!R || !R.g || R.errors.length) { m.innerHTML = `<div class="dlg secwin"><h3>Przekrój</h3>${errBox()}<div class="dbtn"><button class="btn pri" id="swClose">Zamknij</button></div></div>`; m.style.display = 'flex'; $('#swClose', m).onclick = closeModal; return; }
+    const fl = GEO_F[S.geom.shape] || GEO_F.rect, gv = k => k.split('.').reduce((o, q) => (o ? o[q] : undefined), S.geom), L = R.lay;
+    const lab = k => ({ b: 'b', h: 'h', D: 'D', 'pipe.D': 'D', 'pipe.t': 't', 'tee.bf': 'b<sub>f</sub>', 'tee.hf': 'h<sub>f</sub>', 'tee.bw': 'b<sub>w</sub>', 'tee.h': 'h', 'ang.b': 'b', 'ang.h': 'h', 'ang.th': 't<sub>h</sub>', 'ang.tb': 't<sub>b</sub>' }[k] || k);
+    const nm = l => l.replace(/_\{(\w+)\}/g, '$1');
+    const geoIn = fl.map(([k, l, mn], j) => `${j ? '<span>×</span>' : ''}<input class="txt sm" data-swg="${k}" data-mn="${mn}" value="${esc(showNum(gv(k)))}" inputmode="numeric" title="${esc(nm(l))} [mm] (≥ ${mn} mm)" aria-label="${esc(nm(l))}">`).join('');
+    const parts = (S.geom.parts || []).filter(q => q && q.to > q.from);
+    const tie = R.ties ? `strzemiona ⌀${L.dt || S.stir.d} co ${R.ties.s} mm (przy stropach ${R.ties.sRed} mm)` : '';
+    const pins = L.pins && L.pins.length ? `, szpilki ${L.pins.length}` : '', inner = L.inner && L.inner.length ? `, strzemiona wewnętrzne ${L.inner.length}` : '';
+    const rd = L.n ? `zbrojenie ${L.n}⌀${L.dmax}${L.dmin !== L.dmax ? '/' + L.dmin : ''} · A<sub>s</sub> = ${fmt(L.As, 0)} mm² (ρ = ${fmt(L.As / R.g.Ac * 100, 2)}%)` : 'brak zbrojenia podłużnego';
+    const card = `<div class="swcard"><div class="mst">${esc(S.meta.name || 'Słup')} – ${esc(shapeTxt(S))} mm · ${esc(S.mat.concrete)} ${dimBadge()}</div><div class="secedit">${Dw.sectionSVG(R, { W: 270, H: 280, edit: true })}</div>
+      <div class="swgeo"><label>${fl.map(([k]) => lab(k)).join(' × ')}</label>${geoIn}<span>mm</span><button class="lnk" id="swGeo" title="Okno „Wymiary przekroju” – kształt i wszystkie wymiary">kształt…</button></div>
+      <div class="msd">${rd}<br>${tie}${pins}${inner} · c<sub>nom</sub> = ${R.cov.cnom} mm${parts.length ? `<br>zmienny przekrój: ${parts.map(q => `${fmt(q.from, 2)}–${fmt(q.to, 2)} m – ${q.D ? '⌀' + q.D : `${q.b}×${q.h}`}`).join('; ')}` : ''}</div></div>`;
+    m.innerHTML = `<div class="dlg fpop secwin"><h3>Przekrój słupa</h3>
+      <div class="swbar"><button class="btn sm" data-swd="dims" title="Najmniejszy przekrój spełniający wszystkie warunki (klasa betonu bez zmian)">⚙ Dobierz przekrój</button><button class="btn sm" data-swd="reb" title="Zbrojenie dla obecnego przekroju – wszystkie warunki z Podsumowania">⚙ Dobierz zbrojenie</button><button class="btn sm pri" data-swd="all" title="Przekrój, zbrojenie, strzemiona i klasa betonu (gdy nie zablokowana)">⚙ Dobierz wszystko</button><button class="btn sm" data-swd="areas" title="Pola przekroju A_s dla n prętów ⌀ oraz masa 1 m pręta">Tablica pól przekroju prętów</button><button class="btn sm" data-swd="cov" title="Klasa ekspozycji, otulina nominalna i otuliny boków">Otulina…</button><button class="btn sm" data-swd="ties" title="Strzemiona, szpilki i strzemiona wewnętrzne">Strzemiona…</button></div>
+      <div class="swcards">${card}<div style="flex:1;min-width:240px">${secPropsHTML()}${dimSugHTML()}</div></div>
+      <p class="hint">Kliknij bok przekroju (zbrojenie, otulina, wymiar i obciążenie boku), naroże, wnętrze (strzemiona), wymiar albo opis otuliny, aby zmienić zbrojenie, wymiary lub otulinę. Wymiary – wpisz i zatwierdź (Enter lub opuszczenie pola).</p>
       <div class="dbtn"><button class="btn pri" id="swClose">Zamknij</button></div></div>`;
+    m.style.display = 'flex'; applyFailMarks(m);
     $('#swClose', m).onclick = closeModal;
-    $('#swDims', m).onclick = () => { closeModal(); runDesign(false); }; $('#swReb', m).onclick = () => { closeModal(); doAutoReb(); }; $('#swAll', m).onclick = () => { closeModal(); runDesign(true); };
-    $('#swGeo', m).onclick = () => geoPopup(); $('#swCov', m).onclick = () => covPopup(); $('#swAreas', m).onclick = () => areasPopup();
+    $('#swGeo', m).onclick = () => geoPopup();
     $$('svg.secedit [data-z]', m).forEach(z => z.addEventListener('click', ev => { ev.stopPropagation(); zoneClick(z.dataset.z); }));
     $$('[data-dsug]', m).forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); closeModal(); applyDimSug(); }));
+    $$('input[data-swg]', m).forEach(inp => { const ap = () => { const v = parseNum(inp.value), k = inp.dataset.swg; if (v === null || v < +inp.dataset.mn) { inp.classList.add('bad'); return; } inp.classList.remove('bad');
+      if (gv(k) === v) return; setP(S, 'geom.' + k, v); popRedraw = draw; changed(true); };
+      inp.addEventListener('change', ap); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ap(); } }); });
+    $$('[data-swd]', m).forEach(b => b.addEventListener('click', () => { const k = b.dataset.swd;
+      if (k === 'dims') { closeModal(); runDesign(false); } else if (k === 'reb') { closeModal(); doAutoReb(); } else if (k === 'all') { closeModal(); runDesign(true); }
+      else if (k === 'areas') areasPopup(); else if (k === 'cov') covPopup(); else if (k === 'ties') zoneClick('ties'); }));
   };
-  draw(); m.style.display = 'flex'; popRedraw = draw;
+  draw(); popRedraw = draw;
 }
 // dwuklik na słupie: okno obciążeń – nowe obciążenia w płaszczyźnie schematu i na wysokości kliknięcia
 function colLoadPopup(dir, z) { loadsListPopup({ dir, z }); }
@@ -6573,6 +6639,7 @@ async function loadExample() {
   const ex = E.exampleState(); ex.meta.name = S.meta.name && S.meta.name !== 'Słup S-1' ? S.meta.name : ex.meta.name;
   S = E.normalize(ex); if (COLS) COLS[curC] = S; selCombo = null; dirty = true;
   $('#projName').value = S.meta.name; renderInputs(); recalc(); updateTitle(); autosave();
+  ['#dataside', '#inputs', '#p-data'].forEach(q => { const el = $(q); if (el) el.scrollTop = 0; }); window.scrollTo(0, 0);
   toast('Wczytano przykład: słup 350 × 350 mm, l = 4,2 m, obciążenia stałe, użytkowe i wiatr, zbrojenie 8⌀20 (strzemię obwodowe + szpilki przy prętach środkowych).', 4500);
 }
 // zbrojenie wymagane dla przekroju bez zbrojenia (najmniejsza masa stali spełniająca wszystkie warunki) – liczone na żądanie, pamiętane
@@ -7183,10 +7250,10 @@ function renderSection(el) {
   const g = R.g, L = R.lay, T = R.ties;
   const fails = { bars: R.checks.some(c => /^(sp|asmin|asmax|phimin|nbars)$/.test(c.id) && c.status === 'fail'), ties: R.checks.some(c => /^(tied|phit|st|st2)$/.test(c.id) && c.status === 'fail') };
   let h = `<div class="dsumx"></div><div class="h2">Przekrój i zbrojenie <small>${g.round ? 'kliknij obwód z prętami' : g.isPoly ? 'kliknij krawędź (pręty pośrednie tej krawędzi), naroże' : 'kliknij bok przekroju (pręty tylko na tym boku), naroże'}, wnętrze (strzemiona), pas otuliny lub wymiar; klik w pręt – zaznaczenie, Delete – usunięcie</small></div>`;
-  const vOn = S.reb.vibOn !== false;
+  const vOn = S.reb.vibOn === true;
   h += rebBarHTML();
   if (!L.n) h += reqRebHTML();
-  h += `<div class="flex"><div class="box">${Dw.sectionSVG(R, { W: 400, H: 400, edit: true, fail: fails })}</div>${L.n ? '<div class="box xres" style="min-width:320px;flex:1">' : ''}`;
+  h += `<div class="flex"><div class="box"><h4>Przekrój słupa – ${esc(shapeTxt(S))} mm<small> · ${esc(S.mat.concrete)}${S.geom.parts && S.geom.parts.some(q => q && q.to > q.from) ? ' · przekrój podstawowy (zmienny na wysokości – zakładka Zbrojenie słupa)' : ''}</small></h4>${Dw.sectionSVG(R, { W: 400, H: 400, edit: true, fail: fails })}</div>${L.n ? '<div class="box xres" style="min-width:320px;flex:1">' : ''}`;
   if (L.n) {
     const clr = L.minClear, far = g.isPoly ? L.far : g.round ? 0 : Math.max(L.faces.b.far, L.faces.h.far);
     const row = (a, req, prov, ok) => `<tr><td>${a}</td><td>${req}</td><td>${prov}</td><td class="${ok ? 'yes' : 'no'}">${ok ? 'TAK' : 'NIE'}</td></tr>`;
@@ -7196,7 +7263,7 @@ function renderSection(el) {
       ${row('⌀ ≥ ⌀<sub>min</sub> – 9.5.2(1)', `≥ ${S.coef.phiMin} mm`, `⌀${L.dmin}`, L.dmin >= S.coef.phiMin)}
       ${row('odstęp w świetle – 8.2(2)', `≥ ${fmt(L.smin, 0)} mm`, `${fmt(clr, 0)} mm`, clr >= L.smin - 0.5)}
       ${!g.round ? row('pręt ≤ 150 mm od utrzymanego – 9.5.3(6)', '≤ 150 mm', `${fmt(far, 0)} mm`, far <= 150) : ''}
-      ${L.core !== undefined && S.reb.vibOn !== false ? row('prześwit na buławę ⌀' + S.reb.vib + ' – 8.2(4)', `≥ ${fmt(S.reb.vib + 10, 0)} mm`, `${fmt(L.core, 0)} mm`, L.core >= S.reb.vib + 10) : ''}
+      ${L.core !== undefined && S.reb.vibOn === true ? row('prześwit na buławę ⌀' + S.reb.vib + ' – 8.2(4)', `≥ ${fmt(S.reb.vib + 10, 0)} mm`, `${fmt(L.core, 0)} mm`, L.core >= S.reb.vib + 10) : ''}
       </tbody></table>
       ${facesTableHTML()}
       <h4 style="margin-top:12px">Strzemiona</h4><table class="reqt"><thead><tr><th>Warunek</th><th>wymagane</th><th>przyjęte</th><th>spełniony</th></tr></thead><tbody>
@@ -7212,6 +7279,17 @@ function renderSection(el) {
     h += `<div class="h2" style="margin-top:16px">Stan graniczny przekroju – kombinacja decydująca <small>odkształcenia w stanie granicznym nośności przy N<sub>Ed</sub> (zgodność odkształceń)</small></div><div class="flex">`;
     ['y', 'z'].forEach(d => { const o = govOf(d), s = o[d].gov; h += `<div class="box xres"><h4>Płaszczyzna ${PL(d)} – ${s.key === 'base' ? 'podstawa' : s.key === 'top' ? 'głowica' : 'strefa środkowa'} <small>${cnm(o.c.name)}</small></h4>${Dw.strainSVG(R, d, s, { W: 330, H: 300 })}<table class="kv"><tr><td>M<sub>Ed,${d}</sub> / M<sub>Rd,${d}</sub></td><td>${fmt(s.M / 1e6, 1)} / ${fmt(s.MRd / 1e6, 1)}</td><td>kNm (${isFinite(s.u) ? fmt(s.u * 100, 0) : '∞'}%)</td></tr></table></div>`; });
     h += `</div>`;
+  }
+  // charakterystyki SGU (jak w BelkaŻB): moduły, siły kombinacji charakterystycznej i quasi-stałej, naprężenia, rysy
+  if (L.n && R.sls) {
+    const q = R.sls, m = R.m, wk = q.wk, kc = q.K && q.K.wc, pos = i => i === 0 ? 'podstawa' : i === 40 ? 'głowica' : 'strefa środkowa';
+    h += `<div class="h2" style="margin-top:18px">Charakterystyki SGU<small>α<sub>e</sub> = E<sub>s</sub>/E<sub>cm</sub> = ${fmt(m.Es / m.Ecm, 2)}, α<sub>e,t</sub> = E<sub>s</sub>/E<sub>c,eff</sub> = ${fmt(m.Es / q.Eeff, 2)}</small></div><div class="flex"><div class="box xres"><h4>Przekrój zarysowany – kombinacje SGU</h4><table class="kv">
+      <tr><td>E<sub>c,eff</sub> = E<sub>cm</sub>/(1 + φ)</td><td>${fmt(q.Eeff / 1000, 2)}</td><td>GPa</td></tr>
+      ${kc ? `<tr><td>N<sub>Ek</sub> / M<sub>Ek,y</sub> / M<sub>Ek,z</sub></td><td>${fmt(kc.N / 1e3, 1)} / ${fmt(kc.My / 1e6, 1)} / ${fmt(kc.Mz / 1e6, 1)}</td><td>kN, kNm <small class="mut">${esc(kc.c.name)}, ${pos(kc.i)}</small></td></tr>` : ''}
+      <tr><td>σ<sub>c</sub> / σ<sub>s</sub> (char.)</td><td>${fmt(q.sck, 1)} / ${fmt(q.ssk, 0)}</td><td>MPa <small class="mut">≤ ${fmt(q.lim.sck, 1)} / ${fmt(q.lim.ssk, 0)}</small></td></tr>
+      <tr><td>σ<sub>c,qp</sub> (quasi-stała)</td><td>${fmt(q.scqp, 1)}</td><td>MPa <small class="mut">≤ ${fmt(q.lim.scqp, 1)}</small></td></tr>
+      ${wk ? `<tr><td>x<sub>II</sub> / σ<sub>s,qp</sub></td><td>${fmt(wk.x, 1)} / ${fmt(wk.ss, 0)}</td><td>mm / MPa <small class="mut">płaszczyzna ${PL(wk.dir)}</small></td></tr><tr><td>s<sub>r,max</sub></td><td>${fmt(wk.sr, 0)}</td><td>mm</td></tr><tr><td>w<sub>k</sub></td><td>${fmt(wk.wk, 3)}</td><td>mm <small class="mut">≤ ${fmt(wk.wmax, 1)}</small></td></tr>` : `<tr><td>w<sub>k</sub></td><td>0,000</td><td>mm <small class="mut">pręty nie są rozciągane w kombinacji quasi-stałej</small></td></tr>`}
+    </table></div></div>`;
   }
   el.innerHTML = h; renderDsum();
   if (!L.n) fillReqReb(el);
@@ -7256,7 +7334,7 @@ function miniPop(title, body, onBind, opts) {
   const m = $('#modal'); opts = opts || {};
   const draw = () => {
     const sc = $('.dlg', m) ? $('.dlg', m).scrollTop : 0;
-    m.innerHTML = `<div class="dlg fpop rebpop"><h3>${title}</h3>${body()}<div class="rbprev"></div><div class="dbtn">${opts.extra ? opts.extra() : ''}<span style="flex:1"></span><button class="btn pri" id="mpOk">Zamknij</button></div></div>`;
+    m.innerHTML = `<div class="dlg fpop rebpop"><h3>${title}</h3>${body()}${opts.noPrev ? '' : '<div class="rbprev"></div>'}<div class="dbtn">${opts.extra ? opts.extra() : ''}<span style="flex:1"></span><button class="btn pri" id="mpOk">Zamknij</button></div></div>`;
     const pv = $('.rbprev', m); if (pv && R && R.g && !R.errors.length) pv.innerHTML = Dw.sectionSVG(R, { W: 300, H: 300 });
     $('#mpOk', m).onclick = closeModal; $('.dlg', m).scrollTop = sc;
     onBind(m);
@@ -7340,7 +7418,7 @@ function faceRebDlg(k) {
     rows: () => {
       if (!W.set) { const a = reqAuto(); return `<p class="hint keep">Brak prętów w przekroju (zbrojenie wyczyszczone) – strzemię pozostaje.</p><div><button class="addb" data-zseed="min">+ dodaj warstwę (pręty narożne 4⌀16)</button> <button class="addb" data-zseed="req" ${a ? '' : 'disabled title="Zbrojenie wymagane – po dodaniu obciążeń (dobór w tle)"'}>+ zbrojenie wymagane${a ? `: ${barsDesc(a.R.lay.bars)}` : ''}</button></div>`; }
       const f = F(), G = grpsOf(f, W.dc), mg = midGrps(G);
-      let h = `<div class="zl"><h5>Warstwa 1 (przy krawędzi boku, ${lenK} = ${S.geom[lenK]} mm)</h5>`;
+      let h = `<div class="zl"><h5>Warstwa 1 (przy krawędzi boku, ${lenK} = ${S.geom[lenK]} mm)${mg ? '<span class="sp"></span><button class="del sm" data-zl1del title="Usuń pręty pośrednie warstwy 1 – zostają pręty narożne (wspólne z bokami sąsiednimi)">×</button>' : ''}</h5>`;
       G.forEach((q, j) => {
         const nMin = j === 0 ? 2 : 1, nMax = j === 0 ? (mg >= 2 && G[0].n === 2 ? 2 : 16) : 14;
         h += `<div class="zg"><select data-zgn="${j}" aria-label="liczba prętów">${nOptsZ(q.n, nMin, Math.max(nMin, nMax))}</select><span>×</span><select data-zgd="${j}" aria-label="średnica">${dOptsZ(q.d)}</select>${j === 0 ? `<small class="mut">w tym 2 narożne – średnica wspólna z narożami boków sąsiednich</small>` : `<button class="del sm" data-zgdel="${j}" title="Usuń grupę">×</button>`}</div>`;
@@ -7385,6 +7463,7 @@ function faceRebDlg(k) {
       const xs = $('[data-zxs]', m); if (xs) xs.onchange = () => { F().xs = xs.value; draw(); };
       const l2a = $('[data-zl2add]', m); if (l2a) l2a.onclick = () => { const f = F(), mm = (f.n || 0) + (f.n2 || 0); f.L2 = { n: mm ? Math.min(2, mm) : 2, d: f.n ? f.d : W.dc, place: mm ? 'pair' : 'even', gap: '' }; draw(); };
       const l2d = $('[data-zl2del]', m); if (l2d) l2d.onclick = () => { delete F().L2; draw(); };
+      const l1d = $('[data-zl1del]', m); if (l1d) l1d.onclick = () => { const f = F(); f.n = 0; delete f.n2; delete f.d2; delete f.place; delete f.xs; draw(); };
       const l2 = (sel, fn) => { const el = $(sel, m); if (el) el.onchange = () => { fn(el.value, el); draw(); }; };
       l2('[data-zl2n]', v => { F().L2.n = +v; });
       l2('[data-zl2d]', v => { F().L2.d = +v; });
@@ -7557,7 +7636,7 @@ function barSelPaint() {
   const bar = document.createElement('div'); bar.className = 'barbar';
   const selB = barSel.map(i => R.lay.bars[i]), inner = !R.g.round && !R.g.isPoly && selB.length === 2 && selB.every(b => !b.corner) && sideGrp(selB[0]) && sideGrp(selB[0]) === sideGrp(selB[1]);
   const pinBtn = !R.g.round && selB.some(b => !b.corner && !b.layer) ? `<button class="btn sm" data-bpin="1" title="Dodaj lub usuń szpilki przy zaznaczonych prętach (klawisz S) – układ strzemion ręczny">⟂ Szpilka (S)</button>` : '';
-  bar.innerHTML = `<span>Zaznaczono ${barSel.length === 1 ? 'pręt' : barSel.length + ' pręty'}: <b>${esc(ds.join(', '))}</b></span>${pinBtn}${inner ? `<button class="btn sm" data-binner="1" title="Strzemię wewnętrzne obejmujące zaznaczone pręty (i pręty naprzeciw)">▭ Strzemię wewnętrzne</button>` : ''}<button class="btn sm dng" data-bdel="1" title="Usuń zaznaczone pręty (klawisz Delete)">Usuń (Delete)</button><button class="btn sm" data-besc="1" title="Anuluj zaznaczenie (Esc)">Anuluj</button>`;
+  bar.innerHTML = `<span>Zaznaczono ${barSel.length === 1 ? 'pręt' : barSel.length + (barSel.length % 10 >= 2 && barSel.length % 10 <= 4 && (barSel.length % 100 < 12 || barSel.length % 100 > 14) ? ' pręty' : ' prętów')}: <b>${esc(ds.join(', '))}</b></span>${pinBtn}${inner ? `<button class="btn sm" data-binner="1" title="Strzemię wewnętrzne obejmujące zaznaczone pręty (i pręty naprzeciw)">▭ Strzemię wewnętrzne</button>` : ''}<button class="btn sm danger" data-bdel="1" title="Usuń zaznaczone pręty (klawisz Delete)">Usuń (Delete)</button><button class="btn sm" data-besc="1" title="Anuluj zaznaczenie (Esc)">Anuluj</button>`;
   const host = svg.closest('.secbox') || svg.closest('.box') || svg.parentElement; host.appendChild(bar);
 }
 function deleteSelBars() {
@@ -7813,24 +7892,24 @@ function optDefaults() {
     b: { on: dm === 'rect', a: Math.max(200, r50(b - 50)), z: Math.max(200, r50(b + 100)), s: 50 },
     h: { on: dm !== 'fixed', a: Math.max(200, r50(h - 50)), z: Math.max(250, r50(h + 150)), s: 50 },
     cls: { on: true, list: cls }, d: { on: true, list: dB }, ds: { on: false, list: [8, 10] },
-    goal: 'cost', eta: 100, okOnly: true, price: JSON.parse(JSON.stringify(E.OPT_PRICE)) };
+    goal: 'cost', eta: 100, sAuto: true, okOnly: true, price: JSON.parse(JSON.stringify(E.OPT_PRICE)) };
 }
 function optInit() {
   if (OPT.set && (OPT.set.dimsEd || OPT.set.key === optKey())) return;
   const d = optDefaults();
-  if (OPT.set) { ['cls', 'd', 'ds', 'goal', 'eta', 'okOnly', 'price'].forEach(k => { d[k] = OPT.set[k]; }); OPT.set = d; return; }
+  if (OPT.set) { ['cls', 'd', 'ds', 'goal', 'eta', 'sAuto', 'okOnly', 'price'].forEach(k => { d[k] = OPT.set[k]; }); OPT.set = d; return; }
   let sv = null; try { sv = JSON.parse(localStorage.getItem('sz.opt') || 'null'); } catch (e) { sv = null; }
   if (sv && typeof sv === 'object') {
     if (sv.ds && Array.isArray(sv.ds.list)) d.ds = { on: !!sv.ds.on, list: sv.ds.list.filter(v => OPT_DS.includes(+v)).map(Number) };
     if (sv.d && Array.isArray(sv.d.list) && sv.d.list.length) d.d = { on: !!sv.d.on, list: sv.d.list.filter(v => OPT_DB.includes(+v)).map(Number) };
     if (OPT_GOALS.some(g => g[0] === sv.goal)) d.goal = sv.goal;
     if (+sv.eta >= 50 && +sv.eta <= 100) d.eta = +sv.eta;
-    if (typeof sv.okOnly === 'boolean') d.okOnly = sv.okOnly;
+    if (typeof sv.okOnly === 'boolean') d.okOnly = sv.okOnly; if (typeof sv.sAuto === 'boolean') d.sAuto = sv.sAuto;
     if (sv.price && typeof sv.price === 'object') { if (+sv.price.steel >= 0) d.price.steel = +sv.price.steel; if (+sv.price.form >= 0) d.price.form = +sv.price.form; Object.keys(sv.price.conc || {}).forEach(c => { if (d.price.conc[c] !== undefined && +sv.price.conc[c] > 0) d.price.conc[c] = +sv.price.conc[c]; }); }
   }
   OPT.set = d;
 }
-function optStore() { try { const q = OPT.set; localStorage.setItem('sz.opt', JSON.stringify({ d: q.d, ds: q.ds, goal: q.goal, eta: q.eta, okOnly: q.okOnly, price: q.price })); } catch (e) { /* pamięć przeglądarki niedostępna */ } }
+function optStore() { try { const q = OPT.set; localStorage.setItem('sz.opt', JSON.stringify({ d: q.d, ds: q.ds, goal: q.goal, eta: q.eta, sAuto: q.sAuto, okOnly: q.okOnly, price: q.price })); } catch (e) { /* pamięć przeglądarki niedostępna */ } }
 const optRange = q => { const a = +q.a, z = +q.z, st = Math.max(10, +q.s || 50), out = []; if (!(a > 0)) return []; if (!(z >= a)) return [Math.round(a)]; for (let v = a; v <= z + 1e-9 && out.length < 41; v += st) out.push(Math.round(v)); return out; };
 function optParams() {
   const q = OPT.set, dm = optDims(), L = (on, arr, fb) => (on ? (arr.length ? arr : fb) : fb);
@@ -7858,7 +7937,7 @@ function optStart() {
   if (!R || (R.errors && R.errors.length) || !R.res || !R.res.length) { toast('Najpierw popraw dane – obliczenia bieżącego projektu kończą się błędem albo brak kombinacji obciążeń.'); return; }
   const c = optCountTxt(); if (!c.n) { toast('Brak wariantów – sprawdź zakres.'); return; } if (c.n > 3000) { toast(`Za dużo wariantów (${c.n}) – zawęź zakres (najwyżej 3000).`, 5000); return; }
   const list = E.optVariants(optParams());
-  const base = JSON.parse(JSON.stringify(S)), o = { eta: OPT.set.eta / 100, price: OPT.set.price };
+  const base = JSON.parse(JSON.stringify(S)), o = { eta: OPT.set.eta / 100, price: OPT.set.price, sAuto: OPT.set.sAuto !== false };
   OPT.res = []; OPT.sort = null; OPT.all = false; OPT.at = new Date(); OPT.etaAt = OPT.set.eta; OPT.set.dimsEd = true;
   const run = OPT.run = { list, i: 0, done: 0, skip: 0, seq: 0, busy: 0, total: list.length, t0: Date.now(), prune: {}, base, o, cancel: false, mode: 'main', ws: [] };
   optRender($('#p-opt'));
@@ -7975,6 +8054,7 @@ function optSetHTML() {
     <div class="box optgoal"><div class="opth">2. Cel optymalizacji</div><div class="orads">${gOpts}</div>
       <div class="opth">3. Warunki i ceny</div>
       <div class="oprow2"><label for="optEta">Dopuszczalne wykorzystanie η ≤</label><span><input class="oin" id="optEta" value="${q.eta}" inputmode="numeric"> %</span></div>
+      <label class="chk"><input type="checkbox" id="optSA" ${q.sAuto !== false ? 'checked' : ''}><span>Rozstaw strzemion dobierany automatycznie w każdym wariancie</span></label>
       <details class="oprice"><summary>Ceny jednostkowe – przykładowe, wpisz własne</summary>
         <div class="opgrid">${clsP.map(c => `<label>${c}<span><input class="oin" data-pc="${c}" value="${q.price.conc[c] !== undefined ? q.price.conc[c] : ''}" inputmode="decimal"> zł/m³</span></label>`).join('')}
         <label>Stal zbrojeniowa z robocizną<span><input class="oin" data-ps="steel" value="${q.price.steel}" inputmode="decimal"> zł/kg</span></label>
@@ -8056,12 +8136,13 @@ function optBind(el) {
     L.sort((a, c) => (k === 'cls' ? E.classIdx(a) - E.classIdx(c) : a - c)); optStore(); optRender(el); }));
   $$('[data-r]', el).forEach(inp => inp.addEventListener('input', () => { const [k, f] = inp.dataset.r.split('.'), v = parseNum(inp.value); inp.classList.toggle('bad', !(v > 0)); if (v > 0) { q[k][f] = v; q.dimsEd = true; } cnt(); }));
   $$('input[name="ogoal"]', el).forEach(r => r.addEventListener('change', () => { q.goal = r.value; OPT.sort = null; $$('.orad', el).forEach(l => l.classList.toggle('on', l.contains(r) && r.checked)); optStore(); optOutRender(); }));
+  const sa = $('#optSA', el); if (sa) sa.addEventListener('change', () => { q.sAuto = sa.checked; optStore(); });
   const eta = $('#optEta', el); if (eta) eta.addEventListener('change', () => { const v = parseNum(eta.value); if (v === null || v < 50 || v > 100) { eta.classList.add('bad'); toast('Dopuszczalne wykorzystanie: od 50 do 100%.'); return; } eta.classList.remove('bad'); q.eta = Math.round(v); optStore(); optOutRender(); });
   $$('[data-pc]', el).forEach(inp => inp.addEventListener('change', () => { const v = parseNum(inp.value); if (v > 0) { q.price.conc[inp.dataset.pc] = v; optStore(); optOutRender(); } }));
   $$('[data-ps]', el).forEach(inp => inp.addEventListener('change', () => { const v = parseNum(inp.value); if (v !== null && v >= 0) { q.price[inp.dataset.ps] = v; optStore(); optOutRender(); } }));
   const go = $('#optGo', el); if (go) go.onclick = optStart;
   const st = $('#optStop', el); if (st) st.onclick = () => { if (OPT.run) { OPT.run.cancel = true; if (OPT.run.mode === 'worker') optFinish(OPT.run); } };
-  const df = $('#optDef', el); if (df) df.onclick = () => { const keep = { goal: q.goal, eta: q.eta, okOnly: q.okOnly, price: q.price }; OPT.set = Object.assign(optDefaults(), keep); optStore(); optRender(el); };
+  const df = $('#optDef', el); if (df) df.onclick = () => { const keep = { goal: q.goal, eta: q.eta, sAuto: q.sAuto, okOnly: q.okOnly, price: q.price }; OPT.set = Object.assign(optDefaults(), keep); optStore(); optRender(el); };
   optBindOut($('#optOut', el));
 }
 function optBindOut(o) {
@@ -8075,26 +8156,56 @@ function optBindOut(o) {
 }
 
 /* ------------------------------------------------- zakładka Zbrojenie słupa */
+// zestawienie stali zbrojeniowej (jak w BelkaŻB): pozycje, długość 1 szt. i całkowita, masa w kolumnach średnic, razem, masa całkowita,
+// objętość betonu i wskaźnik zbrojenia [kg/m³]
 function scheduleHTML() {
   const sc = R.sched; if (!sc) return '';
-  let h = `<table class="sched"><thead><tr><th>Poz.</th><th>Nazwa</th><th>⌀ [mm]</th><th>Długość [mm]</th><th>Liczba [szt.]</th><th>Długość całk. [m]</th><th>Masa [kg]</th></tr></thead><tbody>`;
-  sc.rows.forEach(r => { h += `<tr><td class="n">${r.pos}</td><td>${esc(r.name)}</td><td class="n">${r.d}</td><td class="n">${fmt(r.len, 0)}</td><td class="n">${r.n}</td><td class="n">${fmt(r.tot, 2)}</td><td class="n">${fmt(r.kg, 1)}</td></tr>`; });
-  h += `</tbody></table><table class="sched" style="margin-top:8px"><thead><tr><th>Stal</th><th>⌀ [mm]</th><th>Długość [m]</th><th>Masa jedn. [kg/m]</th><th>Masa [kg]</th></tr></thead><tbody>`;
-  sc.byD.forEach(q => { h += `<tr><td>${esc(q.steel === 'W' ? R.m.sw.short : R.m.st.short)}</td><td class="n">${q.d}</td><td class="n">${fmt(q.m, 2)}</td><td class="n">${fmt(E.massPerM(q.d), 3)}</td><td class="n">${fmt(q.kg, 1)}</td></tr>`; });
-  h += `<tr class="tot"><td colspan="4">Razem (+ ok. 5% na zakłady i odpady – nie wliczono)</td><td class="n">${fmt(sc.tot, 1)}</td></tr></tbody></table>`;
+  const two = R.m.st.short !== R.m.sw.short;
+  const cols = [...new Map(sc.rows.map(r => [(two ? r.steel : '') + r.d, { k: (two ? r.steel : '') + r.d, d: r.d, steel: r.steel }])).values()].sort((a, b) => a.d - b.d || a.steel.localeCompare(b.steel));
+  const kOf = r => (two ? r.steel : '') + r.d, q = E.optQty(S, R.g), tot = sc.tot;
+  let h = `<div class="tscroll"><table class="sched"><tr><th>Poz.</th><th>Opis</th><th>⌀ [mm]</th><th>Liczba [szt.]</th><th>Długość 1 szt. [m]</th><th>Długość całk. [m]</th>${cols.map(c => `<th>⌀${c.d} [kg]${two ? `<br><small>${esc(c.steel === 'W' ? R.m.sw.short : R.m.st.short)}</small>` : ''}</th>`).join('')}</tr>`;
+  sc.rows.forEach(r => { const cl = ['main', 'start', 'startUp'].includes(r.kind) || r.kind === 'tie' || r.kind === 'pin';
+    h += `<tr${cl ? ` class="clk" data-spos="${r.pos}" title="Kliknij, aby zmienić ${r.kind === 'tie' || r.kind === 'pin' ? 'strzemiona' : 'wymiary pręta'}"` : ''}><td class="n">${r.pos}</td><td>${esc(r.name)}</td><td class="n">${r.d}</td><td class="n">${r.n}</td><td class="n">${fmt(r.len / 1000, 2)}</td><td class="n">${fmt(r.tot, 2)}</td>${cols.map(c => `<td class="n">${kOf(r) === c.k ? fmt(r.kg, 1) : ''}</td>`).join('')}</tr>`; });
+  const sum = c => sc.rows.filter(r => kOf(r) === c.k).reduce((a, r) => a + r.kg, 0);
+  h += `<tr class="tot"><td colspan="6">Razem [kg] (masa 1 m: 0,00617·⌀²)</td>${cols.map(c => `<td class="n">${fmt(sum(c), 1)}</td>`).join('')}</tr>`;
+  h += `<tr class="tot"><td colspan="6">Masa całkowita stali [kg] · objętość betonu ${fmt(q.V, 3)} m³ · wskaźnik ${q.V > 0 ? fmt(tot / q.V, 0) : '—'} kg/m³</td><td class="n" colspan="${cols.length}">${fmt(tot, 1)}</td></tr></table></div>`;
   return h;
+}
+// zakotwienie prętów startowych w fundamencie i prętów w stropie ostatniej kondygnacji (jak „Zakotwienie prętów na podporach skrajnych”)
+function endAnchHTML() {
+  const A = R.anch, sc = R.sched, rows = [], c = R.cov.cnom; if (!sc || !A) return '';
+  const st = sc.rows.find(r => r.kind === 'start'), mn = sc.rows.find(r => r.kind === 'main');
+  const mand = d => `<br><small>gięcie na trzpieniu φ<sub>m</sub> = <b>${fmt(E.mandrelMin(d), 0)} mm</b> (tab. 8.1N – ${d <= 16 ? '4' : '7'}⌀)</small>`;
+  if (st) { const ok = st.inF >= A.lbd - 0.5; rows.push(['Fundament (h<sub>F</sub> = ' + S.det.hF + ' mm)', `startowe ${st.n}⌀${st.d}`, A.lbd, st.inF, `${ok ? 'zagłębienie ≥ l<sub>bd</sub> ✔' : `<span style="color:var(--fail)">✖ zagłębienie &lt; l<sub>bd</sub> – zwiększ h<sub>F</sub> lub zmniejsz ⌀</span>`}; ${st.leg > 0 ? `stopka <b>${fmt(st.leg, 0)} mm</b> na siatce dolnej${A.tension ? '' : ' (pręty ściskane – odgięcie nie skraca zakotwienia, 8.4.1(2))'}` : 'pręty proste'}${st.leg > 0 ? mand(st.d) : ''}`, st.pos]); }
+  if (mn && S.det.top === 'anch') { const av = S.det.hTop - c; rows.push([`Strop nad słupem (h = ${S.det.hTop} mm)`, `słupa ${mn.n}⌀${mn.d}`, A.lbd, av, `odgięte do wnętrza: ramię <b>${fmt(mn.leg, 0)} mm</b>${A.lbd > av ? ` (l<sub>bd</sub> − (h − c) = ${fmt(A.lbd - av, 0)} mm)` : ''}${mn.leg + av >= A.lbd - 0.5 ? ' ✔' : ' <span style="color:var(--fail)">✖ za krótkie</span>'}${mand(mn.d)}`, mn.pos]); }
+  if (!rows.length) return '';
+  return `<div class="h2" style="margin-top:16px">Zakotwienie prętów w fundamencie i w stropie<small>pręty startowe – zagłębienie w fundamencie (h<sub>F</sub> − c<sub>F</sub> − 20 mm) ≥ l<sub>bd</sub>; ostatnia kondygnacja – odgięcie w stropie (8.4.4); kliknij wiersz, aby zmienić</small></div><div class="tscroll"><table class="sched"><tr><th>Miejsce</th><th>Pręty</th><th>l<sub>bd</sub> pręta prostego [mm]</th><th>dostępne [mm]</th><th>Rozwiązanie</th></tr>${rows.map(r => `<tr class="clk" data-spos="${r[5]}"><td>${r[0]}</td><td>${r[1]}</td><td class="n">${fmt(r[2], 0)}</td><td class="n">${fmt(r[3], 0)}</td><td>${r[4]}</td></tr>`).join('')}</table></div>`;
+}
+// długości zakotwienia i zakładów (jak w BelkaŻB): miejsce, przyczepność, f_bd, σ_sd, l_b,rqd, α₁, α₂, l_bd, l₀
+function anchTableHTML() {
+  const A = R.anch, sc = R.sched; if (!sc || !A) return '';
+  const st = sc.rows.find(r => r.kind === 'start'), mn = sc.rows.find(r => r.kind === 'main' || r.kind === 'startUp'), d = A.dia;
+  const cells = al1 => `<td>dobra</td><td class="n">${fmt(A.fbd, 2)}</td><td class="n">${fmt(A.sigma, 0)}</td><td class="n">${fmt(A.lbrqd, 0)}</td><td class="n">${fmt(al1, 2)}</td><td class="n">${fmt(1, 3)}</td>`;
+  const lapTxt = v => v == null ? '—' : `${fmt(v, 0)}${Math.abs(v - A.l0req) > 0.5 ? `<br><small>wymagane ${fmt(A.l0req, 0)}</small>` : ''}`;
+  const rows = [];
+  if (st) { rows.push(`<tr><td>Podstawa słupa</td><td>startowe ⌀${d} – zakład z prętami słupa (${A.tension ? 'rozciągane' : 'ściskane'})</td>${cells(1)}<td class="n"><b>${fmt(A.lbd, 0)}</b></td><td class="n"><b>${lapTxt(sc.lapSt)}</b></td></tr>`);
+    rows.push(`<tr><td>Fundament</td><td>startowe ⌀${d} – zakotwienie w fundamencie</td>${cells(A.tension ? A.al1 : 1)}<td class="n"><b>${fmt(A.lbd, 0)}</b></td><td class="n">—</td></tr>`); }
+  else rows.push(`<tr><td>Podstawa słupa</td><td>⌀${d} – zakład z prętami słupa niższego</td>${cells(1)}<td class="n"><b>${fmt(A.lbd, 0)}</b></td><td class="n"><b>${lapTxt(A.l0)}</b></td></tr>`);
+  if (mn && S.det.top === 'cont') rows.push(`<tr><td>Strop nad słupem</td><td>⌀${d} – zakład z prętami słupa wyżej${R.crank && R.crank.ek > 0 ? ' (pręty odgięte 1:6)' : ''}</td>${cells(1)}<td class="n"><b>${fmt(A.lbd, 0)}</b></td><td class="n"><b>${lapTxt(sc.lapTop)}</b></td></tr>`);
+  if (mn && S.det.top === 'anch') rows.push(`<tr><td>Strop nad słupem</td><td>⌀${d} – zakotwienie, odgięcie w stropie</td>${cells(A.tension ? A.al1 : 1)}<td class="n"><b>${fmt(A.lbd, 0)}</b></td><td class="n">—</td></tr>`);
+  return `<div class="h2" style="margin-top:16px">Długości zakotwienia i zakładów<small>pręty pionowe – dobre warunki przyczepności (8.4.2(2)); σ<sub>sd</sub> = ${A.sigma >= R.m.fyd - 0.5 ? 'f<sub>yd</sub>' : 'naprężenie obliczeniowe'}; α₆ = ${fmt(A.a6, 1)} (${S.det.lap === '50' ? '50%' : '100%'} prętów łączonych w przekroju) – 8.4.3, 8.4.4, 8.7.3</small></div><div class="tscroll"><table class="sched"><tr><th>Miejsce</th><th>Pręty</th><th>Przyczepność</th><th>f<sub>bd</sub> [MPa]</th><th>σ<sub>sd</sub> [MPa]</th><th>l<sub>b,rqd</sub> [mm]</th><th>α₁</th><th>α₂</th><th>l<sub>bd</sub> [mm]</th><th>l<sub>0</sub> (α₆=${fmt(A.a6, 1)}) [mm]</th></tr>${rows.join('')}</table></div>`;
 }
 let view3d = false;
 const V3 = { yaw: -0.6, pitch: 0.32, k: 1, px: 0, py: 0, mode: 'rot' };
 function renderElev(el) {
   if (!R || R.errors.length) { el.innerHTML = errBox(); return; }
-  if (!R.lay.n) { el.innerHTML = `<div class="dsumx"></div><div class="msg wrn">Brak zbrojenia podłużnego – dobierz zbrojenie w zakładce Przekrój i zbrojenie.</div><p><button class="btn pri" id="elAuto">⚙ Dobierz zbrojenie</button></p>`; renderDsum(); $('#elAuto', el).onclick = () => doAutoReb(); return; }
+  if (!R.lay.n) { el.innerHTML = `<div class="dsumx"></div><div class="h2">Zbrojenie słupa</div>${reqRebHTML()}<p><button class="btn pri" id="elAuto">Dobierz zbrojenie wymagane</button></p>`; renderDsum(); fillReqReb(el); $('#elAuto', el).onclick = () => doAutoReb(); return; }
   const T = R.ties, A = R.anch;
   const W2 = Math.max(520, Math.min(760, el.clientWidth - 40 - 360));
   let h = `<div class="dsumx"></div><div class="h2">Zbrojenie słupa <small>przesuń kursor po słupie – obok przekrój na tej wysokości; kliknij słup – przekrój i siły w tym miejscu; kliknij strefę strzemion lub wymiar zakładu, aby zmienić</small><span style="float:right;display:flex;gap:6px"><button class="btn sm${S.axes.on ? ' on' : ''}" id="elAx" aria-pressed="${S.axes.on}" title="Pokaż / ukryj oś konstrukcyjną w widoku słupa (także w raporcie i DXF)">Osie</button><button class="btn sm" id="elLev" title="Oznaczenia osi i kota wysokościowa (m n.p.m., ±0,000)">Kota i osie…</button><button class="btn sm pri" id="elDxf">Eksport DXF</button></span></div>`;
   h += `<div class="flex"><div class="box elevbox"><div class="v3sw segsw sm" role="tablist" aria-label="Widok"><button data-v3="2d" class="${view3d ? '' : 'on'}">2D</button><button data-v3="3d" class="${view3d ? 'on' : ''}" title="Widok przestrzenny zbrojenia – obrót, przesuw i powiększenie">3D</button></div>`;
   if (view3d) h += `<div class="v3tools segsw sm" role="toolbar" aria-label="Sterowanie widokiem 3D"><button data-v3m="rot" class="${V3.mode === 'pan' ? '' : 'on'}" title="Przeciąganie lewym przyciskiem obraca widok">⟳ Obrót</button><button data-v3m="pan" class="${V3.mode === 'pan' ? 'on' : ''}" title="Przeciąganie lewym przyciskiem przesuwa widok">✥ Przesuw</button><button data-v3z="1" title="Powiększ">+</button><button data-v3z="-1" title="Pomniejsz">−</button><button data-v3r="1" title="Widok domyślny">⌂</button></div><canvas class="v3d" width="${Math.round(W2)}" height="760"></canvas><p class="hint keep" style="margin:4px 0 0;max-width:${Math.round(W2)}px">Lewy przycisk – obrót lub przesuw (wg trybu) · prawy przycisk albo Shift + przeciągnij – przesuw · Ctrl + kółko lub +/− – powiększenie · dwa palce – przesuw i powiększenie · dwuklik – widok domyślny.</p>`;
-  else h += `<div class="elevwrap">${Dw.elevationSVG(R, S, { W: W2, H: 760, edit: true })}</div>`;
+  else h += `<div class="elevwrap">${Dw.elevationSVG(R, S, { W: W2, H: 760, edit: true })}</div><div class="elevleg"><span><i style="border-color:var(--sv-1d2a3f)"></i>pręty podłużne słupa</span>${S.det.base === 'found' ? '<span><i style="border-color:var(--sv-1d5bb8)"></i>pręty startowe</span>' : ''}${S.det.top === 'cont' ? '<span><i class="ds" style="border-color:var(--sv-7a8494)"></i>pręty słupa wyżej</span>' : ''}<span><i style="border-color:var(--sv-9b1c22)"></i>strzemiona</span><span>① – nr pozycji w zestawieniu stali; kliknij pręt, opis lub koniec pręta (kółko) – wymiary pręta; l₀ – zakład [mm]</span></div>`;
   h += `</div><div style="display:flex;flex-direction:column;gap:14px;min-width:300px;flex:1"><div class="box hsec" id="hsec"></div>
     <div class="box xres"><h4>Strzemiona i zakłady</h4><table class="kv">
       <tr><td>Strzemiona</td><td>⌀${R.lay.dt} (${esc(R.m.sw.short)})</td><td></td></tr>
@@ -8107,8 +8218,12 @@ function renderElev(el) {
       <tr><td>Długość zakotwienia l<sub>bd</sub></td><td>${fmt(A.lbd, 0)}</td><td>mm</td></tr></table>
       <p class="hint">Strzemiona zagęszczone (9.5.3(4)) na długości równej większemu wymiarowi przekroju nad stropem/fundamentem i pod stropem${T.lapZone ? ', a także na długości zakładu prętów ⌀ > 14 mm' : ''}. W strefie zakładu prętów ściskanych – strzemię w odległości ≤ 4⌀ za końcem zakładu (8.7.4.2(4)).</p>
       <div class="dbtn" style="justify-content:flex-start"><button class="btn sm" id="elZone">Strefy strzemion…</button><button class="btn sm" id="elLap">Zakład…</button><button class="btn sm" id="elTie">Strzemiona…</button></div></div></div></div>`;
+  const manE = S.det.dTop || S.det.dSt || S.det.legTop !== 'auto' || S.det.footF !== 'auto' || S.det.inF !== 'auto' || S.det.l0Man !== 'auto';
+  h += `<p style="margin:8px 0 0;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" id="elAreas" title="Pola przekroju A_s [cm²] dla n prętów ⌀ oraz masa 1 m pręta">Tablica pól przekroju prętów</button>${manE ? '<button class="btn sm" id="elReset" title="Wypusty, zakład, odgięcia i stopki prętów – wartości automatyczne">Przywróć automatyczne wymiary prętów</button>' : ''}</p>`;
+  h += endAnchHTML();
   h += `<div class="h2" style="margin-top:16px">Wyciągi prętów <small>kształty i wymiary prętów (bez skali) – długości osiowe [mm], φ<sub>m</sub> – średnica trzpienia gięcia (tab. 8.1N); strzemiona – wymiary zewnętrzne, haki ${S.stir.hookA === 90 ? 90 : 135}° (rys. 8.5: 135° – max(5⌀; 50 mm), 90° – max(10⌀; 70 mm)); kliknij pręt lub strzemię, aby zmienić</small></div><div class="box xbars"><div class="tscroll">${Dw.extractsSVG(R, S, { W: Math.max(600, Math.min(1400, (el.clientWidth || 1000) - 40)) })}</div></div>`;
-  h += `<div class="h2" style="margin-top:16px">Zestawienie stali</div><div class="tscroll xres">${scheduleHTML()}</div>`;
+  h += `<div class="h2" style="margin-top:16px">Zestawienie stali zbrojeniowej<small>orientacyjne – długości osiowe z odgięciami i hakami; słup L = ${fmt(R.g.L / 1000, 2)} m${S.det.base === 'found' ? ' z prętami startowymi w fundamencie' : ''}${S.det.top === 'cont' ? ', z wypustem do słupa wyżej' : ''}; bez naddatku na odpady</small></div>${scheduleHTML()}`;
+  h += anchTableHTML();
   el.innerHTML = h; renderDsum();
   $('#elDxf', el).onclick = () => exportDXF();
   $('#elAx', el).onclick = () => { S.axes.on = !S.axes.on; changed(true); };
@@ -8117,19 +8232,24 @@ function renderElev(el) {
   if (ART) { $('#elDxf', el).hidden = true; $('.h2', el).insertAdjacentHTML('beforeend', '<small>eksport DXF i raport .odt – w programie SlupZB.exe lub w pliku app.html</small>'); }
   $$('[data-v3]', el).forEach(b => b.addEventListener('click', () => { view3d = b.dataset.v3 === '3d'; rendered.elev = false; renderElev(el); }));
   const cv = $('canvas.v3d', el); if (cv) draw3D(cv);
+  $('#elAreas', el).onclick = () => areasPopup();
+  const eR = $('#elReset', el); if (eR) eR.onclick = () => { Object.assign(S.det, { dTop: 0, dSt: 0, legTop: 'auto', footF: 'auto', inF: 'auto', l0Man: 'auto' }); changed(true); toast('Wymiary prętów (wypusty, zakład, odgięcia, stopki) – wartości automatyczne.', 3000); };
+  $$('table.sched tr.clk', el).forEach(tr => tr.addEventListener('click', () => { const r = R.sched.rows.find(q => String(q.pos) === tr.dataset.spos); if (!r) return; if (r.kind === 'tie' || r.kind === 'pin') tiePopup(); else barPopup(r.pos); }));
   $('#elZone', el).onclick = () => stirZonePopup('bot'); $('#elLap', el).onclick = () => lapPopup(); $('#elTie', el).onclick = () => tiePopup();
   $$('.elevsvg .stzone', el).forEach(g => g.addEventListener('click', ev => { ev.stopPropagation(); stirZonePopup(g.dataset.tz); }));
-  $$('.elevsvg .lapdim', el).forEach(g => g.addEventListener('click', ev => { ev.stopPropagation(); lapPopup(); }));
+  $$('.elevsvg .lapdim', el).forEach(g => g.addEventListener('click', ev => { ev.stopPropagation(); lapPopup(g.dataset.lap); }));
   $$('.elevsvg .fhit', el).forEach(g => g.addEventListener('click', ev => { ev.stopPropagation(); if (g.dataset.el === 'slab') slabPopup(); else foundPopup(); }));
-  $$('.elevsvg .bend', el).forEach(g => g.addEventListener('click', ev => { ev.stopPropagation(); if (g.dataset.end === 'foot') foundPopup(); else if (S.det.top === 'cont') lapPopup(); else slabPopup(); }));
-  $$('.xbars svg', el).forEach(sv => { sv.style.cursor = 'pointer'; sv.addEventListener('click', ev => { const t = ev.target.closest('[data-pos]'); const r = t ? R.sched.rows.find(q => String(q.pos) === t.dataset.pos) : null; if (!r) return; if (r.kind === 'tie' || r.kind === 'pin') tiePopup(); else if (r.kind === 'start') lapPopup(); else rebPopup(); }); });
+  const posOf = k => { const r = R.sched.rows.find(q => q.kind === k); return r ? r.pos : null; };
+  $$('.elevsvg .bend', el).forEach(g => g.addEventListener('click', ev => { ev.stopPropagation(); if (g.dataset.end === 'foot') barPopup(posOf('start'), 'B'); else barPopup(posOf('main') || posOf('startUp'), 'T'); }));
+  $$('.elevsvg .xbar, .elevsvg .ldr[data-pos]', el).forEach(g => g.addEventListener('click', ev => { ev.stopPropagation(); const r = R.sched.rows.find(q => String(q.pos) === g.dataset.pos); if (!r) return; if (r.kind === 'tie' || r.kind === 'pin') tiePopup(); else barPopup(r.pos); }));
+  $$('.xbars svg', el).forEach(sv => { sv.style.cursor = 'pointer'; sv.addEventListener('click', ev => { const t = ev.target.closest('[data-pos]'); const r = t ? R.sched.rows.find(q => String(q.pos) === t.dataset.pos) : null; if (!r) return; if (r.kind === 'tie' || r.kind === 'pin') tiePopup(); else barPopup(r.pos); }); });
   bindElevHover(el);
 }
 // przekrój na wysokości z: pręty słupa (+ pręty startowe w strefie zakładu), strzemiona w tym miejscu, siły
 function zInfo(z) {
   const T = R.ties, A = R.anch, L = R.g.L, n = 40, xi = Math.max(0, Math.min(1, z / L));
   const zone = z < T.zBot ? 'strefa zagęszczenia u dołu' : z > L - T.zTop ? 'strefa zagęszczenia u góry' : 'część środkowa';
-  const sp = z < T.zBot || z > L - T.zTop ? T.sRed : T.s, lap = S.det.base === 'found' || true ? z >= 0 && z <= A.l0 : false;
+  const sp = z < T.zBot || z > L - T.zTop ? T.sRed : T.s, lap = z >= 0 && z <= (R.sched && R.sched.lapSt != null ? R.sched.lapSt : A.l0);
   const rows = ['y', 'z'].map(d => { const o = govOf(d), ms = Dw.momentSeries(R, o, d), i = Math.round(xi * n), M = ms.tot[i], N = o.fr.Nat(xi), U2 = R.dirs[d].U, MRd = U2 ? U2.MRd(N, M >= 0 ? 1 : -1) : null; return { d, o, M, N, MRd: MRd === null ? NaN : MRd / 1e6 }; });
   return { z, zone, sp, lap, rows };
 }
@@ -8152,7 +8272,7 @@ function bindElevHover(el) {
   let pend = null, last = null;
   svg.addEventListener('mousemove', ev => { const q = zOf(ev); if (!inside(q)) { cur.style.display = 'none'; return; } cur.setAttribute('y1', q.py); cur.setAttribute('y2', q.py); cur.style.display = ''; svg.style.cursor = 'crosshair'; const zz = Math.round(q.z / 10) * 10; if (zz === last) return; last = zz; if (!pend) pend = requestAnimationFrame(() => { pend = null; show(last); }); });
   svg.addEventListener('mouseleave', () => { cur.style.display = 'none'; svg.style.cursor = ''; });
-  svg.addEventListener('click', ev => { if (ev.target.closest('.stzone, .lapdim, .fhit, .bend, .zdrag, .ldr')) return; const q = zOf(ev); if (inside(q)) zSecPopup(Math.round(q.z / 10) * 10); });
+  svg.addEventListener('click', ev => { if (ev.target.closest('.stzone, .lapdim, .fhit, .bend, .zdrag, .ldr, .xbar')) return; const q = zOf(ev); if (inside(q)) zSecPopup(Math.round(q.z / 10) * 10); });
   // przeciąganie granicy strefy zagęszczenia strzemion (dół / góra) – długość strefy zadana ręcznie, co 50 mm
   $$('.zdrag', svg).forEach(hd => hd.addEventListener('pointerdown', ev => {
     ev.preventDefault(); ev.stopPropagation(); const kz = hd.dataset.zd; hd.setPointerCapture(ev.pointerId);
@@ -8191,8 +8311,7 @@ function stirZonePopup(kz) {
       <div class="row"><label>Długość strefy u dołu</label>${selHTML('szB', opt(0, [300, 400, 500, 600, 700, 800, 1000, 1200, 1500, 2000], `auto (${fmt(T.zBotReq, 0)} mm)`), S.stir.zB)}<span></span></div>
       <div class="row"><label>Długość strefy u góry</label>${selHTML('szT', opt(0, [300, 400, 500, 600, 700, 800, 1000], `auto (${fmt(T.zTopReq, 0)} mm)`), S.stir.zT)}<span></span></div></div>
     <div class="hint keep">Wymagane (9.5.3(3), (4)): s ≤ s<sub>cl,tmax</sub> = ${fmt(T.scl, 0)} mm; przy stropach i w strefie zakładu s ≤ ${fmt(T.sclRed, 0)} mm na długości ≥ max(b, h) = ${fmt(T.zB0, 0)} mm${T.lapZone ? ` (u dołu – długość zakładu + 4⌀ = ${fmt(T.lapZone, 0)} mm)` : ''}. Teraz: dół ${fmt(T.zBot, 0)} mm co ${T.sRed}, środek co ${T.s}, góra ${fmt(T.zTop, 0)} mm co ${T.sRed}; ${T.sets} strzemion.${kz ? ` Kliknięta strefa: ${kz === 'bot' ? 'dolna' : kz === 'top' ? 'górna' : 'środkowa'}.` : ''}</div>`,
-    m => { const set = (k, v) => { S.stir[k] = v === 'auto' ? 'auto' : +v; changed(true); }; $('#szS', m).onchange = e => set('s', e.target.value); $('#szR', m).onchange = e => set('sRed', e.target.value); $('#szB', m).onchange = e => set('zB', e.target.value); $('#szT', m).onchange = e => set('zT', e.target.value); });
-  const pv = $('#modal .rbprev'); if (pv) pv.remove();
+    m => { const set = (k, v) => { S.stir[k] = v === 'auto' ? 'auto' : +v; changed(true); }; $('#szS', m).onchange = e => set('s', e.target.value); $('#szR', m).onchange = e => set('sRed', e.target.value); $('#szB', m).onchange = e => set('zB', e.target.value); $('#szT', m).onchange = e => set('zT', e.target.value); }, { noPrev: true });
   const sel = { bot: '#szB', top: '#szT', mid: '#szS' }[kz]; if (sel) setTimeout(() => hlg('#modal ' + sel), 50);
 }
 // długość zakładu prętów (auto – wymagana, albo zadana; mniejsza od wymaganej – warunek niespełniony)
@@ -8222,8 +8341,7 @@ function foundPopup() {
     bindOpt(m, 'fdC', v => { if (v !== null && v !== 'auto') { S.det.cF = v; changed(true); } }, { min: 20, max: 150, req: true });
     bindOpt(m, 'fdI', v => { S.det.inF = v; changed(true); }, { min: 100, max: 4000 });
     bindOpt(m, 'fdF', v => { S.det.footF = v; changed(true); }, { min: 0, max: 2000 });
-  });
-  const pv = $('#modal .rbprev'); if (pv) pv.remove();
+  }, { noPrev: true });
 }
 // góra słupa – strop / belka: grubość, szerokość (rysunek), zakończenie prętów (zakład / odgięcie)
 function slabPopup() {
@@ -8245,8 +8363,7 @@ function slabPopup() {
     const k = $('#sbK', m); if (k) k.onchange = e => { S.det.crank = e.target.value; changed(true); };
     const up = () => { const b = parseNum($('#sbUb', m).value), h = S.geom.shape === 'circ' ? b : parseNum($('#sbUh', m).value); if (!b && !h) S.upSec = null; else S.upSec = { shape: S.geom.shape === 'circ' ? 'circ' : S.geom.shape === 'rect' ? 'rect' : 'other', b: b || S.geom.b, h: h || S.geom.h, D: b || S.geom.D, name: 'słup wyżej' }; changed(true); };
     ['sbUb', 'sbUh'].forEach(id => { const i = $('#' + id, m); if (i) i.addEventListener('change', up); });
-  });
-  const pv = $('#modal .rbprev'); if (pv) pv.remove();
+  }, { noPrev: true });
 }
 // okno „Osie i kota wysokościowa” (jak w BelkaŻB 2.12–2.13): oznaczenia osi konstrukcyjnych przez środek słupa, rzędna podstawy słupa
 // [m n.p.m.] z poziomem ±0,000 (rzędna względna liczona w obie strony); koty: podstawa, spód i góra stropu – widok słupa, raport, DXF
@@ -8292,18 +8409,119 @@ function axLevPopup(focus) {
   const f = focus === 'lev' ? base : focus === 'ax' ? $('#axH', m) : null; if (f) setTimeout(() => { f.focus(); f.select && f.select(); }, 30);
 }
 U.axLevPopup = axLevPopup;
-function lapPopup() {
-  const A = R.anch;
-  miniPop('Zakład prętów podłużnych', () => `<div class="fields"><div class="row"><label>Długość zakładu l₀</label><div class="combo"><input id="lpL" value="${S.det.l0Man === 'auto' ? '' : esc(showNum(S.det.l0Man))}" placeholder="auto ${fmt(A.l0req, 0)}" autocomplete="off"><button tabindex="-1" data-list='["", 500, 600, 700, 800, 900, 1000, 1200, 1500]' aria-label="lista">▾</button></div><span class="unit">mm</span></div>
-      <div class="row wide"><label>Udział prętów łączonych w jednym przekroju</label>${selHTML('lpA', [['100', 'wszystkie pręty (α₆ = 1,5)'], ['50', '50% prętów (α₆ = 1,4)']], S.det.lap)}</div></div>
-    <div class="hint keep">Wymagane (8.7.3): l₀ = α₆·l<sub>b,rqd</sub> ≥ l<sub>0,min</sub> = max(0,3·α₆·l<sub>b,rqd</sub>; 15⌀; 200 mm) → <b>${fmt(A.l0req, 0)} mm</b> (${A.tension ? 'pręty rozciągane' : 'pręty ściskane'}, l<sub>b,rqd</sub> = ${fmt(A.lbrqd, 0)} mm). Puste pole – długość wymagana. Długość zakładu zmienia długości prętów startowych i strefę zagęszczenia strzemion.</div>`,
+function lapPopup(wh) {
+  // wartości odświeżane przy każdym przerysowaniu okna (po zmianie obliczenia są liczone od nowa)
+  let A = R.anch, cur = null; const key = wh === 'top' ? 'dTop' : wh === 'bot' && R.sched && R.sched.lapSt != null ? 'dSt' : null;
+  const upd0 = () => { A = R.anch; const sc = R.sched; cur = !sc ? null : key === 'dTop' ? sc.lapTop : key === 'dSt' ? sc.lapSt : null; };
+  miniPop(wh === 'top' ? 'Zakład prętów nad stropem' : wh === 'bot' ? 'Zakład prętów nad podstawą słupa' : 'Zakład prętów podłużnych', () => (upd0(), `<div class="fields"><div class="row"><label>Długość zakładu l₀</label><div class="combo"><input id="lpL" value="${S.det.l0Man === 'auto' ? '' : esc(showNum(S.det.l0Man))}" placeholder="auto ${fmt(A.l0req, 0)}" autocomplete="off"><button tabindex="-1" data-list='["", 500, 600, 700, 800, 900, 1000, 1200, 1500]' aria-label="lista">▾</button></div><span class="unit">mm</span></div>
+      <div class="row wide"><label>Udział prętów łączonych w jednym przekroju</label>${selHTML('lpA', [['100', 'wszystkie pręty (α₆ = 1,5)'], ['50', '50% prętów (α₆ = 1,4)']], S.det.lap)}</div>
+      ${key ? `<div class="row"><label>${key === 'dTop' ? 'Wypust nad stropem' : 'Wypust prętów startowych'} – przedłużenie (+) / skrócenie (−)</label><input class="txt" id="lpD" value="${S.det[key] ? S.det[key] : ''}" placeholder="0" inputmode="decimal" autocomplete="off"><span class="unit">mm</span></div>` : ''}</div>
+    ${key ? `<div class="hint keep">W tym miejscu: zakład <b>${fmt(cur, 0)} mm</b> = l₀ ${S.det[key] ? (S.det[key] > 0 ? '+ ' : '− ') + Math.abs(S.det[key]) + ' mm' : ''}${cur < A.l0req - 0.5 ? ' – <span style="color:var(--fail)">krótszy od wymaganego</span>' : ''}. Pełne wymiary pręta: kliknij pręt na rysunku lub w wyciągach.</div>` : ''}
+    <div class="hint keep">Wymagane (8.7.3): l₀ = α₆·l<sub>b,rqd</sub> ≥ l<sub>0,min</sub> = max(0,3·α₆·l<sub>b,rqd</sub>; 15⌀; 200 mm) → <b>${fmt(A.l0req, 0)} mm</b> (${A.tension ? 'pręty rozciągane' : 'pręty ściskane'}, l<sub>b,rqd</sub> = ${fmt(A.lbrqd, 0)} mm). Puste pole – długość wymagana. Długość zakładu zmienia długości prętów startowych i strefę zagęszczenia strzemion.</div>`),
     m => { const inp = $('#lpL', m); const ap = fin => { const raw = inp.value.trim(); if (raw === '') { if (S.det.l0Man !== 'auto') { S.det.l0Man = 'auto'; changed(false); } inp.classList.remove('bad'); return; } const v = parseNum(raw), bad = v === null || v < 100 || v > 5000; inp.classList.toggle('bad', bad); if (bad) return; if (fin && v !== S.det.l0Man) { S.det.l0Man = v; changed(false); } };
       inp.addEventListener('change', () => ap(true)); inp.addEventListener('keydown', e => { if (e.key === 'Enter') ap(true); });
       inp.nextElementSibling.addEventListener('mousedown', e => { e.preventDefault(); openList(inp.nextElementSibling); });
       inp.dataset.k = 'det.l0Man'; inp.dataset.min = '100'; inp.dataset.max = '5000';
-      $('#lpA', m).onchange = e => { S.det.lap = e.target.value; changed(false); }; });
-  const pv = $('#modal .rbprev'); if (pv) pv.remove();
+      $('#lpA', m).onchange = e => { S.det.lap = e.target.value; changed(false); };
+      const dI = $('#lpD', m); if (dI) { const apD = () => { const t = dI.value.trim().replace(/−/g, '-'), v = t === '' ? 0 : parseNum(t), bad = v === null || Math.abs(v) > 5000; dI.classList.toggle('bad', bad); if (!bad && Math.round(v) !== (S.det[key] || 0)) { S.det[key] = Math.round(v); changed(false); } }; dI.addEventListener('change', apD); dI.addEventListener('keydown', e => { if (e.key === 'Enter') apD(); }); } }, { noPrev: true });
 }
+// okno „Wymiary pręta” (jak w BelkaŻB): średnica prętów podłużnych, odcinek prosty (długość osiowa), koniec dolny i górny
+// (zakład / odgięcie / stopka), przedłużenie (+) / skrócenie (−) wypustu, długość rozwinięta ≤ L_max; focusEnd: 'B' – koniec dolny, 'T' – górny
+function replaceDia(d0, d1) {
+  const rb = S.reb; if (d0 === d1) return;
+  if (rb.dc === d0) rb.dc = d1; if (rb.dm === d0) rb.dm = d1; if (rb.dci === d0) rb.dci = d1;
+  if (rb.fc) Object.values(rb.fc).forEach(f => { if (!f) return; if (f.d === d0) f.d = d1; if (f.d2 === d0) f.d2 = d1; if (f.L2 && f.L2.d === d0) f.L2.d = d1; });
+  if (rb.edge) Object.values(rb.edge).forEach(e => { if (e && e.d === d0) e.d = d1; });
+}
+function barPopup(pos, focusEnd) {
+  const sc = R && R.sched; if (!sc) return;
+  const r0 = sc.rows.find(r => String(r.pos) === String(pos)); if (!r0 || !['main', 'start', 'startUp'].includes(r0.kind)) return;
+  const A = R.anch, det = S.det, m = $('#modal'), isSt = r0.kind === 'start', isUp = r0.kind === 'startUp', cont = det.top === 'cont';
+  const Lmax = det.Lmax > 0 ? det.Lmax * 1000 : Infinity, c = R.cov.cnom, dt = R.lay.dt;
+  const nm = r0.name.replace(/ \(odgięte\)$/, ''), twin = sc.rows.filter(r => ['main', 'start', 'startUp'].includes(r.kind) && r.d === r0.d);
+  // stan roboczy okna (zastosowany dopiero przyciskiem Zastosuj)
+  const W = { d: r0.d, top: cont ? (det.crank === 'off' ? 'straight' : 'crank') : 'anch', base: det.base, dTop: det.dTop || 0, dSt: det.dSt || 0,
+    leg: det.legTop, foot: det.footF === 'auto' ? 'auto' : (+det.footF > 0 ? 'bend' : 'none'), footV: det.footF !== 'auto' && +det.footF > 0 ? det.footF : (r0.footAuto || r0.leg || 200), inF: det.inF };
+  const lapNow = (k, dv) => Math.max(0, A.l0 + dv), c10 = v => Math.ceil(v / 10 - 1e-9) * 10, kOn = () => !isSt && !isUp && W.top === 'crank' && R.crank && R.crank.ek > 0;
+  const legAuto = r0.legAuto || Math.max(12 * r0.d, 150);
+  const devLen = () => {
+    if (isSt) { const inF = W.inF !== 'auto' && W.inF > 0 ? Math.min(W.inF, det.hF - det.cF - 20) : r0.inFAuto, foot = W.foot === 'auto' ? r0.footAuto : W.foot === 'bend' ? W.footV : 0;
+      return c10(inF + lapNow('st', W.dSt) + (det.kicker || 0) + foot); }
+    if (isUp) return c10(A.lbd + det.hTop + lapNow('top', W.dTop));
+    if (W.top === 'anch') return c10(R.g.L + det.hTop - c - dt - r0.d + (W.leg !== 'auto' && W.leg >= 0 ? W.leg : legAuto));
+    if (kOn()) return c10(R.crank.z0 + Math.hypot(R.crank.lk, R.crank.ek) + lapNow('top', W.dTop));
+    return c10(R.g.L + det.hTop + lapNow('top', W.dTop));
+  };
+  const straightAuto = () => isSt ? (r0.inF + A.l0 + (det.kicker || 0)) : isUp ? A.lbd + det.hTop + A.l0 : (W.top === 'anch' ? R.g.L + det.hTop - c - dt - r0.d : (kOn() ? c10(R.crank.z0 + Math.hypot(R.crank.lk, R.crank.ek) + A.l0) : R.g.L + det.hTop + A.l0));
+  const lapInfo = (wh, dv) => { const v = lapNow(wh, dv), bad = v < A.l0req - 0.5;
+    return `${wh === 'st' ? 'wypust nad fundamentem (zakład z prętami słupa)' : 'wypust nad stropem (zakład z prętami słupa wyżej)'}: automatycznie ${fmt(A.l0, 0)} mm (wymagane l₀ = ${fmt(A.l0req, 0)} mm) → po zmianie ≈ <b>${fmt(v, 0)}</b> mm${bad ? ' <span style="color:var(--fail)">✖ krótszy od wymaganego – zaznaczone w Podsumowaniu</span>' : ''}.`; };
+  const dxHTML = (wh, key) => `<div class="zg"><span>przedłużenie (+) / skrócenie (−) o</span><input class="txt" data-bdx="${key}" value="${W[key] ? W[key] : ''}" placeholder="0" inputmode="decimal" spellcheck="false" autocomplete="off"><span>mm</span></div><p class="hint keep" data-bdxi="${key}">${lapInfo(wh, W[key])}</p>`;
+  const endBot = () => {
+    if (focusEnd && focusEnd !== 'B') return '';
+    if (isSt) return `<div class="zl ${focusEnd === 'B' ? 'focus' : ''}"><h5>Koniec dolny – w fundamencie</h5>
+      <div class="zg"><select data-bm="foot"><option value="auto" ${W.foot === 'auto' ? 'selected' : ''}>automatycznie – stopka max(15⌀; 200 mm) = ${fmt(r0.footAuto, 0)} mm</option><option value="bend" ${W.foot === 'bend' ? 'selected' : ''}>stopka (odgięcie poziome)</option><option value="none" ${W.foot === 'none' ? 'selected' : ''}>pręt prosty – bez stopki</option></select>
+      ${W.foot === 'bend' ? `<input class="txt" data-bl="foot" value="${esc(showNum(W.footV))}" spellcheck="false" autocomplete="off"><span>mm</span>` : `<span class="hint keep" style="margin:0">obecnie: ${r0.leg > 0 ? `stopka ${fmt(r0.leg, 0)} mm` : 'prosty'}</span>`}</div>
+      <div class="zg"><span>zagłębienie w fundamencie</span><input class="txt" id="bInF" value="${W.inF !== 'auto' ? esc(showNum(W.inF)) : ''}" placeholder="auto ${fmt(r0.inFAuto, 0)}" inputmode="decimal" spellcheck="false" autocomplete="off"><span>mm</span><span class="hint keep" style="margin:0">≤ h<sub>F</sub> − c<sub>F</sub> − 20 = ${fmt(det.hF - det.cF - 20, 0)} mm</span></div>
+      <p class="hint keep">Wymagane zakotwienie l<sub>bd</sub> = ${fmt(A.lbd, 0)} mm ${r0.inF >= A.lbd ? '≤' : '<span style="color:var(--fail)">&gt;</span>'} zagłębienie ${fmt(r0.inF, 0)} mm (8.4.4)${r0.inF < A.lbd ? ' – zwiększ wysokość fundamentu lub zmniejsz średnicę' : ''}. Stopka opiera pręty na siatce dolnej fundamentu (montaż); przy prętach ściskanych odgięcie nie skraca zakotwienia (8.4.1(2)).</p></div>`;
+    if (isUp) return `<div class="zl ${focusEnd === 'B' ? 'focus' : ''}"><h5>Koniec dolny – w słupie niższym</h5><p class="hint keep">Pręty startowe słupa wyżej zakotwione w słupie dolnym na długości l<sub>bd</sub> = ${fmt(A.lbd, 0)} mm poniżej stropu (zmiana przekroju słupa wyżej &gt; 75 mm na stronę – zamiast odgięcia).</p></div>`;
+    const st = sc.rows.find(r => r.kind === 'start' && r.d === r0.d) || sc.rows.find(r => r.kind === 'start');
+    return `<div class="zl ${focusEnd === 'B' ? 'focus' : ''}"><h5>Koniec dolny – podstawa słupa</h5>
+      <div class="zg"><select data-bm="base"><option value="found" ${W.base === 'found' ? 'selected' : ''}>fundament – zakład z prętami startowymi</option><option value="col" ${W.base === 'col' ? 'selected' : ''}>słup kondygnacji niższej – zakład z jego prętami nad stropem</option></select></div>
+      <p class="hint keep">obecnie: prosty, od podstawy słupa (z = 0)${W.base === 'found' && st ? `; zakład z prętami startowymi poz. ${st.pos} na długości ${fmt(st.lapSt != null ? st.lapSt : A.l0, 0)} mm` : `; zakład z prętami słupa niższego l₀ = ${fmt(A.l0, 0)} mm`}.${W.base === 'found' && st ? ` <a href="#" data-bgo="${st.pos}">Wymiary prętów startowych…</a>` : ''}</p></div>`;
+  };
+  const endTop = () => {
+    if (focusEnd && focusEnd !== 'T') return '';
+    if (isSt) return `<div class="zl ${focusEnd === 'T' ? 'focus' : ''}"><h5>Koniec górny – nad fundamentem</h5>${dxHTML('st', 'dSt')}</div>`;
+    if (isUp) return `<div class="zl ${focusEnd === 'T' ? 'focus' : ''}"><h5>Koniec górny – w słupie wyżej</h5>${dxHTML('top', 'dTop')}</div>`;
+    const ck = R.crank;
+    return `<div class="zl ${focusEnd === 'T' ? 'focus' : ''}"><h5>Koniec górny – strop / belka nad słupem (h = ${det.hTop} mm)</h5>
+      <div class="zg"><select data-bm="top"><option value="crank" ${W.top === 'crank' ? 'selected' : ''}>zakład z prętami słupa wyżej – odgięte w węźle 1:6 (butelkowanie)</option><option value="straight" ${W.top === 'straight' ? 'selected' : ''}>zakład z prętami słupa wyżej – pręty proste</option><option value="anch" ${W.top === 'anch' ? 'selected' : ''}>ostatnia kondygnacja – zakotwienie w stropie, odgięcie do wnętrza</option></select></div>
+      ${W.top === 'anch' ? `<div class="zg"><span>ramię odgięcia w stropie</span><input class="txt" data-bl="leg" value="${W.leg !== 'auto' ? esc(showNum(W.leg)) : ''}" placeholder="auto ${fmt(legAuto, 0)}" inputmode="decimal" spellcheck="false" autocomplete="off"><span>mm</span></div>
+        <p class="hint keep">Pręt kończy się pod zbrojeniem stropu (otulina ${fmt(c, 0)} mm + strzemię ⌀${dt}); ramię automatycznie max(12⌀; 150 mm; l<sub>bd</sub> − (h − c)) = ${fmt(legAuto, 0)} mm; φ<sub>m</sub> = ${fmt(E.mandrelMin(r0.d), 0)} mm (tab. 8.1N).</p>`
+        : `<p class="hint keep">obecnie: ${r0.shape === 'K' && ck ? `odgięcie 1:6 – odsunięcie e<sub>k</sub> = ${fmt(ck.ek, 0)} mm na długości ${fmt(ck.lk, 0)} mm, dalej prosty` : 'prosty'}${W.top === 'crank' && ck && ck.off ? ' (zmiana zastosowana po kliknięciu Zastosuj)' : ''}.</p>${dxHTML('top', 'dTop')}`}</div>`;
+  };
+  const infoHTML = () => { const dl = devLen(), over = dl > Lmax + 1;
+    return over ? `✖ Długość rozwinięta ${fmt(dl, 0)} mm > L<sub>max</sub> = ${fmt(Lmax, 0)} mm – pręt trzeba podzielić zakładem albo skrócić (zaznaczone w Podsumowaniu).` : `✔ Długość rozwinięta (prosty + odgięcia) ≈ ${fmt(dl, 0)} mm ≤ L<sub>max</sub> = ${isFinite(Lmax) ? fmt(Lmax, 0) + ' mm' : 'bez ograniczeń'}`; };
+  const draw = () => {
+    const over = devLen() > Lmax + 1, sa = straightAuto();
+    m.innerHTML = `<div class="dlg barpop"><h3>${focusEnd ? `Zakończenie pręta – ${esc(nm)}, koniec ${focusEnd === 'B' ? 'dolny' : 'górny'}` : `Wymiary pręta – ${esc(nm)}`}</h3>
+      <p class="hint">Pozycje: ${twin.map(r => `${r.pos} (${r.n}⌀${r.d})`).join(', ')}. Wymiary osiowe [mm]; odgięcia – wymiar zewnętrzny od osi pręta. Pręty startowe mają średnicę prętów słupa.</p>
+      ${focusEnd ? '' : `<div class="zl"><h5>Średnica</h5><div class="zg"><span>pręty podłużne: ${r0.n} ×</span><select id="bDia">${E.BAR_DIAS.filter(d => d >= 12).map(d => `<option value="${d}" ${d === W.d ? 'selected' : ''}>⌀${d}</option>`).join('')}</select></div>
+        <p class="hint">Zmiana średnicy zmienia wszystkie pręty ⌀${r0.d} w przekroju (narożne i pośrednie) oraz pręty startowe; minimum ⌀<sub>min</sub> = 12 mm (9.5.2(1)). Nośność i otulina są przeliczane od nowa.</p></div>
+        <div class="zl"><h5>Odcinek prosty</h5><div class="zg"><span>${kOn() ? 'długość osiowa (z odgięciem 1:6)' : 'długość osiowa'}</span><input class="txt" id="bLen" value="${(isSt ? W.dSt : W.dTop) && (isSt || W.top !== 'anch') ? String(Math.round(sa + (isSt ? W.dSt : W.dTop))) : ''}" placeholder="auto ${fmt(sa, 0)}" ${!isSt && W.top === 'anch' ? 'disabled' : ''} spellcheck="false" autocomplete="off"><span>mm</span><span class="hint keep" style="margin:0">${!isSt && W.top === 'anch' ? 'wynika z wysokości słupa i stropu' : 'puste – automatycznie; zmienia wypust (zakład) u góry'}</span></div></div>`}
+      ${endBot()}${endTop()}
+      <div class="${over ? 'iss' : 'okm'}" id="bInfo">${infoHTML()}</div>
+      <p class="hint">Gięcie na trzpieniu φ<sub>m</sub> = ${fmt(E.mandrelMin(r0.d), 0)} mm (tab. 8.1N). Zakład krótszy od wymaganego l₀ oraz pręt dłuższy od L<sub>max</sub> = ${det.Lmax} m są sprawdzane w Podsumowaniu.</p>
+      <div class="dbtn"><button class="btn" id="bRst">Przywróć automatyczne</button><span class="sp"></span><button class="btn" id="bCancel">Anuluj</button><button class="btn pri" id="bOk">Zastosuj</button></div></div>`;
+    m.style.display = 'flex'; popRedraw = null;
+    const upd = () => { const bi = $('#bInfo', m), ov = devLen() > Lmax + 1; bi.className = ov ? 'iss' : 'okm'; bi.innerHTML = infoHTML(); };
+    $$('[data-bm]', m).forEach(el => el.onchange = () => { const k = el.dataset.bm; if (k === 'foot') W.foot = el.value; else if (k === 'top') W.top = el.value; else W.base = el.value; draw(); });
+    $$('[data-bl]', m).forEach(el => el.addEventListener('input', () => { const raw = el.value.trim(), v = parseNum(raw), k = el.dataset.bl;
+      if (k === 'leg' && raw === '') { W.leg = 'auto'; el.classList.remove('bad'); upd(); return; }
+      const bad = v === null || v < (k === 'foot' ? 50 : 0) || v > 3000; el.classList.toggle('bad', bad); if (bad) return; if (k === 'foot') W.footV = Math.round(v); else W.leg = Math.round(v); upd(); }));
+    $$('[data-bdx]', m).forEach(el => el.addEventListener('input', () => { const t = el.value.trim().replace(/−/g, '-'), v = t === '' ? 0 : parseNum(t), k = el.dataset.bdx, bad = v === null || Math.abs(v) > 5000; el.classList.toggle('bad', bad); if (bad) return;
+      W[k] = Math.round(v); const out = $(`[data-bdxi="${k}"]`, m); if (out) out.innerHTML = lapInfo(k === 'dSt' ? 'st' : 'top', W[k]);
+      const li = $('#bLen', m); if (li && !li.disabled) li.value = W[k] ? String(Math.round(straightAuto() + W[k])) : ''; upd(); }));
+    const li = $('#bLen', m); if (li) li.addEventListener('input', () => { const raw = li.value.trim(), v = parseNum(raw), bad = raw !== '' && (v === null || v < 300 || v > 30000); li.classList.toggle('bad', bad); if (bad) return;
+      const k = isSt ? 'dSt' : 'dTop'; W[k] = raw === '' ? 0 : Math.round(v - straightAuto()); const dx = $(`[data-bdx="${k}"]`, m); if (dx) { dx.value = W[k] ? W[k] : ''; dx.classList.remove('bad'); } const out = $(`[data-bdxi="${k}"]`, m); if (out) out.innerHTML = lapInfo(isSt ? 'st' : 'top', W[k]); upd(); });
+    const inF = $('#bInF', m); if (inF) inF.addEventListener('input', () => { const raw = inF.value.trim(), v = parseNum(raw), bad = raw !== '' && (v === null || v < 100 || v > 4000); inF.classList.toggle('bad', bad); if (bad) return; W.inF = raw === '' ? 'auto' : Math.round(v); upd(); });
+    const dS = $('#bDia', m); if (dS) dS.onchange = () => { W.d = +dS.value; };
+    const go = $('[data-bgo]', m); if (go) go.onclick = ev => { ev.preventDefault(); barPopup(go.dataset.bgo); };
+    $$('input', m).forEach(el => el.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#bOk', m).click(); } }));
+    $('#bCancel', m).onclick = closeModal;
+    $('#bRst', m).onclick = () => { if (isSt) { det.dSt = 0; det.footF = 'auto'; det.inF = 'auto'; } else { det.dTop = 0; det.legTop = 'auto'; if (cont) det.crank = 'auto'; } closeModal(); changed(true); };
+    $('#bOk', m).onclick = () => {
+      if ($$('input.bad', m).length) { const b = $('input.bad', m); b.focus(); return; }
+      if (isSt) { det.dSt = W.dSt; det.footF = W.foot === 'auto' ? 'auto' : W.foot === 'none' ? 0 : W.footV; det.inF = W.inF; }
+      else if (isUp) det.dTop = W.dTop;
+      else { det.base = W.base; if (W.top === 'anch') { det.top = 'anch'; det.legTop = W.leg; } else { det.top = 'cont'; det.crank = W.top === 'straight' ? 'off' : 'auto'; det.dTop = W.dTop; } }
+      if (W.d !== r0.d) replaceDia(r0.d, W.d);
+      closeModal(); changed(true);
+    };
+  };
+  draw();
+}
+U.barPopup = barPopup;
 // widok przestrzenny zbrojenia słupa (canvas): beton (półprzezroczysty), pręty podłużne, pręty startowe, strzemiona i szpilki
 function draw3D(cv) {
   const g = R.g, lay = R.lay, T = R.ties, A = R.anch, det = S.det, cov = R.cov, ctx = cv.getContext('2d'), W = cv.width, H = cv.height, dpr = window.devicePixelRatio || 1;
@@ -8312,7 +8530,8 @@ function draw3D(cv) {
   const COL = dark ? { main: '#c9d4e6', start: '#7fa3e0', tie: '#e08a8a', pin: '#e6a35a' } : { main: '#1d2a3f', start: '#1d5bb8', tie: '#a04848', pin: '#b5651d' };
   const L = g.L, hTop = det.hTop, found = det.base === 'found', cont = det.top === 'cont';
   const bw = g.round ? g.D : g.b, bh = g.round ? g.D : g.h;
-  const zTop = L + hTop + (cont ? A.l0 : 0), zBot = found ? -det.hF : -Math.min(400, A.l0 * 0.4);
+  const lT = R.sched && R.sched.lapTop != null ? R.sched.lapTop : A.l0, lS = R.sched && R.sched.lapSt != null ? R.sched.lapSt : A.l0;
+  const zTop = L + hTop + (cont ? lT : 0), zBot = found ? -det.hF : -Math.min(400, A.l0 * 0.4);
   // współrzędne: [x (wzdłuż b), z (wysokość), y (wzdłuż h)]
   const lines = [], polys = [];
   const box = (x0, x1, z0, z1, y0, y1, kind) => { const c = [[x0, z0, y0], [x1, z0, y0], [x1, z1, y0], [x0, z1, y0], [x0, z0, y1], [x1, z0, y1], [x1, z1, y1], [x0, z1, y1]]; [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]].forEach(f => polys.push({ f: f.map(i => c[i]), kind })); };
@@ -8351,7 +8570,7 @@ function draw3D(cv) {
     } else if (!cont && main.leg) bend3([[b.x, 0, b.y], [b.x, zEnd, b.y], [b.x + ux * main.leg, zEnd, b.y + uy * main.leg]], E.mandrelMin(b.d) / 2 + b.d / 2, COL.main, w);
     else lines.push([[b.x, 0, b.y], [b.x, zEnd, b.y], COL.main, w]);
     const sx = b.x + ux * b.d * 1.05, sy = b.y + uy * b.d * 1.05;
-    if (found && start) { const zb = -(det.hF - det.cF - 20); bend3([[sx, A.l0, sy], [sx, zb, sy], [sx - ux * start.leg, zb, sy - uy * start.leg]], E.mandrelMin(start.d) / 2 + start.d / 2, COL.start, w); }
+    if (found && start) { const zb = -(det.hF - det.cF - 20); bend3([[sx, lS, sy], [sx, zb, sy], [sx - ux * start.leg, zb, sy - uy * start.leg]], E.mandrelMin(start.d) / 2 + start.d / 2, COL.start, w); }
     else lines.push([[sx, zBot, sy], [sx, A.l0, sy], COL.start, w]);
   });
   // strzemiona i szpilki – rzeczywisty kształt (jak w BelkaŻB 2.18): naroża zaokrąglone promieniem osi gięcia (φ_m/2 + ⌀/2, tab. 8.1N),
@@ -8518,12 +8737,12 @@ function renderSummary(el) {
   if (nF.length) html += `<div class="failnav">Niespełnione warunki: ${nF.map(x => `<button class="goto" data-goto2="${c.indexOf(x)}" title="Przejdź do miejsca, którego dotyczy warunek">${sym(x.name)}</button>`).join('')}</div>`;
   const ticks = S.meta.ticks || {};
   html += `<div class="tickbar"><span id="tickCnt">Odhaczono: <b>${c.filter(x => ticks[ckKey(x)]).length}</b> z ${c.length}</span><button class="btn sm" id="tickOk">Odhacz spełnione</button><button class="btn sm" id="tickClr">Wyczyść znaczniki</button><span class="hint keep">Znaczniki zmieniają się same: warunek spełniony – zaznaczony, niespełniony – odznaczony. Kliknij numer punktu normy – objaśnienie; warunek lub pasek – jak obliczono; „pokaż →” – miejsce do zmiany.</span></div>`;
-  html += `<div class="tscroll"><table class="ctab"><thead><tr><th class="tk">✓</th><th>Sprawdzenie</th><th>Punkt normy</th><th style="text-align:right">Warunek</th><th>Wykorzystanie</th><th>Status</th><th class="nt">Uwagi</th></tr></thead><tbody>`;
+  html += `<div class="tscroll"><table class="ctab"><thead><tr><th class="tk" title="Sprawdzone">✓</th><th>Sprawdzenie</th><th>PN-EN 1992-1-1</th><th style="text-align:right">Warunek</th><th>Wykorzystanie</th><th>Status</th><th class="nt">Uwagi</th></tr></thead><tbody>`;
   let grp = '';
   c.forEach((x, i) => {
     if (x.grp !== grp) { grp = x.grp; html += `<tr class="g"><td colspan="7">${esc(grp)}</td></tr>`; }
     const on = !!ticks[ckKey(x)];
-    html += `<tr class="${on ? 'done' : ''}" data-ci="${i}"><td class="tk"><input type="checkbox" data-tick="${i}" ${on ? 'checked' : ''}></td><td>${sym(x.name)}</td><td class="ref"><button class="nref" data-ref="${i}">${esc(x.ref)}</button></td><td class="val xclick">${ckCond(x)}</td><td class="bar xclick" style="white-space:nowrap">${utilBar(x)}</td><td class="stc"><span class="st ${x.status}">${STL[x.status]}</span>${x.status === 'fail' || x.status === 'warn' ? `<button class="goto" data-goto="${i}" title="Przejdź do miejsca, którego dotyczy warunek – z podświetleniem, co zmienić">pokaż →</button>` : ''}</td><td class="nt">${sym(x.note || '')}</td></tr>`;
+    html += `<tr class="${on ? 'done' : ''}" data-ci="${i}"><td class="tk"><input type="checkbox" data-tick="${i}" ${on ? 'checked' : ''}></td><td>${sym(x.name)}</td><td class="ref"><button class="nref" data-ref="${i}">${esc(x.ref)}</button></td><td class="val xclick">${ckCond(x)}</td><td class="bar xclick" style="white-space:nowrap">${utilBar(x)}</td><td class="stc"><span class="st ${x.status}">${STL[x.status]}</span>${x.status === 'fail' || x.status === 'warn' ? `<button class="goto" data-goto="${i}" title="Przejdź do miejsca, którego dotyczy warunek – z podświetleniem, co zmienić">pokaż →</button>` : ''}</td><td class="nt">${x.note ? exDetails(sym(x.note)) : ''}</td></tr>`;
   });
   html += `</tbody></table></div>`;
   el.innerHTML = html;
@@ -8676,7 +8895,7 @@ U.explainRowPopup = explainRowPopup;
 // klik w wiersz tabeli wyników (.xres) – jak obliczono
 document.addEventListener('click', e => {
   if (!R || !R.checks) return;
-  const tr = e.target.closest && e.target.closest('.xres tr'); if (!tr || tr.classList.contains('xclick') || tr.dataset.face || tr.dataset.selc || tr.dataset.openload) return;
+  const tr = e.target.closest && e.target.closest('.xres tr'); if (!tr || tr.classList.contains('xclick') || tr.classList.contains('clk') || tr.dataset.face || tr.dataset.selc || tr.dataset.openload) return;
   if (e.target.closest('input, select, button, a, .nref, .nlink, textarea, svg')) return;
   if (tr.querySelector('input, select, textarea') || !tr.querySelector('td')) return;
   if (tr.closest('#p-sum') || tr.closest('.dlg.expl')) return;
@@ -8806,7 +9025,7 @@ const repStatic = () => { const h = window.SZR.buildStatic(R, S); return S.meta.
 function renderReport(el) {
   if (!R || R.errors.length) { el.innerHTML = errBox(); return; }
   const mode = repMode();
-  const tools = `<div class="rtools"><div class="seg">${[['full', 'Raport pełny'], ['static', 'Dane, obciążenia i kombinacje'], ['own', 'Raport własny']].map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-rm="${k}">${l}</button>`).join('')}</div><label class="chk sm" style="margin:0 6px" title="Numery punktów, tablic, rysunków i wzorów normy w raporcie (domyślnie bez – zostają numery wzorów kombinacji PN-EN 1990)"><input type="checkbox" id="rpRefs" ${S.meta.repRefs ? 'checked' : ''}><span>odnośniki do normy</span></label><span style="flex:1"></span><button class="btn" id="rpHtml">Zapisz raport HTML…</button><button class="btn" id="rpOdt">Zapisz .odt (edytowalny)…</button><button class="btn pri" id="rpPrint">Drukuj / zapisz PDF</button></div>`;
+  const tools = `<div class="rtools"><div class="seg">${[['full', 'Raport pełny', 'Pełny tok obliczeń: dane, materiały, otulina, obciążenia, siły wewnętrzne, smukłość, nośność, ścinanie, SGU, konstrukcja i zbrojenie'], ['static', 'Statyka', 'Dane, obciążenia, kombinacje i siły wewnętrzne (bez wymiarowania)'], ['own', 'Raport własny', 'Raport do edycji w programie – tekst, rysunki i tabele z raportu pełnego']].map(([k, l, t]) => `<button class="${mode === k ? 'on' : ''}" data-rm="${k}" title="${t}">${l}</button>`).join('')}</div><label class="chk sm" style="margin:0 6px" title="Numery punktów, tablic, rysunków i wzorów normy w raporcie (domyślnie bez – zostają numery wzorów kombinacji PN-EN 1990)"><input type="checkbox" id="rpRefs" ${S.meta.repRefs ? 'checked' : ''}><span>odnośniki do normy</span></label><span style="flex:1"></span><button class="btn" id="rpHtml">Zapisz raport HTML…</button><button class="btn" id="rpOdt">Zapisz .odt (edytowalny)…</button><button class="btn pri" id="rpPrint">Drukuj / zapisz PDF</button></div>`;
   if (mode === 'own') { el.innerHTML = tools + ownToolsHTML() + `<div id="ownrep" contenteditable="true" spellcheck="true">${S.meta.own || repFull()}</div>`; bindOwn(el); }
   else el.innerHTML = tools + `<div id="report">${repBuild()}</div>`;
   $$('[data-rm]', el).forEach(b => b.onclick = () => { S.meta.repMode = b.dataset.rm; dirty = true; autosave(); renderReport(el); });
@@ -9090,7 +9309,7 @@ async function cloudDelete(id) {
 
 function about() {
   const m = $('#modal');
-  m.innerHTML = `<div class="dlg"><h3>SłupŻB 1.8 – słupy żelbetowe wg Eurokodu 2</h3>
+  m.innerHTML = `<div class="dlg"><h3>SłupŻB 1.9 – słupy żelbetowe wg Eurokodu 2</h3>
   <p>Wymiarowanie i sprawdzanie słupów żelbetowych wg PN-EN 1992-1-1 (parametry krajowe wg Załącznika Krajowego PL: γ<sub>c</sub> = 1,4, γ<sub>s</sub> = 1,15, α<sub>cc</sub> = 1,0, ⌀<sub>min</sub> = 12 mm), kombinacje wg PN-EN 1990, odporność ogniowa wg PN-EN 1992-1-2 (metoda A).</p>
   <ul>
   <li><b>Przekroje</b> – prostokątne b × h, okrągłe ⌀D, pierścieniowe ⌀D × t (jedna lub dwie warstwy prętów), teowe (T) i kątowe (L); pręty narożne i pośrednie o różnych średnicach, strzemiona dla każdego prostokąta składowego, szpilki z warunku 9.5.3(6); dla T i L nośność w płaszczyźnie z osią obojętną obróconą (drugi moment = 0) i osie główne bezwładności.</li>

@@ -171,9 +171,9 @@ function defaultState() {
     },
     sec2: { method: 'nc', imp: 'theta', ei: '', c: '10', creep: 'calc', nsVar: 'full', V2: true, biax: '539', e0: true },
     sls: { RH: 50, t0: 28, cem: 'N', phiSel: 'auto', phi: 2.0, check: true },
-    reb: { nb: 3, nh: 3, dc: 16, dm: 16, nc: 8, nci: 0, dci: 0, sMax: 200, set: false, pf: false, fc: null, edge: {} },
+    reb: { nb: 3, nh: 3, dc: 16, dm: 16, nc: 8, nci: 0, dci: 0, sMax: 200, set: false, pf: false, fc: null, edge: {}, sameD: true, vibOn: false, vib: 50 },
     stir: { d: 'auto', s: 'auto', pins: 'auto', hookA: 135, kind: 'pins', rk: 'hoop', man: false, pcs: [], pinD: '', pinHook: '', ext: 'auto', pinExt: 'auto', alt: true, b350: true },
-    det: { base: 'found', top: 'cont', hTop: 300, hF: 800, cF: 50, lap: '100', sigma: 'fyd', Lmax: 12, kicker: 0 },
+    det: { base: 'found', top: 'cont', hTop: 300, hF: 800, cF: 50, lap: '100', sigma: 'fyd', Lmax: 12, kicker: 0, dTop: 0, dSt: 0 },
     fire: { R: '-', side: 'more', eta: 0.7, muSel: 'auto', mu: 0.7, l0fiK: 0.7 },
     coef: { gc: 1.4, gs: 1.15, gcE: 1.2, acc: 1.0, act: 1.0, k1: 0.6, k2: 0.45, k3: 0.8, phiMin: 12, eMaxFi: 0.15 },
   };
@@ -350,6 +350,8 @@ function normalize(S0) {
   dt.sigma = dt.sigma === 'actual' ? 'actual' : 'fyd';
   dt.l0Man = (dt.l0Man === 'auto' || dt.l0Man === '' || dt.l0Man == null || !isFinite(+dt.l0Man)) ? 'auto' : Math.max(0, +dt.l0Man);
   dt.crank = dt.crank === 'off' ? 'off' : 'auto';
+  // przedłużenie (+) / skrócenie (−) wypustu prętów nad stropem (dTop) i prętów startowych nad fundamentem (dSt) – okno „Wymiary pręta”
+  ['dTop', 'dSt'].forEach(k => { dt[k] = clamp(Math.round(num(dt[k], 0)), -5000, 5000); });
   S.upSec = S.upSec && typeof S.upSec === 'object' ? { shape: S.upSec.shape === 'circ' ? 'circ' : S.upSec.shape === 'rect' ? 'rect' : 'other', b: num(S.upSec.b, 0), h: num(S.upSec.h, 0), D: num(S.upSec.D, 0), name: String(S.upSec.name || '') } : null;
   ['legTop', 'footF', 'inF', 'bF', 'bTop'].forEach(k => { dt[k] = (dt[k] === 'auto' || dt[k] === '' || dt[k] == null || !isFinite(+dt[k])) ? 'auto' : Math.max(0, +dt[k]); });
   // osie konstrukcyjne (oznaczenia osi przechodzących przez środek słupa) i kota wysokościowa podstawy słupa [m n.p.m.] (jak w BelkaŻB 2.12–2.13)
@@ -1792,9 +1794,11 @@ function schedule(S, g, lay, cov, anch, ties, crank) {
   const dias = Object.keys(groups).map(Number).sort((a, b) => b - a);
   let pos = 0;
   const bendLeg = d => Math.max(12 * d, 150);
+  // wypust nad stropem (zakład z prętami słupa wyżej) i prętów startowych nad fundamentem: l₀ ± zmiana zadana ręcznie
+  const lapTop = Math.max(0, anch.l0 + (S.det.dTop || 0)), lapSt = Math.max(0, anch.l0 + (S.det.dSt || 0));
   dias.forEach(d => {
     const n = groups[d];
-    const lTopStraight = top === 'cont' ? S.det.hTop + anch.l0 : S.det.hTop - c - dt - d;
+    const lTopStraight = top === 'cont' ? S.det.hTop + lapTop : S.det.hTop - c - dt - d;
     const straight = L + lTopStraight;
     const legAuto = top === 'anch' ? ceilTo(Math.max(bendLeg(d), anch.lbd - (S.det.hTop - c)), 10) : 0;
     const leg = top === 'anch' ? (S.det.legTop !== 'auto' ? S.det.legTop : legAuto) : 0;
@@ -1802,22 +1806,22 @@ function schedule(S, g, lay, cov, anch, ties, crank) {
       // zmiana przekroju > 75 mm: pręty słupa dolnego kończą się w stropie, słup wyżej – osobne pręty startowe zakotwione w słupie dolnym
       const st = S.det.hTop - c - dt - d;
       rows.push({ pos: ++pos, kind: 'main', name: 'Pręty podłużne słupa', d, n, len: ceilTo(L + st, 10), straight: ceilTo(L + st, 10), leg: 0, shape: 'I' });
-      rows.push({ pos: ++pos, kind: 'startUp', name: 'Pręty startowe słupa wyżej', d, n, len: ceilTo(anch.lbd + S.det.hTop + anch.l0, 10), straight: ceilTo(anch.lbd + S.det.hTop + anch.l0, 10), leg: 0, shape: 'I', up: true });
+      rows.push({ pos: ++pos, kind: 'startUp', name: 'Pręty startowe słupa wyżej', d, n, len: ceilTo(anch.lbd + S.det.hTop + lapTop, 10), straight: ceilTo(anch.lbd + S.det.hTop + lapTop, 10), leg: 0, shape: 'I', up: true, lapTop });
       return;
     }
     if (top === 'cont' && crank && crank.ek > 0) {
-      const a = crank.z0, inc = Math.hypot(crank.lk, crank.ek), b = anch.l0;
-      rows.push({ pos: ++pos, kind: 'main', name: 'Pręty podłużne słupa (odgięte)', d, n, len: ceilTo(a + inc + b, 10), straight: ceilTo(a, 10), a: ceilTo(a, 10), b: ceilTo(b, 10), ek: crank.ek, lk: crank.lk, leg: 0, shape: 'K' });
+      const a = crank.z0, inc = Math.hypot(crank.lk, crank.ek), b = lapTop;
+      rows.push({ pos: ++pos, kind: 'main', name: 'Pręty podłużne słupa (odgięte)', d, n, len: ceilTo(a + inc + b, 10), straight: ceilTo(a, 10), a: ceilTo(a, 10), b: ceilTo(b, 10), ek: crank.ek, lk: crank.lk, leg: 0, shape: 'K', lapTop });
       return;
     }
-    rows.push({ pos: ++pos, kind: 'main', name: 'Pręty podłużne słupa', d, n, len: ceilTo(straight + leg, 10), straight: ceilTo(straight, 10), leg, shape: top === 'anch' ? 'L' : 'I' });
+    rows.push({ pos: ++pos, kind: 'main', name: 'Pręty podłużne słupa', d, n, len: ceilTo(straight + leg, 10), straight: ceilTo(straight, 10), leg, legAuto, shape: top === 'anch' ? 'L' : 'I', lapTop: top === 'cont' ? lapTop : 0 });
   });
   if (base === 'found') dias.forEach(d => {
     const n = groups[d];
     const inF = S.det.inF !== 'auto' ? Math.min(S.det.inF, S.det.hF - S.det.cF - 20) : S.det.hF - S.det.cF - 2 * 10;   // nad siatką dolną fundamentu
     const foot = S.det.footF !== 'auto' ? S.det.footF : ceilTo(Math.max(15 * d, 200), 10);
-    const above = anch.l0 + (S.det.kicker || 0);
-    rows.push({ pos: ++pos, kind: 'start', name: 'Pręty startowe (w fundamencie)', d, n, len: ceilTo(inF + above + foot, 10), straight: ceilTo(inF + above, 10), leg: foot, inF, above, shape: 'L' });
+    const above = lapSt + (S.det.kicker || 0);
+    rows.push({ pos: ++pos, kind: 'start', name: 'Pręty startowe (w fundamencie)', d, n, len: ceilTo(inF + above + foot, 10), straight: ceilTo(inF + above, 10), leg: foot, inF, above, lapSt, footAuto: ceilTo(Math.max(15 * d, 200), 10), inFAuto: S.det.hF - S.det.cF - 20, shape: 'L' });
   });
   // strzemiona: okrągłe (albo spirala), zamknięte obwodowe, wewnętrzne, romb; szpilki – każdy element z własną średnicą i hakami
   const spiral = g.round && S.stir.rk === 'spiral';
@@ -1850,7 +1854,7 @@ function schedule(S, g, lay, cov, anch, ties, crank) {
   const byD = {}; rows.forEach(r => { const k = r.steel + r.d; byD[k] = byD[k] || { d: r.d, steel: r.steel, m: 0, kg: 0 }; byD[k].m += r.tot; byD[k].kg += r.kg; });
   const tot = rows.reduce((a, r) => a + r.kg, 0);
   const tooLong = rows.filter(r => S.det.Lmax > 0 && r.len > S.det.Lmax * 1000);
-  return { rows, byD: Object.values(byD).sort((a, b) => a.steel.localeCompare(b.steel) || a.d - b.d), tot, hook, hookMin, tooLong };
+  return { rows, byD: Object.values(byD).sort((a, b) => a.steel.localeCompare(b.steel) || a.d - b.d), tot, hook, hookMin, tooLong, lapTop: top === 'cont' ? lapTop : null, lapSt: base === 'found' ? lapSt : null };
 }
 
 /* ======================================================================
@@ -2292,6 +2296,10 @@ function checksCalc(R, S) {
     if (T.zMan) { const req = Math.max(T.zBotReq, T.zTopReq), short = Math.max(T.zBotReq - T.zBot, Math.min(T.zTopReq, g.L - T.zBot) - T.zTop); add(gD, 'stz', 'Długość stref zagęszczenia strzemion (przy stropach i w strefie zakładu) – zadana ręcznie', '9.5.3(4)', Math.max(T.zBotReq, T.zTopReq), Math.max(T.zBotReq, T.zTopReq) - Math.max(0, short), 'mm', { rel: '≥', note: `dół ${Math.round(T.zBot)} mm (wymagane ${Math.round(T.zBotReq)}), góra ${Math.round(T.zTop)} mm (wymagane ${Math.round(T.zTopReq)})`, sec: 'ties' }); }
     if (R.anch && R.anch.l0man) add(gD, 'lap', 'Długość zakładu prętów l₀ – zadana ręcznie', '8.7.3', R.anch.l0req, R.anch.l0, 'mm', { rel: '≥', sec: 'anch' });
     const sch = R.sched;
+    if (sch && R.anch && ((S.det.dTop && sch.lapTop !== null) || (S.det.dSt && sch.lapSt !== null))) {
+      const L2 = [sch.lapTop !== null && S.det.dTop ? ['nad stropem', sch.lapTop, S.det.dTop] : null, sch.lapSt !== null && S.det.dSt ? ['prętów startowych nad fundamentem', sch.lapSt, S.det.dSt] : null].filter(Boolean), w = L2.reduce((a, q) => (q[1] < a[1] ? q : a));
+      add(gD, 'lapE', 'Długość zakładu prętów – przedłużenie / skrócenie końca pręta zadane ręcznie', '8.7.3', R.anch.l0req, w[1], 'mm', { rel: '≥', note: L2.map(q => `${q[0]}: ${Math.round(q[1])} mm (${q[2] > 0 ? '+' : '−'}${Math.abs(q[2])} mm)`).join('; '), sec: 'anch' });
+    }
     if (sch && sch.tooLong.length) add(gD, 'Lmax', `Długość pręta ≤ L_max = ${S.det.Lmax} m`, '—', Math.max(...sch.tooLong.map(r => r.len)) / 1000, S.det.Lmax, 'm', { soft: true, note: 'podziel pręty zakładem', sec: 'sched' });
     if (S.det.base === 'found') {
       const av = S.det.inF !== 'auto' ? Math.min(S.det.inF, S.det.hF - S.det.cF - 20) : S.det.hF - S.det.cF - 20;
@@ -2517,6 +2525,7 @@ function optVariant(S0, v, o) {
   if (v.cls) { S.mat.concrete = v.cls; S.mat.autoC = false; S.mat.lockC = true; S.mat.cDes = ''; }
   S.reb.fixD = v.d > 0 ? String(v.d) : '';
   if (v.ds > 0) S.stir.d = v.ds;
+  if (o.sAuto !== false) S.stir.s = 'auto';
   let r;
   try { r = autoReb(normalize(S), { eta: o.eta || 1, maxTry: o.maxTry || 160 }); }
   catch (e) { return { v, ok: false, err: String(e && e.message || e), fails: [], ms: Date.now() - t0 }; }

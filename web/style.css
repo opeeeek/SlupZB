@@ -517,6 +517,9 @@ svg.elev .bend { cursor: pointer; } svg.elev .bend:hover circle { fill-opacity: 
 .barpop .zg .txt { width: 90px; height: 28px; text-align: right; }
 .barpop select { height: 28px; }
 .barpop .btn[disabled] { opacity: .45; cursor: not-allowed; }
+.barpop .okm { font-size: 13px; margin: 8px 0 2px; color: var(--ink); }
+.barpop .iss { font-size: 13px; margin: 8px 0 2px; color: var(--fail); }
+.barpop .zg select { flex: 1 1 auto; min-width: 0; }
 .rtools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rtools .sp { flex: 1; }
 .segsw { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -960,3 +963,22 @@ table.otab td.nw { white-space: nowrap; }
 .rebzone .zed .zg .seg button { padding: 2px 8px; font-size: 12px; }
 .rebzone .zed .zg .mut, .rebzone .zed .zg small.mut { color: var(--ink3); }
 .rebzone .addb[disabled] { opacity: 0.5; cursor: default; }
+
+/* okno „Przekrój” (Dane) – jak w BelkaŻB */
+#modal .dlg.secwin { max-width: min(980px, 96vw); }
+.swbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.swcards { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.swcard { border: 1px solid var(--line2); border-radius: 8px; padding: 8px; flex: 0 1 300px; }
+.swcard .mst { font-size: 12.5px; font-weight: 650; margin-bottom: 2px; }
+.swcard svg { max-width: 100%; height: auto; }
+.swcard .msd { font-size: 11.5px; color: var(--ink2); margin-top: 4px; line-height: 1.4; }
+.swgeo { display: flex; align-items: center; gap: 5px; font-size: 12.5px; margin-top: 4px; flex-wrap: wrap; }
+.swgeo input { width: 62px; text-align: right; }
+.swgeo input.bad { border-color: var(--fail); background: var(--failbg); }
+
+/* zestawienie stali i tabele zakotwień – wiersze klikalne (okno Wymiary pręta / Strzemiona) */
+table.sched tr.clk { cursor: pointer; }
+table.sched tr.clk:hover td { background: var(--acc2); }
+.elevleg { display: flex; flex-wrap: wrap; gap: 3px 16px; margin: 6px 10px 2px; font-size: 11.5px; color: var(--ink2); }
+.elevleg i { display: inline-block; width: 24px; border-top: 2.2px solid; vertical-align: middle; margin-right: 6px; }
+.elevleg i.ds { border-top-style: dashed; }

@@ -229,7 +229,7 @@ D.strainSVG = function (R, dir, sec, o) {
   o = o || {};
   const U = R.dirs[dir].U, g = R.g, gd = g.dir[dir], m = R.m;
   const r = U.MRdX(sec.N, sec.sg || 1); if (!r) return '';
-  const W = o.W || 300, H = o.H || 300, mt = 30, mb = 34, hh = H - mt - mb, k = hh / gd.depth;
+  const W = o.W || 300, H = o.H || 300, mt = 30, mb = 54, hh = H - mt - mb, k = hh / gd.depth;
   const flip = (sec.sg || 1) < 0;
   const yOf = y => mt + (flip ? gd.depth - y : y) * k;
   let s = svgOpen(W, H);
@@ -259,8 +259,8 @@ D.strainSVG = function (R, dir, sec, o) {
     if (r.x !== Infinity && r.x < gd.depth) { const yx = yA + dirY * a; s += `<line x1="${8}" y1="${yx}" x2="${x1 + 50}" y2="${yx}" stroke="${C.red}" stroke-dasharray="4 3"/>` + tx(x1 + 52, yx + 3.5, `x = ${fmt(r.x, 0)}`, { fs: 9.5, c: C.red, a: 'start' }); }
   }
   const smax = Math.max(...(r.bs || []).map(b => -b.s), 0), cmax = Math.max(...(r.bs || []).map(b => b.s), 0);
-  s += tx(10, H - 16, `N = ${fmt(sec.N / 1e3, 1)} kN, M_Rd = ${fmt(Math.abs(r.M) / 1e6, 1)} kNm`, { fs: 10, a: 'start', c: C.ink2 });
-  s += tx(10, H - 3, `σ_s: rozc. ${fmt(smax, 0)} MPa, ścisk. ${fmt(cmax, 0)} MPa`, { fs: 10, a: 'start', c: C.ink2 });
+  s += tx(10, H - 21, `N = ${fmt(sec.N / 1e3, 1)} kN, M_Rd = ${fmt(Math.abs(r.M) / 1e6, 1)} kNm`, { fs: 10, a: 'start', c: C.ink2 });
+  s += tx(10, H - 5, `σ_s: rozc. ${fmt(smax, 0)} MPa, ścisk. ${fmt(cmax, 0)} MPa`, { fs: 10, a: 'start', c: C.ink2 });
   return s + '</svg>';
 };
 
@@ -426,14 +426,17 @@ D.schLoads = function (R, dir, o) {
     jq++;
   });
   // momenty: skupiony (na wysokości z albo w głowicy) i momenty na końcach z analizy ramy – łuk ze strzałką przy słupie
-  const arc = (y, v, c, lab, it, side) => { const r = 9, x0 = cx + side * (cw / 2 + 2), ye = v >= 0 ? y + r : y - r, sw = side < 0 ? 0 : 1;
-    return `<g ${hit(it, 'M')}><title>${esc(it.id)} ${esc(it.name || '')}: ${esc(lab)} – kliknij, aby zmienić</title><rect x="${Math.min(x0, x0 + side * 40)}" y="${y - 12}" width="40" height="24" fill="transparent"/><path d="M${x0},${y - r} A${r},${r} 0 0,${sw} ${x0},${y + r}" fill="none" stroke="${c}" stroke-width="1.5"/><path d="M${x0 - side * 1.5},${ye} l${side * 6},-3 v6z" fill="${c}"/>` + tx(x0 + side * (r + 3), y + 3, `${it.id} ${lab.replace(/ kNm$/, '')}`, { fs: 8, c, a: side < 0 ? 'end' : 'start', w: 600 }) + '</g>'; };
+  // łuk po lewej stronie słupa (strona obciążeń – po prawej jest wykres M): zwrot obrotu jak po prawej, opis w dwóch liniach między słupem a wymiarem L
+  D.nArc = 0; const arcUsed = {}, yMid = (Y(0) + Y(1)) / 2;
+  const arc = (y, v, c, lab, it, side) => { D.nArc++; { const k = Math.round(y), j = arcUsed[k] = (arcUsed[k] || 0) + 1; y += (j - 1) * (y < yMid ? 24 : -24); } const r = 9, x0 = cx + side * (cw / 2 + 2), ye = (v >= 0) === (side > 0) ? y + r : y - r, sw = side < 0 ? 0 : 1, t = lab.replace(/ kNm$/, '');
+    const halo = 'stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round"', txt = side < 0 ? tx(x0 - r - 3, y - 1.5, it.id, { fs: 8, c, a: 'end', w: 600, attr: halo }) + tx(x0 - r - 3, y + 7.5, t, { fs: 8, c, a: 'end', w: 600, attr: halo }) : tx(x0 + side * (r + 3), y + 3, `${it.id} ${t}`, { fs: 8, c, a: 'start', w: 600 });
+    return `<g ${hit(it, 'M')}><title>${esc(it.id)} ${esc(it.name || '')}: ${esc(lab)} – kliknij, aby zmienić</title><rect x="${Math.min(x0, x0 + side * 40)}" y="${y - 12}" width="40" height="24" fill="transparent"/><path d="M${x0},${y - r} A${r},${r} 0 0,${sw} ${x0},${y + r}" fill="none" stroke="${c}" stroke-width="1.5"/><path d="M${x0 - side * 1.5},${ye} l${side * 6},-3 v6z" fill="${c}"/>` + txt + '</g>'; };
   its.forEach(it => {
     const c = col(it), lt = it.lt || 'F';
-    if (lt === 'M' && (it.dir === 'z' ? 'z' : 'y') === dir && +it.C) { const z = zOf(it.zC), zz = z === null ? g.L - 1 : z; s += arc(Y(zz / g.L), +it.C, c, `M=${pm(it)}${fmt(+it.C, 1)} kNm`, it, 1); }
+    if (lt === 'M' && (it.dir === 'z' ? 'z' : 'y') === dir && +it.C) { const z = zOf(it.zC), zz = z === null ? g.L - 1 : z; s += arc(Y(zz / g.L), +it.C, c, `M=${pm(it)}${fmt(+it.C, 1)} kNm`, it, -1); }
     if (lt === 'F') { const Mt = +(dir === 'y' ? it.Myt : it.Mzt) || 0, Mb = +(dir === 'y' ? it.Myb : it.Mzb) || 0;
-      if (Mt) s += arc(Y(1) + 14, Mt, c, `M=${fmt(Mt, 1)} kNm`, it, 1);
-      if (Mb) s += arc(Y(0) - 14, Mb, c, `M=${fmt(Mb, 1)} kNm`, it, 1); }
+      if (Mt) s += arc(Y(1) + 14, Mt, c, `M=${fmt(Mt, 1)} kNm`, it, -1);
+      if (Mb) s += arc(Y(0) - 14, Mb, c, `M=${fmt(Mb, 1)} kNm`, it, -1); }
     if (lt === 'T' && (it.dir === 'z' ? 'z' : 'y') === dir && +it.dT) { const y1 = Y(0.62), y2 = Y(0.38);
       s += `<g ${hit(it, 'T')}><title>${esc(it.id)} ${esc(it.name || '')}: ΔT = ${fmt(+it.dT, 1)} K (różnica temperatur boków) – kliknij, aby zmienić</title><rect x="${cx - cw / 2}" y="${y1}" width="${cw / 2}" height="${y2 - y1}" fill="#c0262d" opacity="0.28"/><rect x="${cx}" y="${y1}" width="${cw / 2}" height="${y2 - y1}" fill="#1d5bb8" opacity="0.22"/>` + tx(cx + cw / 2 + 4, (y1 + y2) / 2 + 3, `${it.id} ΔT=${fmt(+it.dT, 0)} K`, { fs: 8, c, a: 'start', w: 600 }) + '</g>'; }
   });
@@ -576,7 +579,7 @@ D.schemeSVG = function (R, S, dir, o) {
     s += tx(8, H - 9, `${(oc.c.name || '').slice(0, 40)} · N_Ed,głowica = ${fmt(NT / 1e3, 0)} kN`, { fs: 9, a: 'start', c: C.mut });
   }
   // wymiary
-  if (o.dims !== false) s += dimV(cx - cw / 2 - 46, Y(1), Y(0), `L = ${fmt(g.L / 1000, 2)} m`, { fs: 10 });
+  if (o.dims !== false) s += dimV(cx - cw / 2 - (D.nArc ? 60 : 46), Y(1), Y(0), `L = ${fmt(g.L / 1000, 2)} m`, { fs: 10 });
   // na środku słupa: klasa betonu i przekrój × długość (jak w BelkaŻB 2.10 – na środku przęsła)
   if (o.cls) s += tx(cx + 3, Y(xiLab), `${o.cls} · ${o.sec || ''} × ${fmt(g.L / 1000, 2)} m`, { fs: 8.5, rot: -90, c: C.ink2, w: 600 });
   s += tx(W - 6, 16, `l₀ = ${fmt(B.l0 / 1000, 2)} m`, { fs: 10.5, a: 'end', w: 600, c: C.warn }) + tx(W - 6, 30, `λ = ${fmt(B.lam, 1)}`, { fs: 10, a: 'end', c: C.ink2 });
@@ -786,19 +789,22 @@ D.elevationSVG = function (R, S, o) {
   const g = R.g, lay = R.lay, sch = R.sched, T = R.ties, A = R.anch, cov = R.cov;
   if (!lay.n || !sch) return '';
   const det = S.det, L = g.L, hTop = det.hTop, found = det.base === 'found', cont = det.top === 'cont';
-  const zTop = L + hTop + (cont ? A.l0 : 0), zBot = found ? -det.hF : -Math.min(400, A.l0 * 0.4);
+  // wypusty prętów: nad stropem (zakład z prętami słupa wyżej) i prętów startowych nad fundamentem – l₀ ± zmiana zadana w oknie „Wymiary pręta”
+  const lT = sch.lapTop != null ? sch.lapTop : A.l0, lS = sch.lapSt != null ? sch.lapSt : A.l0;
+  const zTop = L + hTop + (cont ? lT : 0), zBot = found ? -det.hF : -Math.min(400, A.l0 * 0.4);
   const span = zTop - zBot;
-  const H = o.H || 720, W = o.W || 560, mt = 30, mb = 40;
+  const H = o.H || 720, W = o.W || 560, mt = 46, mb = 40;
   const k = (H - mt - mb) / span;
-  const depth = g.dir.y.depth, wcol = Math.max(40, Math.min(150, depth * k * 1.0));
-  const kx = wcol / depth;
-  const cx = 210;
-  const Y = z => H - mb - (z - zBot) * k, X = x => cx - wcol / 2 + x * kx;
+  const depth = g.dir.y.depth, wcol = Math.max(56, Math.min(150, depth * k * 2.5));
+  const kx = wcol / depth, ex = Math.round(kx / k * 10) / 10;
   const bF = det.bF !== 'auto' && det.bF ? det.bF : depth + 800, bT = det.bTop !== 'auto' && det.bTop ? det.bTop : depth + 1200;
-  const fw = Math.min(380, Math.max(wcol + 20, bF * kx)), sw = Math.min(400, Math.max(wcol + 30, bT * kx));
+  const fw = Math.min(wcol + 150, Math.max(wcol + 30, bF * kx)), sw = Math.min(wcol + 170, Math.max(wcol + 40, bT * kx));
+  // oś słupa: po lewej miejsce na wymiary (L, h, zakłady) poza obrysem stropu i fundamentu
+  const wMax = Math.max(sw, found ? fw : 0, wcol + 140), cx = Math.max(150, 76 + wMax / 2);
+  const Y = z => H - mb - (z - zBot) * k, X = x => cx - wcol / 2 + x * kx;
   let s = svgOpen(W, H, `class="elevsvg" data-zb="${zBot}" data-zt="${zTop}" data-k="${k}" data-hh="${H}" data-mb="${mb}" data-x0="${X(0)}" data-x1="${X(depth)}" data-l="${L}"`);
   // fundament / słup niższy (kliknięcie – wymiary)
-  if (found) s += `<g class="fhit" data-el="found" style="cursor:pointer"><title>Fundament h_F = ${det.hF} mm, szerokość ${fmt(bF, 0)} mm – kliknij, aby zmienić wymiary i zakotwienie prętów startowych</title><rect x="${cx - fw / 2}" y="${Y(0)}" width="${fw}" height="${Y(zBot) - Y(0)}" fill="${C.conc}" stroke="${C.concL}"/>` + tx(cx + fw / 2 - 4, Y(zBot) - 6, `fundament h_F = ${det.hF}`, { fs: 9.5, a: 'end', c: C.mut }) + '</g>';
+  if (found) s += `<g class="fhit" data-el="found" style="cursor:pointer"><title>Fundament h_F = ${det.hF} mm, szerokość ${fmt(bF, 0)} mm – kliknij, aby zmienić wymiary i zakotwienie prętów startowych</title><rect x="${cx - fw / 2}" y="${Y(0)}" width="${fw}" height="${Y(zBot) - Y(0)}" fill="${C.conc}" stroke="${C.concL}"/>` + (fw / 2 - wcol / 2 >= 112 ? tx(cx + wcol / 2 + (fw / 2 - wcol / 2) / 2 + 4, Y(-det.hF * 0.42) + 3, `fundament h_F = ${det.hF}`, { fs: 9, c: C.mut }) : tx(cx + fw / 2 + 6, Y(-det.hF * 0.5) + 3, `fundament h_F = ${det.hF}`, { fs: 9, a: 'start', c: C.mut })) + '</g>';
   else s += `<g class="fhit" data-el="found" style="cursor:pointer"><title>Słup kondygnacji niższej – kliknij, aby zmienić (fundament / słup niższy)</title><rect x="${X(0)}" y="${Y(0)}" width="${wcol}" height="${Y(zBot) - Y(0)}" fill="${C.conc}" stroke="${C.concL}" stroke-dasharray="5 3"/>` + tx(cx, Y(zBot) - 4, 'słup kondygnacji niższej', { fs: 9.5, c: C.mut }) + '</g>';
   // słup – odcinki zmiennego przekroju (szerokość wg wymiaru odcinka w płaszczyźnie h)
   const PP = (S.geom.parts || []).filter(p => !g.isPoly && p.z1 > p.z0);
@@ -806,9 +812,9 @@ D.elevationSVG = function (R, S, o) {
   const cuts = [...new Set([0, L].concat(PP.flatMap(p => [Math.max(0, Math.min(L, p.z0 * 1000)), Math.max(0, Math.min(L, p.z1 * 1000))])))].sort((a2, b2) => a2 - b2);
   for (let i = 0; i < cuts.length - 1; i++) { const z0 = cuts[i], z1 = cuts[i + 1]; if (z1 - z0 < 1) continue; const rd = redAt((z0 + z1) / 2); s += `<rect x="${X(rd)}" y="${Y(z1)}" width="${(depth - 2 * rd) * kx}" height="${Y(z0) - Y(z1)}" fill="${C.conc}" stroke="${C.concL}" stroke-width="1.2"/>`; if (rd > 0 && Y(z0) - Y(z1) > 40) s += tx(X(depth - rd) + 3, (Y(z0) + Y(z1)) / 2, g.round ? `⌀${depth - 2 * rd}` : `h = ${depth - 2 * rd}`, { fs: 8.5, rot: -90, c: C.mut }); }
   // strop / belka u góry (kliknięcie – wymiary)
-  s += `<g class="fhit" data-el="slab" style="cursor:pointer"><title>Strop / belka nad słupem h = ${hTop} mm – kliknij, aby zmienić</title><rect x="${cx - sw / 2}" y="${Y(L + hTop)}" width="${sw}" height="${Y(L) - Y(L + hTop)}" fill="${C.conc}" stroke="${C.concL}"/>` + tx(cx + sw / 2 - 4, Y(L + hTop) - 4, `strop / belka h = ${hTop}`, { fs: 9.5, a: 'end', c: C.mut }) + '</g>';
+  s += `<g class="fhit" data-el="slab" style="cursor:pointer"><title>Strop / belka nad słupem h = ${hTop} mm – kliknij, aby zmienić</title><rect x="${cx - sw / 2}" y="${Y(L + hTop)}" width="${sw}" height="${Y(L) - Y(L + hTop)}" fill="${C.conc}" stroke="${C.concL}"/>` + (sw / 2 - wcol / 2 >= 118 && Y(L) - Y(L + hTop) >= 11 ? tx(cx + wcol / 2 + (sw / 2 - wcol / 2) / 2 + 2, (Y(L) + Y(L + hTop)) / 2 + 3, `strop / belka h = ${hTop}`, { fs: 9, c: C.mut }) : tx(cx + sw / 2 + 6, (Y(L) + Y(L + hTop)) / 2 + 3, `strop / belka h = ${hTop}`, { fs: 9, a: 'start', c: C.mut })) + '</g>';
   const CK = R.crank, up = S.upSec, upD = up && up.shape !== 'other' ? (g.round ? up.D : up.h) : 0, upR = upD && upD < depth ? (depth - upD) / 2 : 0;
-  if (cont) s += `<rect x="${X(upR)}" y="${Y(zTop)}" width="${(depth - 2 * upR) * kx}" height="${Y(L + hTop) - Y(zTop)}" fill="none" stroke="${C.concL}" stroke-dasharray="5 3"/>` + tx(cx, Y(zTop) - 4, `słup kondygnacji wyższej${upR ? ` (${g.round ? '⌀' + upD : 'h = ' + upD})` : ''}`, { fs: 9.5, c: C.mut });
+  if (cont) s += `<rect x="${X(upR)}" y="${Y(zTop)}" width="${(depth - 2 * upR) * kx}" height="${Y(L + hTop) - Y(zTop)}" fill="none" stroke="${C.concL}" stroke-dasharray="5 3"/>` + tx(X(depth - upR) + 6, Y(zTop) + 11, `słup kondygnacji wyższej${upR ? ` (${g.round ? '⌀' + upD : 'h = ' + upD})` : ''}`, { fs: 9, a: 'start', c: C.mut });
   // pręty: dwa skrajne w widoku (lewy / prawy)
   const ysB = lay.bars.map(q => q.y), xb = [Math.min(...ysB), Math.max(...ysB)];
   const main = sch.rows.find(r => r.kind === 'main'), start = sch.rows.find(r => r.kind === 'start');
@@ -826,24 +832,27 @@ D.elevationSVG = function (R, S, o) {
     if (crk) { pts.push([xx + sg * rTop, CK.z0], [xx + sg * (rTop + CK.ek), CK.z1], [xx + sg * (rTop + CK.ek), zEnd]); }
     else if (cont && !sepUp) pts.push([xx + sg * rTop, zEnd]);
     const zE = sepUp ? L + hTop - cov.cnom - lay.dt - dM : zEnd;
+    // pręt klikalny (okno „Wymiary pręta”): szeroka niewidoczna linia ułatwiająca trafienie
+    s += `<g class="xbar" data-pos="${main.pos}" style="cursor:pointer"><title>Poz. ${main.pos}: ${main.n}⌀${dM} l = ${fmt(main.len, 0)} mm – kliknij, aby zmienić średnicę i wymiary pręta</title><polyline points="${pts.map(q => `${X(q[0])},${Y(q[1])}`).join(' ')} ${X(pts[pts.length - 1][0])},${Y(cont && !sepUp ? zEnd : zE)}" fill="none" stroke="transparent" stroke-width="10"/>`;
     if (!cont || sepUp) {
       // koniec w stropie: odgięcie do wnętrza (anch) lub prosty (zakład osobnymi prętami)
       const xe = xx + sg * rTop;
       if (!cont) { const leg = Math.min(main.leg, depth * 1.6), rx = Rm * kx, ry = Rm * k, xp = X(xe);
         s += `<path d="M${X(pts[0][0])},${Y(0)} ${pts.slice(1).map(q => `L${X(q[0])},${Y(q[1])}`).join(' ')} L${xp},${Y(zE - Rm)} A${rx.toFixed(2)},${ry.toFixed(2)} 0 0 ${sg > 0 ? 1 : 0} ${xp + sg * rx},${Y(zE)} H${xp + sg * leg * kx}" fill="none" stroke="${C.bar}" stroke-width="2.2" stroke-linejoin="round"><title>Pręt ⌀${dM}: odgięcie w stropie – ramię ${fmt(main.leg, 0)} mm, φ_m = ${(dM <= 16 ? 4 : 7)}⌀ = ${(dM <= 16 ? 4 : 7) * dM} mm (tab. 8.1N)</title></path>`; }
       else s += `<polyline points="${pts.map(q => `${X(q[0])},${Y(q[1])}`).join(' ')} ${X(xe)},${Y(zE)}" fill="none" stroke="${C.bar}" stroke-width="2.2"/>`;
-    } else s += `<polyline points="${pts.map(q => `${X(q[0])},${Y(q[1])}`).join(' ')}" fill="none" stroke="${C.bar}" stroke-width="2.2" stroke-linejoin="round"><title>Pręt ⌀${dM}${crk ? `: odgięcie (butelkowanie) e_k = ${fmt(CK.ek, 0)} mm na ${fmt(CK.lk, 0)} mm (1:6), dalej zakład l₀ = ${fmt(A.l0, 0)} mm w słupie wyżej` : `: zakład l₀ = ${fmt(A.l0, 0)} mm w słupie wyżej`}</title></polyline>`;
+    } else s += `<polyline points="${pts.map(q => `${X(q[0])},${Y(q[1])}`).join(' ')}" fill="none" stroke="${C.bar}" stroke-width="2.2" stroke-linejoin="round"><title>Pręt ⌀${dM}${crk ? `: odgięcie (butelkowanie) e_k = ${fmt(CK.ek, 0)} mm na ${fmt(CK.lk, 0)} mm (1:6), dalej zakład ${fmt(lT, 0)} mm w słupie wyżej` : `: zakład ${fmt(lT, 0)} mm w słupie wyżej`}</title></polyline>`;
+    s += '</g>';
     // pręty słupa wyżej (zakład) – od góry stropu, po zewnętrznej stronie prętów odgiętych
     if (cont) { const xu = X(xx + sg * Math.max(upR, sepUp ? 0 : rTop)), zu0 = sepUp ? L + hTop - (A.lbd || A.l0) : L + hTop, zu1 = zTop; s += `<line x1="${xu}" y1="${Y(zu0)}" x2="${xu}" y2="${Y(zu1) - 6}" stroke="${C.mut}" stroke-width="2" stroke-dasharray="7 3"><title>${sepUp ? 'Pręty startowe słupa wyżej – zakotwione w słupie dolnym' : 'Pręty słupa wyżej – zakład z prętami odgiętymi'}</title></line>`; }
     // koniec pręta u góry – kliknięcie: odgięcie / zakład
     const xEnd = X(pts[pts.length - 1][0]);
-    s += `<g class="bend" data-end="top" style="cursor:pointer"><title>${cont ? `Zakład z prętami słupa wyżej l₀ = ${fmt(A.l0, 0)} mm${crk ? `, odgięcie 1:6 (e_k = ${fmt(CK.ek, 0)} mm)` : ''}` : `Odgięcie w stropie ${fmt(main.leg, 0)} mm`} – kliknij, aby zmienić</title><circle cx="${cont ? xEnd : X(xx + sg * rTop)}" cy="${Y(cont ? (crk ? CK.z1 : zE) : zE)}" r="7" fill="transparent" stroke="${C.acc}" stroke-width="1" stroke-dasharray="2 2"/></g>`;
+    s += `<g class="bend" data-end="top" style="cursor:pointer"><title>${cont ? `Zakład z prętami słupa wyżej ${fmt(lT, 0)} mm (l₀ = ${fmt(A.l0, 0)} mm)${crk ? `, odgięcie 1:6 (e_k = ${fmt(CK.ek, 0)} mm)` : ''}` : `Odgięcie w stropie ${fmt(main.leg, 0)} mm`} – kliknij, aby zmienić</title><circle cx="${cont ? xEnd : X(xx + sg * rTop)}" cy="${Y(cont ? (crk ? CK.z1 : zE) : zE)}" r="7" fill="transparent" stroke="${C.acc}" stroke-width="1" stroke-dasharray="2 2"/></g>`;
     // pręty startowe: stopka w fundamencie z łukiem gięcia w skali; albo pręty słupa niższego (zakład)
     const xs = x + sg * 4;
     if (found && start) { const dS = start.d, Rs = rAx(dS), rx = Rs * kx, ry = Rs * k, leg = Math.max(Rs + 20, start.leg) * kx;
-      s += `<path d="M${xs - sg * leg},${Y(zbS)} H${xs - sg * rx} A${rx.toFixed(2)},${ry.toFixed(2)} 0 0 ${sg > 0 ? 0 : 1} ${xs},${Y(zbS + Rs)} V${Y(A.l0)}" fill="none" stroke="${C.acc}" stroke-width="2"><title>Pręt startowy ⌀${dS}: stopka ${fmt(start.leg, 0)} mm, φ_m = ${(dS <= 16 ? 4 : 7)}⌀ = ${(dS <= 16 ? 4 : 7) * dS} mm</title></path><g class="bend" data-end="foot" style="cursor:pointer"><title>Pręty startowe: zagłębienie ${fmt(start.inF, 0)} mm, stopka ${fmt(start.leg, 0)} mm – kliknij, aby zmienić</title><circle cx="${xs}" cy="${Y(zbS)}" r="7" fill="transparent" stroke="${C.acc}" stroke-width="1" stroke-dasharray="2 2"/></g>`; }
+      s += `<g class="xbar" data-pos="${start.pos}" style="cursor:pointer"><path d="M${xs - sg * leg},${Y(zbS)} H${xs},${Y(zbS)} V${Y(lS)}" fill="none" stroke="transparent" stroke-width="10"/><path d="M${xs - sg * leg},${Y(zbS)} H${xs - sg * rx} A${rx.toFixed(2)},${ry.toFixed(2)} 0 0 ${sg > 0 ? 0 : 1} ${xs},${Y(zbS + Rs)} V${Y(lS)}" fill="none" stroke="${C.acc}" stroke-width="2"><title>Pręt startowy ⌀${dS}: stopka ${fmt(start.leg, 0)} mm, φ_m = ${(dS <= 16 ? 4 : 7)}⌀ = ${(dS <= 16 ? 4 : 7) * dS} mm – kliknij, aby zmienić wymiary pręta</title></path></g><g class="bend" data-end="foot" style="cursor:pointer"><title>Pręty startowe: zagłębienie ${fmt(start.inF, 0)} mm, stopka ${fmt(start.leg, 0)} mm – kliknij, aby zmienić</title><circle cx="${xs}" cy="${Y(zbS)}" r="7" fill="transparent" stroke="${C.acc}" stroke-width="1" stroke-dasharray="2 2"/></g>`; }
     else s += `<line x1="${xs}" y1="${Y(zBot)}" x2="${xs}" y2="${Y(A.l0)}" stroke="${C.mut}" stroke-width="2" stroke-dasharray="6 3"/>`;
-    if (i === 1) { tgt.main = [X(xx + sg * redAt(L * 0.3)), Y(Math.min(zEnd, L) * 0.55 + 0.45 * Math.max(A.l0, 0))]; tgt.startUp = [xs, Y(A.l0 * 0.55)]; }
+    if (i === 1) { tgt.main = [X(xx + sg * redAt(L * 0.3)), Y(Math.min(zEnd, L) * 0.55 + 0.45 * Math.max(found && start ? lS : A.l0, 0))]; tgt.startUp = [xs, Y((found && start ? lS : A.l0) * 0.55)]; }
   });
   if (crk) { const xq = X(depth) + 6, yq = (Y(CK.z0) + Y(CK.z1)) / 2; s += tx(X(0) - 8, Y(CK.z0) + 3, `1:6`, { fs: 8.5, a: 'end', c: C.bar, w: 600 }); void xq; void yq; }
   if (sepUp) s += tx(cx, Y(L + hTop) - 6, `zmiana przekroju ${fmt(CK.red, 0)} mm > 75 – osobne pręty startowe`, { fs: 8.5, c: C.red });
@@ -857,12 +866,12 @@ D.elevationSVG = function (R, S, o) {
   } else T.pos.forEach(z => { const rd = redAt(z); s += `<line x1="${X(rd) + 3}" y1="${Y(z)}" x2="${X(depth - rd) - 3}" y2="${Y(z)}" stroke="${C.tie}" stroke-width="1.2"/>`; });
   if (crk && !CK.inSlab) { const zz = Math.max(0, CK.z0 - 20); s += `<line x1="${X(0) + 3}" y1="${Y(zz)}" x2="${X(depth) - 3}" y2="${Y(zz)}" stroke="${C.tie}" stroke-width="2"><title>Dodatkowe strzemię w miejscu odgięcia (siła odchylająca ≈ F/6)</title></line>`; }
   // wymiary – lewa strona
-  const xl = cx - wcol / 2 - 70;
+  const xl = cx - Math.max(wcol / 2 + 70, wMax / 2 + 14);
   s += dimV(xl, Y(L), Y(0), `L = ${fmt(L, 0)}`);
   s += dimV(xl, Y(L + hTop), Y(L), `${hTop}`, { fs: 9.5 });
-  const lapG = (a, b) => `<g class="lapdim" style="cursor:pointer"><title>Długość zakładu prętów l₀ = ${fmt(A.l0, 0)} mm${A.l0man ? ' (zadana ręcznie)' : ''} – kliknij, aby zmienić</title><rect x="${xl - 40}" y="${Y(b)}" width="26" height="${Y(a) - Y(b)}" fill="transparent"/>` + dimV(xl - 26, Y(b), Y(a), `l₀ = ${fmt(A.l0, 0)}${A.l0man ? '*' : ''}`, { fs: 9.5, c: A.l0man ? C.acc : undefined }) + '</g>';
-  s += lapG(0, A.l0);
-  if (cont) s += lapG(L + hTop, zTop);
+  const lapG = (a, b, wh) => { const v = b - a, man = A.l0man || Math.abs(v - A.l0) > 0.5, bad = v < A.l0req - 0.5; return `<g class="lapdim" data-lap="${wh}" style="cursor:pointer"><title>Długość zakładu prętów ${fmt(v, 0)} mm (wymagane l₀ = ${fmt(A.l0req, 0)} mm)${man ? ' – zadana ręcznie' : ''} – kliknij, aby zmienić</title><rect x="${xl - 40}" y="${Y(b)}" width="26" height="${Y(a) - Y(b)}" fill="transparent"/>` + dimV(xl - 26, Y(b), Y(a), `l₀ = ${fmt(v, 0)}${man ? '*' : ''}`, { fs: 9.5, c: bad ? C.red : man ? C.acc : undefined }) + '</g>'; };
+  s += lapG(0, found && start ? lS : A.l0, 'bot');
+  if (cont) s += lapG(L + hTop, zTop, 'top');
   if (found && start) s += `<g class="fhit" data-el="found" style="cursor:pointer">${dimV(xl, Y(0), Y(zbS), `${fmt(start.inF, 0)}`, { fs: 9.5 })}</g>`;
   // strefy strzemion – prawa strona: linia wymiarowa z opisem pionowym, uchwyty granic stref (przeciąganie)
   const xr = cx + wcol / 2 + 16;
@@ -885,11 +894,11 @@ D.elevationSVG = function (R, S, o) {
   items.sort((a, b2) => a.t[1] - b2.t[1]);
   let yPrev = -Infinity;
   items.forEach(it => {
-    let yl = Math.max(it.t[1] - 26, yPrev + rowH, mt + 14); yl = Math.min(yl, H - mb - 4); yPrev = yl;
+    let yl = Math.max(it.t[1] - 26, yPrev + rowH, Y(L) + 18); yl = Math.min(yl, found ? Y(0) - 8 : H - mb - 4); yPrev = yl;
     const tw = it.txt.length * 5.6 + 24, x0 = xLab, y0 = yl + 4;
     const dx = it.t[0] - x0, dy = it.t[1] - y0, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, ah = 7, aw = 3.2;
     const bx = it.t[0] - ux * ah, by = it.t[1] - uy * ah;
-    s += `<g class="ldr"><line x1="${x0}" y1="${y0}" x2="${x0 + tw}" y2="${y0}" stroke="${C.ink2}" stroke-width="0.9"/><line x1="${x0}" y1="${y0}" x2="${bx}" y2="${by}" stroke="${C.ink2}" stroke-width="0.9"/>` +
+    s += `<g class="ldr" data-pos="${it.pos}" style="cursor:pointer"><title>Poz. ${it.pos} – kliknij, aby zmienić</title><rect x="${x0}" y="${yl - 13}" width="${tw}" height="18" fill="transparent"/><line x1="${x0}" y1="${y0}" x2="${x0 + tw}" y2="${y0}" stroke="${C.ink2}" stroke-width="0.9"/><line x1="${x0}" y1="${y0}" x2="${bx}" y2="${by}" stroke="${C.ink2}" stroke-width="0.9"/>` +
       `<path d="M${it.t[0]},${it.t[1]} L${bx - uy * aw},${by + ux * aw} L${bx + uy * aw},${by - ux * aw} Z" fill="${C.ink}"/>` +
       `<circle cx="${x0 + 9}" cy="${yl - 4}" r="7.5" fill="#ffffff" stroke="${C.ink}"/>` + tx(x0 + 9, yl - 0.8, String(it.pos), { fs: 9, w: 700 }) + tx(x0 + 20, yl, it.txt, { fs: 9.5, a: 'start' }) + '</g>';
   });
@@ -915,7 +924,7 @@ D.elevationSVG = function (R, S, o) {
   // przekrój A–A
   const za = L * 0.5;
   s += `<g stroke="${C.ink}" stroke-width="1.2"><line x1="${X(0) - 18}" y1="${Y(za)}" x2="${X(0) - 4}" y2="${Y(za)}"/><line x1="${X(depth) + 4}" y1="${Y(za)}" x2="${X(depth) + 12}" y2="${Y(za)}"/></g>` + tx(X(0) - 22, Y(za) + 4, 'A', { fs: 11, w: 700, a: 'end' });
-  s += tx(8, 16, 'Widok słupa – płaszczyzna h (rysunek poglądowy, wymiary w mm)', { fs: 11, w: 650, a: 'start' });
+  s += tx(8, 16, 'Widok słupa – płaszczyzna h', { fs: 11, w: 650, a: 'start' }) + tx(8, 30, `rysunek poglądowy – skala pozioma powiększona ×${String(ex).replace('.', ',')}; wymiary w mm`, { fs: 9, a: 'start', c: C.mut });
   return s + '</svg>';
 };
 // wyciągi prętów (kształty z wymiarami, bez skali)

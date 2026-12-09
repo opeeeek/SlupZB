@@ -298,5 +298,23 @@ console.log('\n14. Zasady konstrukcyjne: naroża i co drugi pręt, pręt pośred
     truth('teownik: ramiona strzemienia środnika liczone w półce – dobór spełnia warunek pręta pośredniego', r.ok && ck(r.R, 'leg350').status === 'ok'); }
 }
 
+// ---- 1.9: okno „Wymiary pręta” – przedłużenie / skrócenie wypustów prętów, zmiana średnicy, długości w zestawieniu
+console.log('\n== Wymiary pręta: wypusty nad stropem i nad fundamentem ==');
+{
+  const R0 = E.calc(E.exampleState()), m0 = R0.sched.rows.find(r => r.kind === 'main'), s0 = R0.sched.rows.find(r => r.kind === 'start');
+  const S1 = E.exampleState(); S1.det.dTop = 150; S1.det.dSt = 100; const R1 = E.calc(S1), m1 = R1.sched.rows.find(r => r.kind === 'main'), s1 = R1.sched.rows.find(r => r.kind === 'start');
+  truth(`przedłużenie wypustu nad stropem o 150 mm: pręt ${m0.len} → ${m1.len} mm, zakład ${R1.sched.lapTop} mm`, m1.len - m0.len === 150 && R1.sched.lapTop === R1.anch.l0 + 150);
+  truth(`przedłużenie prętów startowych o 100 mm: ${s0.len} → ${s1.len} mm, zakład ${R1.sched.lapSt} mm`, s1.len - s0.len === 100 && R1.sched.lapSt === R1.anch.l0 + 100);
+  const c1 = R1.checks.find(c => c.id === 'lapE');
+  truth('przedłużenie: sprawdzenie zakładu spełnione', c1 && c1.status === 'ok');
+  const S2 = E.exampleState(); S2.det.dTop = -200; const R2 = E.calc(S2), c2 = R2.checks.find(c => c.id === 'lapE');
+  truth(`skrócenie wypustu o 200 mm: zakład ${R2.sched.lapTop} mm < l₀ = ${R2.anch.l0req} mm – warunek niespełniony`, c2 && c2.status === 'fail');
+  truth('bez zmian wypustów: brak sprawdzenia „lapE”', !R0.checks.some(c => c.id === 'lapE'));
+  const S3 = E.exampleState(); S3.det.top = 'anch'; S3.det.dTop = 300; const R3 = E.calc(S3);
+  truth('ostatnia kondygnacja (zakotwienie w stropie): przedłużenie wypustu nie zmienia pręta', R3.sched.lapTop === null && R3.sched.rows[0].shape === 'L' && !R3.checks.some(c => c.id === 'lapE'));
+  const S4 = E.exampleState(); S4.det.dTop = '9999'; const n4 = E.normalize(S4);
+  truth('normalizacja: wypust ograniczony do ±5000 mm', n4.det.dTop === 5000);
+}
+
 console.log(`\nWynik: ${nOk} zgodnych, ${nBad} niezgodnych.`);
 process.exit(nBad ? 1 : 0);

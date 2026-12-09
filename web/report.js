@@ -63,7 +63,7 @@ function partData(R, S, h, full) {
   if (lay.n) o += line(`Zbrojenie podłużne: ${rebT}; A<sub>s</sub> = ${f(lay.As, 0)} mm², ρ = ${f(lay.As / g.Ac * 100, 2)}%`);
   else o += line('<b>Zbrojenie podłużne nie zostało zadane</b> – sprawdzenia nośności dotyczą przekroju niezbrojonego.');
   if (lay.n) o += line(`${g.round && S.stir.rk === 'spiral' ? `Spirala ⌀${lay.dt}, skok` : `Strzemiona ⌀${lay.dt}, rozstaw`} s = ${R.ties.s} mm, przy stropach i w strefie zakładu s = ${R.ties.sRed} mm${pcsDesc(R)}`);
-  o += line(`Metoda analizy efektów II rzędu: ${{ nc: 'nominalnej krzywizny (5.8.8)', ns: 'nominalnej sztywności (5.8.7)', gen: 'ogólna – analiza nieliniowa (5.8.6)' }[S.sec2.method]}; zginanie ukośne: ${S.sec2.biax === 'fiber' ? 'kontur nośności (metoda włókien)' : 'wzór (5.39)'}`);
+  o += line(`Metoda analizy efektów II rzędu: ${{ nc: 'nominalnej krzywizny (5.8.8)', ns: 'nominalnej sztywności (5.8.7)', gen: 'ogólna – analiza nieliniowa (5.8.6)' }[S.sec2.method]}; zginanie ukośne: ${S.sec2.biax === 'fiber' ? 'kontur nośności (metoda włókien)' : 'uproszczone – interakcja momentów M<sub>y</sub>, M<sub>z</sub> (5.8.9(4), wzór 5.39)'}`);
   o += H2('Parametry materiałowe');
   o += H3(`Beton ${esc(S.mat.concrete)}`);
   o += eq('f_{ck}', '', '', f(m.fck, 0), 'MPa', 'tab. 3.1') + eq('f_{cm}', 'f_{ck} + 8', '', f(m.fcm, 0), 'MPa');
@@ -348,7 +348,7 @@ SZR.build = function (R, S) {
     t += eq('⌀_{t}', '≥ max(6 mm; ⌀_{max}/4)', `max(6; ${lay.dmax}/4)`, f(T.dtReq, 1), 'mm', '9.5.3(1)') + cmp(lay.dt, '≥', T.dtReq, 'mm (przyjęto ⌀' + lay.dt + ')', 1);
     t += eq('s_{cl,tmax}', 'min(20·⌀_{min}; b_{min}; 400 mm)', `min(20·${lay.dmin}; ${g.dmin}; 400)`, f(T.scl, 0), 'mm', '9.5.3(3)') + cmp(T.s, '≤', T.scl, 'mm (przyjęto s = ' + T.s + ' mm)', 0);
     t += eq('0,6·s_{cl,tmax}', '', '', f(T.sclRed, 0), 'mm', '9.5.3(4)') + cmp(T.sRed, '≤', T.sclRed, 'mm – strefy przy stropach (długość ' + f(T.zB0, 0) + ' mm) i zakładu', 0);
-    if (!g.round) { const far = g.isPoly ? lay.far : Math.max(lay.faces.b.far, lay.faces.h.far, lay.farIn || 0); t += line(`Największa odległość w świetle pręta od pręta utrzymanego strzemieniem lub szpilką: ${f(far, 0)} mm ≤ 150 mm ${far <= 150 ? '<span class="ok">✔</span>' : '<span class="fail">✖</span>'}; ${pcsDesc(R)}`, '9.5.3(6)'); }
+    if (!g.round) { const far = g.isPoly ? lay.far : Math.max(lay.faces.b.far, lay.faces.h.far, lay.farIn || 0); t += line(`Największa odległość w świetle pręta od pręta utrzymanego strzemieniem lub szpilką: ${f(far, 0)} mm ≤ 150 mm ${far <= 150 ? '<span class="ok">✔</span>' : '<span class="fail">✖</span>'}${pcsDesc(R)}`, '9.5.3(6)'); }
     if (!g.round) { const zk = ['alt', 'leg350'].map(id => R.checks.find(c => c.id === id)).filter(Boolean); if (zk.length) t += line('Zasady konstrukcyjne (jak w BelkaŻB, poza wymaganiem PN-EN 1992-1-1 9.5.3(6)): ' + zk.map(c => `${esc(c.name.toLowerCase())} ${c.status === 'ok' ? '<span class="ok">✔</span>' : '<span class="warn">⚠</span>'}`).join('; '), 'konstr.'); }
     if (g.round && S.stir.rk === 'spiral') t += line(`Spirala ciągła: skok jak rozstaw strzemion w strefach, na końcach po jednym zwoju zamykającym; długość pręta l = ${f(R.sched.rows.find(r => r.spiral) ? R.sched.rows.find(r => r.spiral).len : 0, 0)} mm`, '9.5.3(1)');
     if (R.sched) { const hr = R.sched.rows.filter(r => (r.kind === 'tie' || r.kind === 'pin') && r.hook); if (hr.length) t += line('Haki: ' + hr.map(r => `poz. ${r.pos} ${esc(r.name)} ⌀${r.d} – ${r.hA && r.hB && r.hA !== r.hB ? r.hA + '° + ' + r.hB + '°' : (r.hA || (S.stir.hookA === 90 ? 90 : 135)) + '°'}, prosty odcinek ${f(r.hook, 0)} mm (min. ${f(r.hookMin, 0)} mm)`).join('; '), '8.5, rys. 8.5'); }
@@ -363,11 +363,15 @@ SZR.build = function (R, S) {
     a += line(`Pręty ${A.tension ? 'rozciągane (w kombinacjach SGN występuje rozciąganie krawędzi przekroju)' : 'ściskane we wszystkich kombinacjach SGN'}; α₁ = α₂ = α₃ = α₅ = 1,0; α₆ = ${f(A.a6, 1)} (${S.det.lap === '100' ? 'wszystkie pręty łączone w jednym przekroju' : '50% prętów'})`, 'tab. 8.2, 8.3');
     a += eq('l_{0,min}', 'max(0,3·α_{6}·l_{b,rqd}; 15⌀; 200 mm)', '', f(A.l0minC, 0), 'mm', '(8.11)') + eq('l_{0}', 'α_{6}·l_{b,rqd} ≥ l_{0,min}', `${f(A.a6, 1)}·${f(A.lbrqd, 0)}`, f(A.l0, 0), 'mm', '(8.10)');
     a += eq('l_{bd}', A.tension ? 'max(α_{1}·l_{b,rqd}; l_{b,min}) (rozciąganie)' : 'max(l_{b,rqd}; l_{b,min}) (ściskanie)', `l_{b,min} = ${f(A.tension ? A.lbminT : A.lbminC, 0)} mm`, f(A.lbd, 0), 'mm', '(8.4)');
-    if (S.det.base === 'found') { const av = S.det.hF - S.det.cF - 20; a += line(`Zakotwienie prętów startowych w fundamencie: h<sub>F</sub> − c − 20 = ${f(av, 0)} mm ${av >= A.lbd ? '≥' : '<'} l<sub>bd</sub> = ${f(A.lbd, 0)} mm ${av >= A.lbd ? '<span class="ok">✔</span>' : '<span class="warn">⚠ zwiększ wysokość fundamentu lub zastosuj odgięcia (przy rozciąganiu) / mniejsze średnice</span>'}`, '8.4.4'); }
+    if (S.det.base === 'found') { const stR = R.sched && R.sched.rows.find(r => r.kind === 'start'), av = stR ? stR.inF : S.det.hF - S.det.cF - 20; a += line(`Zakotwienie prętów startowych w fundamencie: h<sub>F</sub> − c − 20 = ${f(av, 0)} mm ${av >= A.lbd ? '≥' : '<'} l<sub>bd</sub> = ${f(A.lbd, 0)} mm ${av >= A.lbd ? '<span class="ok">✔</span>' : '<span class="warn">⚠ zwiększ wysokość fundamentu lub zastosuj odgięcia (przy rozciąganiu) / mniejsze średnice</span>'}`, '8.4.4'); }
     if (S.det.top === 'cont' && R.crank && R.crank.ek > 0) a += line(`Góra słupa – węzeł ze stropem (h = ${S.det.hTop} mm): pręty słupa ściskane przedłużone do słupa wyżej na długość zakładu l<sub>0</sub> = ${f(A.l0, 0)} mm, odgięte do wnętrza (butelkowanie) o e<sub>k</sub> = ${f(R.crank.ek, 0)} mm (⌀${R.crank.d}${R.crank.red ? ` + zmniejszenie przekroju słupa wyżej ${f(R.crank.red, 0)} mm` : ''}) na długości ${f(R.crank.lk, 0)} mm – nachylenie 1:6; pręty słupa wyżej układane obok prętów odgiętych${R.crank.inSlab ? '; odgięcie w grubości stropu' : '; odgięcie zaczyna się poniżej spodu stropu – w miejscu odgięcia dodatkowe strzemię przenoszące siłę odchylającą ≈ F<sub>s</sub>/6'}.`);
     if (S.det.top === 'cont' && R.crank && R.crank.sep) a += line(`Góra słupa: zmniejszenie przekroju słupa wyżej o ${f(R.crank.red, 0)} mm na stronę (> 75 mm) – pręty słupa kończą się w stropie, słup wyżej zbrojony osobnymi prętami startowymi zakotwionymi w słupie dolnym (l<sub>bd</sub> = ${f(A.lbd, 0)} mm) i wychodzącymi na zakład l<sub>0</sub> = ${f(A.l0, 0)} mm.`);
     if (S.det.top === 'cont' && R.crank && R.crank.off) a += line(`Góra słupa: pręty proste przedłużone do słupa wyżej na zakład l<sub>0</sub> = ${f(A.l0, 0)} mm (bez odgięcia – pręty słupa wyżej po wewnętrznej stronie).`);
     if (S.det.top === 'anch') a += line(`Góra słupa: pręty zakotwione w stropie (h = ${S.det.hTop} mm) z odgięciem 90° – długość odgięcia ${f(R.sched.rows[0].leg, 0)} mm.`);
+    // wypusty prętów zmienione ręcznie (okno „Wymiary pręta”): zakład w danym miejscu = l₀ ± Δ, porównanie z wymaganym
+    const lapL = (nm, v, dv) => line(`${nm}: zakład l<sub>0</sub> ${dv > 0 ? '+' : '−'} ${f(Math.abs(dv), 0)} mm = <b>${f(v, 0)} mm</b> ${v >= A.l0req - 0.5 ? '≥' : '<'} l<sub>0,wym</sub> = ${f(A.l0req, 0)} mm ${v >= A.l0req - 0.5 ? '<span class="ok">✔</span>' : '<span class="fail">✖ zakład za krótki</span>'} (wypust zadany ręcznie)`, '8.7.3');
+    if (R.sched && R.sched.lapTop != null && S.det.dTop) a += lapL('Wypust prętów nad stropem (zakład z prętami słupa wyżej)', R.sched.lapTop, S.det.dTop);
+    if (R.sched && R.sched.lapSt != null && S.det.dSt) a += lapL('Wypust prętów startowych nad fundamentem', R.sched.lapSt, S.det.dSt);
     o += sec('anch', a);
   }
   // ---- pożar
@@ -388,10 +392,10 @@ SZR.build = function (R, S) {
   // ---- zestawienie stali
   if (R.sched) {
     let s = H2('Zbrojenie słupa i zestawienie stali');
-    s += `<div class="fig">${D.elevationSVG(R, S, { W: 560, H: 700 })}${D.sectionSVG(R, { W: 320, H: 320 })}</div>`;
+    s += `<p class="note">Rysunek poglądowy (skala pozioma powiększona); numery pozycji w kółkach odpowiadają zestawieniu stali. Długości osiowe z odgięciami i hakami; φ<sub>m</sub> – średnica trzpienia gięcia.</p><div class="fig">${D.elevationSVG(R, S, { W: 560, H: 700 })}${D.sectionSVG(R, { W: 320, H: 320 })}</div>`;
     R.sched.rows.forEach(r => { s += line(`Poz. ${r.pos} – ${esc(r.name)}: ${r.n} × ⌀${r.d}, l = ${f(r.len, 0)} mm, razem ${f(r.tot, 2)} m, ${f(r.kg, 1)} kg`); });
     R.sched.byD.forEach(q => { s += line(`${esc(q.steel === 'W' ? m.sw.short : m.st.short)} ⌀${q.d}: ${f(q.m, 2)} m × ${f(window.EC2.massPerM(q.d), 3)} kg/m = ${f(q.kg, 1)} kg`); });
-    s += line(`<b>Masa stali razem: ${f(R.sched.tot, 1)} kg</b> (bez naddatków)`);
+    { const q = window.EC2.optQty(S, R.g); s += line(`Razem: ${R.sched.byD.map(q2 => `⌀${q2.d} – ${f(q2.kg, 1)} kg`).join('; ')}; <b>masa całkowita ${f(R.sched.tot, 1)} kg</b> (bez naddatków); objętość betonu ${f(q.V, 3)} m³; wskaźnik ${q.V > 0 ? f(R.sched.tot / q.V, 0) : '—'} kg/m³`); }
     o += sec('sched', s);
   }
   // ---- zestawienie sprawdzeń

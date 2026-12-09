@@ -48,7 +48,8 @@ SZX.build = function (R, S) {
   const U = window.SZ, fmt = (v, dp) => U.fmt(v, dp).replace(/[\s   ]/g, '');
   const g = R.g, lay = R.lay, A = R.anch, T = R.ties, sc = R.sched, cov = R.cov, det = S.det;
   const L = g.L, hTop = det.hTop, found = det.base === 'found', cont = det.top === 'cont';
-  const zTop = L + hTop + (cont ? A.l0 : 0), zBot = found ? -det.hF : -A.l0 * 0.5;
+  const sch0 = R.sched || {}, lT = sch0.lapTop != null ? sch0.lapTop : A.l0, lS = sch0.lapSt != null ? sch0.lapSt : A.l0;
+  const zTop = L + hTop + (cont ? lT : 0), zBot = found ? -det.hF : -A.l0 * 0.5;
   const K = [20, 25, 50, 75, 100].find(k => (zTop - zBot) / k <= 260) || 125;
   const Ks = Math.max(g.b, g.h) <= 800 ? 10 : 20;
   const D = writer();
@@ -69,13 +70,13 @@ SZX.build = function (R, S) {
     if (cont && CK && CK.ek > 0) D.line(X(xx), Y(L + hTop), X(xx), Y(zEnd), 'ZBR_STARTOWE');   // pręty słupa wyżej (zakład)
     if (!cont) D.line(X(xx), Y(zEnd), X(xx + (i === 0 ? 1 : -1) * main.leg), Y(zEnd), 'ZBR_PODLUZNE');
     const xs = xx + (i === 0 ? 1 : -1) * main.d;
-    if (found && start) { const zb = -(det.hF - det.cF - 20); D.pline([[X(xs + (i === 0 ? -1 : 1) * start.leg), Y(zb)], [X(xs), Y(zb)], [X(xs), Y(A.l0)]], 'ZBR_STARTOWE'); }
+    if (found && start) { const zb = -(det.hF - det.cF - 20); D.pline([[X(xs + (i === 0 ? -1 : 1) * start.leg), Y(zb)], [X(xs), Y(zb)], [X(xs), Y(lS)]], 'ZBR_STARTOWE'); }
   });
   T.pos.forEach(z => D.line(X(lay.dt + cov.cnom), Y(z), X(depth - cov.cnom - lay.dt), Y(z), 'STRZEMIONA'));
   // wymiary
   const xd = X(0) - 14;
-  D.dimV(xd, Y(0), Y(L), fmt(L, 0)); D.dimV(xd, Y(L), Y(L + hTop), fmt(hTop, 0)); D.dimV(xd - 8, Y(0), Y(A.l0), 'l0=' + fmt(A.l0, 0));
-  if (cont) D.dimV(xd - 8, Y(L + hTop), Y(zTop), 'l0=' + fmt(A.l0, 0));
+  D.dimV(xd, Y(0), Y(L), fmt(L, 0)); D.dimV(xd, Y(L), Y(L + hTop), fmt(hTop, 0)); D.dimV(xd - 8, Y(0), Y(found ? lS : A.l0), 'l0=' + fmt(found ? lS : A.l0, 0));
+  if (cont) D.dimV(xd - 8, Y(L + hTop), Y(zTop), 'l0=' + fmt(lT, 0));
   const xr = X(depth) + 10;
   [[50, T.zBot, T.sRed], [T.zBot, L - T.zTop, T.s], [L - T.zTop, L - 50, T.sRed]].filter(q => q[1] - q[0] > 1).forEach(([a, b, s]) => { D.dimV(xr, Y(a), Y(b), ''); D.text(xr + 3, (Y(a) + Y(b)) / 2, 2, `${fmt(b - a, 0)}: %%c${lay.dt} co ${fmt(s, 0)}`, 'OPISY'); });
   // opisy pozycji

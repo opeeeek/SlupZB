@@ -1,4 +1,4 @@
-# SłupŻB 1.8 – obliczenia słupów żelbetowych wg PN-EN 1992-1-1
+# SłupŻB 1.9 – obliczenia słupów żelbetowych wg PN-EN 1992-1-1
 
 Program analogiczny do BelkaŻB (ten sam układ, wygląd i sposób pracy), przeznaczony do wymiarowania i sprawdzania słupów żelbetowych.
 
@@ -6,6 +6,32 @@ Trzy postacie tej samej aplikacji (wspólny kod z katalogu `web/`):
 - `SlupZB.exe` – program dla Windows 10/11 (jeden plik, bez instalacji, WebView2); projekty `*.slup`, autozapis w `%LOCALAPPDATA%\SlupZB`,
 - `app/app.html` – plik do otwarcia w dowolnej przeglądarce (offline),
 - `webapp/slupzb.html` – wersja do publikacji jako strona claude.ai (artefakt): „Moje projekty” na koncie, pobieranie projektu i raportu.
+
+## Poprawki 1.9 – zbrojenie słupa, zestawienia i okna jak w BelkaŻB
+
+Przegląd wszystkich klikalnych elementów BelkaŻB 2.18 zakładka po zakładce i ujednolicenie SłupŻB:
+
+- **Okno „Wymiary pręta”** (klik w pręt na widoku słupa, w odnośnik albo w wiersz zestawienia – jak okno pręta w BelkaŻB):
+  - **średnica** pręta (zmiana średnicy wszystkich prętów tej pozycji);
+  - **odcinek prosty – długość osiowa** (auto z obliczeń; zmiana = przedłużenie / skrócenie wypustu);
+  - **koniec dolny**: rodzaj oparcia (fundament / strop / wypusty), dla prętów startowych – **stopka** (auto, odgięcie, bez) i **zagłębienie w fundamencie**;
+  - **koniec górny**: odgięcie 1:6 do słupa wyżej, pręt prosty, zakotwienie w stropie, długość odgięcia;
+  - informacja **„✔ Długość rozwinięta … ≤ L<sub>max</sub>”**, przyciski **Przywróć automatyczne / Anuluj / Zastosuj**.
+- **Przedłużenie / skrócenie wypustów** nad stropem i nad fundamentem: zakład rzeczywisty na rysunku, w DXF, 3D i raporcie (gwiazdka = zadany ręcznie, kolor czerwony gdy l < l<sub>0</sub>); nowy warunek **„Długość zakładu prętów – przedłużenie / skrócenie końca pręta zadane ręcznie” (8.7.3)** w Podsumowaniu z odnośnikiem „pokaż →” otwierającym okno pręta.
+- **Widok zbrojenia słupa:** szerszy przekrój (skala pozioma powiększona, opisana pod tytułem), opisy fundamentu, stropu i słupa wyżej odsunięte od prętów, **legenda** (pręty główne, startowe, strzemiona, zakłady), przyciski **Tablica pól przekroju prętów** i **Przywróć automatyczne wymiary prętów**; odnośniki i pręty klikalne na całej długości.
+- **Okno zakładu prętów** osobno dla zakładu nad fundamentem i nad stropem, z długością rzeczywistą i wymaganą oraz polem przedłużenia.
+- **Zestawienie stali zbrojeniowej w formacie BelkaŻB:** kolumny mas dla każdej średnicy (i gatunku stali, gdy różne), wiersz **Razem**, **masa całkowita · objętość betonu · wskaźnik kg/m³**; wiersze klikalne (okno pręta albo strzemion).
+- Nowe tabele pod widokiem: **„Zakotwienie prętów w fundamencie i w stropie”** oraz **„Długości zakotwienia i zakładów”** (warunki przyczepności, f<sub>bd</sub>, σ<sub>sd</sub>, l<sub>b,rqd</sub>, α, l<sub>bd</sub>, l<sub>0</sub> – jak w BelkaŻB).
+- **Schemat w Danych:** łuki momentów rysowane po lewej stronie słupa i układane jeden pod drugim (nie nachodzą na siebie etykiety G/Q), wymiar L odsunięty.
+- **Pusta zakładka „Zbrojenie słupa”** (nowy projekt bez prętów): zbrojenie wymagane i przycisk **„Dobierz zbrojenie wymagane”** jak w BelkaŻB.
+- **Optymalizacja:** opcja **„Rozstaw strzemion dobierany automatycznie w każdym wariancie”** (wyłączona – warianty liczone z rozstawem zadanym w projekcie).
+- **Podsumowanie:** odnośniki „pokaż →” dla zakładów, zakotwienia w fundamencie i długości prętów (L<sub>max</sub>) prowadzą do okna pręta albo podświetlają wyciąg.
+- **Raport:** zakotwienie w fundamencie z rzeczywistego zagłębienia, zakłady zadane ręcznie, uwaga o skali rysunku, masy wg średnic i wskaźnik zbrojenia.
+- **Okno „Przekrój”** z paska nad schematem (jak w BelkaŻB): pasek doboru zbrojenia, karta przekroju z klikalnymi bokami, otuliną i wymiarami, wymiary wpisywane w karcie.
+- **Przekrój i zbrojenie:** tabela **„Charakterystyki SGU”** (α<sub>e</sub>, α<sub>e,t</sub>, przekrój zarysowany w kombinacjach SGU, naprężenia, rysy) jak w BelkaŻB; opis stanu odkształceń przy wykresie odkształceń.
+- **Raport:** przełącznik **Raport pełny / Statyka / Raport własny** z opisami, metoda analizy II rzędu, największa odległość pręta od pręta utrzymanego (9.5.3(6)).
+- Okna z podglądem (strefy strzemion, fundament, strop, zakład) nie pokazują już pustego pola podglądu po przeliczeniu.
+- Test klikania: wszystkie przyciski i elementy klikalne we wszystkich 7 zakładkach (ok. 350 kliknięć) bez błędów skryptu; testy weryfikacyjne 114/114 (nowe: wypusty nad stropem i fundamentem).
 
 ## Poprawki 1.8 – nieparzysta liczba prętów, okna jak w BelkaŻB
 

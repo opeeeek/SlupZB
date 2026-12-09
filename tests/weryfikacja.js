@@ -212,5 +212,50 @@ const truth = (name, v) => { if (v) nOk++; else nBad++; console.log(`${v ? '✔'
   truth('nowy projekt: bez obciążeń zmiennych i bez zbrojenia, obliczenia bez błędów', !R.errors.length && R.bare && E.defaultState().loads.items.length === 0);
 }
 
+/* 13. Strzemiona i szpilki zadawane ręcznie (rodzaj strzemion, szpilki, strzemiona wewnętrzne, romb, spirala) */
+{
+  const W = f => { const S = E.exampleState(); S.geom.b = 700; S.geom.h = 600; S.reb.nb = 6; S.reb.nh = 5; if (f) f(S); return S; };
+  const A6 = Math.PI * 36 / 4, A8 = Math.PI * 64 / 4, A10 = Math.PI * 100 / 4;
+  // automatycznie: szpilki tylko przy prętach wymaganych (≤ 150 mm), każdy pręt pośredni ≤ 150 mm od utrzymanego
+  { const R = E.calc(W()), L = R.lay, far = Math.max(L.faces.b.far, L.faces.h.far);
+    truth(`auto: szpilki przy prętach wymaganych (${L.pins.length}), odległość ${Math.round(far)} mm ≤ 150 mm`, L.pins.length > 0 && far <= 150 && !L.stirMan); }
+  // ręcznie: szpilka ⌀8 przy pręcie górnym 1 – ramiona i A_sw w kierunku h
+  { const R = E.calc(W(S => { S.stir.man = true; S.stir.pcs = [{ t: 'pin', a: 'top1', d: 8, hk: 'mix' }]; })), L = R.lay, p = L.pins[0];
+    truth('ręcznie: jedna szpilka, kierunek h, haki 135° + 90°', L.pins.length === 1 && p.dir === 'h' && p.hA === 135 && p.hB === 90 && L.stirMan);
+    near('ręcznie: A_sw,y = 2·A(⌀6) + A(⌀8)', L.Asw.y, 2 * A6 + A8, 1e-9); near('ręcznie: A_sw,z = 2·A(⌀6)', L.Asw.z, 2 * A6, 1e-9);
+    truth('ręcznie: pręt górny 1 i dolny 1 utrzymane szpilką', L.bars.find(b => b.key === 'top1').rest && L.bars.find(b => b.key === 'bot1').rest);
+    const row = R.sched.rows.find(r => r.kind === 'pin'), ln = p.len + p.A.R + p.B.R + 2 * Math.max(10 * 8, 75);
+    near('zestawienie: długość szpilki = odcinek między prętami + łuki + 2 haki (zaokr. 10 mm)', row.len, Math.ceil(ln / 10) * 10, 1e-9);
+    truth('sprawdzenie 9.5.3(6) niespełnione przy zbyt małej liczbie szpilek', R.checks.find(c => c.id === 'tied').status === 'fail'); }
+  // strzemię wewnętrzne ⌀10 (pręty górne 1–3): +2 ramiona w kierunku h
+  { const R = E.calc(W(S => { S.stir.man = true; S.stir.pcs = [{ t: 'inner', a: 'top1', b: 'top3', d: 10 }]; })), L = R.lay;
+    truth('strzemię wewnętrzne: 4 ramiona równoległe do h', L.legs.y === 4 && L.legs.z === 2 && L.inner.length === 1);
+    near('strzemię wewnętrzne: A_sw,y = 2·A(⌀6) + 2·A(⌀10)', L.Asw.y, 2 * A6 + 2 * A10, 1e-9);
+    const q = L.inner[0], r = R.sched.rows.find(x => x.sub === 'inner');
+    near('zestawienie: długość strzemienia wewnętrznego 2(b + h) + 2 haki', r.len, Math.ceil((2 * (q.x1 - q.x0 + q.y1 - q.y0) + 2 * 100) / 10) * 10, 1e-9); }
+  // romb: rzut ramion na kierunki h i b
+  { const R = E.calc(W(S => { S.stir.kind = 'diamond'; S.stir.pins = 'all'; })), L = R.lay;
+    truth(`romb automatycznie (${L.diamond.length}) + szpilki pozostałych prętów, wszystkie pręty utrzymane`, L.diamond.length === 1 && L.bars.every(b => b.rest));
+    const P = L.diamond[0].pts, dx = Math.abs(P[1][0] - P[0][0]), dy = Math.abs(P[1][1] - P[0][1]), l = Math.hypot(dx, dy);
+    near('romb: A_sw,z zawiera 2·A(⌀6)·cos α', L.Asw.z - 2 * A6 - L.pins.filter(p => p.dir === 'b').length * A6, 2 * A6 * dx / l, 1e-9); }
+  // rodzaj „strzemiona wewnętrzne” przy wszystkich prętach – pary prętów
+  { const L = E.calc(W(S => { S.stir.kind = 'inner'; S.stir.pins = 'all'; })).lay;
+    truth(`rodzaj „strzemiona wewnętrzne”: ${L.inner.length} strzemion + ${L.pins.length} szpilek, wszystkie pręty utrzymane`, L.inner.length >= 2 && L.bars.every(b => b.rest)); }
+  // element zadany przy pręcie, którego nie ma – pominięty z ostrzeżeniem
+  { const L = E.calc(W(S => { S.stir.man = true; S.stir.pcs = [{ t: 'pin', a: 'top9' }]; })).lay;
+    truth('ręcznie: szpilka przy nieistniejącym pręcie pominięta (komunikat)', L.pins.length === 0 && L.issues.some(t => /pominięto/.test(t))); }
+  // dobór zbrojenia przywraca automatyczny układ strzemion
+  { const A = E.autoReb(W(S => { S.stir.man = true; S.stir.pcs = [{ t: 'pin', a: 'top9' }]; S.loads.items[0].N = 2500; }));
+    truth('dobór zbrojenia: układ strzemion automatyczny (ręczne elementy dotyczyły poprzednich prętów)', A.ok && !A.S.stir.man); }
+  // hak zadany ręcznie krótszy niż minimum → niespełnione
+  { const R = E.calc(W(S => { S.stir.ext = 40; }));
+    truth('hak 135° o prostym odcinku 40 mm < max(5⌀; 50) – niespełnione', R.checks.find(c => c.id === 'hook').status === 'fail'); }
+  // spirala: długość = Σ √((π·D_t)² + Δz²) + 2 zwoje + 2 haki
+  { const S = E.exampleState(); S.geom.shape = 'circ'; S.geom.D = 500; S.stir.rk = 'spiral'; const R = E.calc(S), T = R.ties, r = R.sched.rows.find(x => x.spiral), Dt = r.Dt;
+    let Ls = 0; for (let i = 0; i < T.pos.length - 1; i++) Ls += Math.hypot(Math.PI * Dt, T.pos[i + 1] - T.pos[i]);
+    near('spirala: długość pręta', r.len, Math.ceil((Ls + 2 * Math.PI * Dt + 2 * r.hook) / 10) * 10, 1e-9);
+    truth('spirala: jeden pręt w zestawieniu', r.n === 1 && r.shape === 'H'); }
+}
+
 console.log(`\nWynik: ${nOk} zgodnych, ${nBad} niezgodnych.`);
 process.exit(nBad ? 1 : 0);

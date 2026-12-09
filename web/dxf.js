@@ -118,7 +118,23 @@ SZX.build = function (R, S) {
     const cf = lay.cf || { top: cov.cnom, bot: cov.cnom, lft: cov.cnom, rgt: cov.cnom }, h2 = lay.dt / 2, r = (lay.rin + lay.dt / 2) / Ks;
     const oL = cf.lft + h2, oR = cf.rgt + h2, oT = cf.top + h2, oB = cf.bot + h2;
     D.rrect(Xs(oL), Ys(g.h - oB), Xs(g.b - oR), Ys(oT), r, 'STRZEMIONA');
-    lay.pins.forEach(p => { if (p.dir === 'h') D.line(Xs(p.x + p.d / 2 + lay.dt / 2), Ys(oT), Xs(p.x + p.d / 2 + lay.dt / 2), Ys(g.h - oB), 'SZPILKI'); else D.line(Xs(oL), Ys(p.y + p.d / 2 + lay.dt / 2), Xs(g.b - oR), Ys(p.y + p.d / 2 + lay.dt / 2), 'SZPILKI'); });
+    // elementy wewnętrzne (geometria w mm układu przekroju, łuki jako łamane): szpilki z hakami, strzemiona wewnętrzne, romb
+    const arcP = (c, R, t0, t1) => { const n = Math.max(3, Math.ceil(Math.abs(t1 - t0) / 0.2)), out = []; for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n; out.push([c[0] + R * Math.cos(t), c[1] + R * Math.sin(t)]); } return out; };
+    const toD = P => P.map(q => [Xs(q[0]), Ys(q[1])]), pe = d => (S.stir.pinExt !== 'auto' && +S.stir.pinExt > 0 ? +S.stir.pinExt : Math.max(10 * d, 75));
+    lay.pins.forEach(p => {
+      if (!p.A || !p.B) return;
+      const cA = [p.A.x, p.A.y], cB = [p.B.x, p.B.y], ul = Math.hypot(cB[0] - cA[0], cB[1] - cA[1]) || 1, u = [(cB[0] - cA[0]) / ul, (cB[1] - cA[1]) / ul], fn = Math.atan2(u[0], -u[1]), a = (p.hA || 135) * Math.PI / 180, b = (p.hB || p.hA || 135) * Math.PI / 180, L = pe(p.dp || lay.dt);
+      const aA = fn + a, aB = fn - b, pA = [cA[0] + p.A.R * Math.cos(aA), cA[1] + p.A.R * Math.sin(aA)], pB = [cB[0] + p.B.R * Math.cos(aB), cB[1] + p.B.R * Math.sin(aB)];
+      const eA = [pA[0] - Math.sin(aA) * L, pA[1] + Math.cos(aA) * L], eB = [pB[0] + Math.sin(aB) * L, pB[1] - Math.cos(aB) * L];
+      D.pline(toD([eA, ...arcP(cA, p.A.R, aA, fn), ...arcP(cB, p.B.R, fn, aB), eB]), 'SZPILKI');
+    });
+    (lay.inner || []).forEach(q => { const off = (lay.dt + q.dp) / 2 * 0.75, x0 = q.dir === 'h' ? q.x0 : q.x0 + off, x1 = q.dir === 'h' ? q.x1 : q.x1 - off, y0 = q.dir === 'h' ? q.y0 + off : q.y0, y1 = q.dir === 'h' ? q.y1 - off : q.y1; D.rrect(Xs(x0), Ys(y1), Xs(x1), Ys(y0), q.r / Ks, 'STRZEMIONA'); });
+    (lay.diamond || []).forEach(q => {
+      const K = {}; lay.bars.forEach(b => { K[b.key] = b; }); const C4 = q.keys.map(kk => K[kk]); if (C4.some(c => !c)) return;
+      const W = window.SZD.wrapPath(C4.map(c => [c.x, c.y]), q.r), P = [];
+      W.T.forEach((t, i) => { const t2 = W.T[(i + 1) % 4], c = C4[(i + 1) % 4]; let a1 = t2.an; while (a1 < t.an) a1 += 2 * Math.PI; P.push(t.p0, ...arcP([c.x, c.y], q.r, t.an, a1)); });
+      D.pline(toD(P), 'STRZEMIONA', true);
+    });
     D.dimH(Xs(0), Xs(g.b), Ys(0) + 6, fmt(g.b, 0)); D.dimV(Xs(0) - 6, Ys(g.h), Ys(0), fmt(g.h, 0));
   }
   lay.bars.forEach(b => D.dot(Xs(b.x), Ys(b.y), Math.max(0.6, b.d / Ks), 'ZBR_PODLUZNE'));
@@ -170,12 +186,14 @@ SZX.build = function (R, S) {
     let sx0 = sx, sRowH = 0; y0 -= 4;
     sc.rows.filter(r => r.kind === 'tie' || r.kind === 'pin').forEach(r => {
       const phm = km(r.d) * r.d, rc = (phm / 2 + r.d / 2) / Ks, i0 = r.d / 2 / Ks;
-      const Bp = r.shape === 'S' ? (r.bt + r.d) / Ks : r.shape === 'O' ? (r.Dt + r.d) / Ks : 0, Hp = r.shape === 'S' ? (r.ht + r.d) / Ks : r.shape === 'O' ? Bp : (r.len - 2 * r.hook) / Ks;
+      const Bp = r.shape === 'S' ? (r.bt + r.d) / Ks : r.shape === 'O' || r.shape === 'H' ? (r.Dt + r.d) / Ks : r.shape === 'D' ? r.dw / Ks : 0, Hp = r.shape === 'S' ? (r.ht + r.d) / Ks : r.shape === 'O' ? Bp : r.shape === 'D' ? r.dh / Ks : r.shape === 'H' ? 4 * Math.max(4, Math.min(r.pitch / Ks, 12)) : (r.len - 2 * r.hook) / Ks;
       const w = Math.max(Bp, 10) + 50;
       if (sx0 + w > sx + 210 && sx0 > sx) { sx0 = sx; y0 -= sRowH + 16; sRowH = 0; }
       const ax = sx0 + 18, top = y0 - 7, bot = top - Hp;
       lab(sx0, y0 + 1, r, `${r.n} szt. %%c${r.d}  l = ${fmt(r.len, 0)}`);
+      const hA1 = r.hA || hA, hB1 = r.hB || hA1;
       if (r.shape === 'S') {
+        const hA = hA1;
         const bw0 = Bp - 2 * i0, bh0 = Hp - 2 * i0, f = 100 / Math.max(bw0, bh0, 1);
         const G = Z.stirSkew(bw0 * f, bh0 * f, hA, Math.max(12, Math.min(r.hook / Ks * f * 1.15, bw0 * f * 0.45, 30)));
         const M = p => [ax + i0 + p[0] / f, top - i0 - p[1] / f];
@@ -187,19 +205,32 @@ SZX.build = function (R, S) {
         const P = G.labs.map(([Mp, dir, ns, kk]) => { const h = kk === 'e' ? 1.6 : 2; return Object.assign(Z.segLabPos(Mp, dir, ns, h * f, (kk === 'e' ? 0.6 : 0.8) * f), { kk, h }); });
         const he = P.filter(q => q.kk === 'e'), tight = he.length === 2 && Math.hypot(he[0].x - he[1].x, he[0].y - he[1].y) < 1.6 * f * (1 + 0.6 * val.e.length);
         P.forEach((q, i) => { if (tight && i === 4) return; const X0 = M([q.x, q.y]); D.text(X0[0], X0[1], q.h, tight && i === 5 ? '2×' + val.e : val[q.kk], 'WYMIARY', 'c', q.rot ? -q.rot : 0); });
-        D.text(ax + Bp + 4, top - 4, 1.8, `haki ${hA}°`, 'OPISY');
+        D.text(ax + Bp + 4, top - 4, 1.8, hA1 === hB1 ? `haki ${hA1}°` : `haki ${hA1}° + ${hB1}°`, 'OPISY');
       } else if (r.shape === 'P') {
-        const xx = ax + 4, Rk = rc, eT = r.hook / Ks, a = hA, cT = [xx + Rk, top - Rk], cB = [xx + Rk, bot + Rk];
+        const xx = ax + 4, Rk = rc, eT = r.hook / Ks, a = hA1, a2 = hB1, cT = [xx + Rk, top - Rk], cB = [xx + Rk, bot + Rk];
         D.line(xx, cT[1], xx, cB[1], 'SZPILKI');
         D.arc(cT[0], cT[1], Rk, 180 - a, 180, 'SZPILKI'); const tE = [cT[0] + Rk * Math.cos((180 - a) * rad), cT[1] + Rk * Math.sin((180 - a) * rad)]; D.line(tE[0], tE[1], tE[0] + eT * Math.sin((180 - a) * rad), tE[1] - eT * Math.cos((180 - a) * rad), 'SZPILKI');
-        D.arc(cB[0], cB[1], Rk, 180, 180 + a, 'SZPILKI'); const bE = [cB[0] + Rk * Math.cos((180 + a) * rad), cB[1] + Rk * Math.sin((180 + a) * rad)]; D.line(bE[0], bE[1], bE[0] - eT * Math.sin((180 + a) * rad), bE[1] + eT * Math.cos((180 + a) * rad), 'SZPILKI');
-        D.dimV(xx - 6, bot, top, fmt(r.len - 2 * r.hook, 0)); D.text(xx + 2 * Rk + 4, top - 2, 1.8, `hak ${a}° ${fmt(r.hook, 0)}`, 'OPISY'); D.text(xx + 2 * Rk + 4, bot + 1, 1.8, `hak ${a}° ${fmt(r.hook, 0)}`, 'OPISY');
+        D.arc(cB[0], cB[1], Rk, 180, 180 + a2, 'SZPILKI'); const bE = [cB[0] + Rk * Math.cos((180 + a2) * rad), cB[1] + Rk * Math.sin((180 + a2) * rad)]; D.line(bE[0], bE[1], bE[0] - eT * Math.sin((180 + a2) * rad), bE[1] + eT * Math.cos((180 + a2) * rad), 'SZPILKI');
+        D.dimV(xx - 6, bot, top, fmt(r.len - 2 * r.hook, 0)); D.text(xx + 2 * Rk + 4, top - 2, 1.8, `hak ${a}° ${fmt(r.hook, 0)}`, 'OPISY'); D.text(xx + 2 * Rk + 4, bot + 1, 1.8, `hak ${a2}° ${fmt(r.hook, 0)}`, 'OPISY');
       } else if (r.shape === 'O') {
         const R0 = r.Dt / 2 / Ks, cx = ax + R0, cy = top - R0, ag = 12, hl = Math.min(r.hook / Ks, R0 * 0.8);
         D.arc(cx, cy, R0, 90 + ag, 90 - ag, 'STRZEMIONA');
         const pA = [cx + R0 * Math.cos((90 + ag) * rad), cy + R0 * Math.sin((90 + ag) * rad)], pB = [cx + R0 * Math.cos((90 - ag) * rad), cy + R0 * Math.sin((90 - ag) * rad)];
         D.line(pA[0], pA[1], pA[0] + hl * 0.92, pA[1] - hl * 0.4, 'STRZEMIONA'); D.line(pB[0], pB[1], pB[0] - hl * 0.92, pB[1] - hl * 0.4, 'STRZEMIONA');
         D.dimH(cx - R0, cx + R0, cy, '%%c' + fmt(r.Dt, 0) + ' (oś)');
+      } else if (r.shape === 'D') {
+        const w2 = r.dw / 2 / Ks, h2 = r.dh / 2 / Ks, cx = ax + w2, cy = top - h2, hl = Math.min(r.hook / Ks, h2 * 0.6);
+        D.pline([[cx, top], [cx + w2, cy], [cx, top - 2 * h2], [cx - w2, cy]], 'STRZEMIONA', true);
+        D.line(cx - 0.6, top, cx - 0.6 - hl * 0.25, top - hl, 'STRZEMIONA'); D.line(cx + 0.6, top, cx + 0.6 + hl * 0.25, top - hl, 'STRZEMIONA');
+        D.dimH(cx - w2, cx + w2, top + 4, fmt(r.dw, 0)); D.dimV(cx + w2 + 5, top - 2 * h2, top, fmt(r.dh, 0));
+        D.text(cx + w2 + 10, top - 2, 1.8, `romb, haki ${hA1 === hB1 ? hA1 + '°' : hA1 + '° + ' + hB1 + '°'} ${fmt(r.hook, 0)}`, 'OPISY');
+      } else if (r.shape === 'H') {
+        const bw = r.Dt / Ks, pt = Math.max(4, Math.min(r.pitch / Ks, 12)), n = 4;
+        D.line(ax, top, ax + bw, top, 'STRZEMIONA');
+        for (let i = 0; i < n; i++) { D.line(ax, top - i * pt, ax + bw, top - i * pt - pt / 2, 'STRZEMIONA'); D.line(ax + bw, top - i * pt - pt / 2, ax, top - (i + 1) * pt, 'OPISY'); }
+        D.line(ax, top - n * pt, ax + bw, top - n * pt, 'STRZEMIONA');
+        D.dimH(ax, ax + bw, top + 4, '%%c' + fmt(r.Dt, 0) + ' (oś)'); D.dimV(ax + bw + 5, top - 2 * pt, top - pt, 's=' + fmt(r.pitch, 0));
+        D.text(ax + bw + 12, top - 2, 1.8, `spirala, zwojów ~${r.turns}, haki ${fmt(r.hook, 0)}`, 'OPISY');
       }
       D.text(sx0, bot - 7, 1.8, `φm = ${fmt(phm, 0)} (${km(r.d)}%%c), r = ${fmt(phm / 2, 0)}`, 'OPISY');
       sx0 += w + 14; sRowH = Math.max(sRowH, Hp + 18);

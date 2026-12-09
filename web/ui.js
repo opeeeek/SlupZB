@@ -187,9 +187,16 @@ const POP = {
   tie: [
     { k: 'stir.d', t: 'sel', l: 'Średnica strzemion ⌀_{t}', o: [['auto', 'auto: max(6; ⌀/4)'], ...E.TIE_DIAS.map(d => [d, '⌀' + d])], re: true },
     { k: 'stir.s', t: 'num', auto: true, l: 'Rozstaw podstawowy s', u: 'mm', list: ['auto', 100, 150, 200, 250, 300, 350, 400], ph: 'auto' },
-    { k: 'stir.pins', t: 'sel', l: 'Szpilki / strzemiona wewnętrzne', o: [['auto', 'gdzie wymagane (≤ 150 mm od pręta utrzymanego)'], ['all', 'przy każdym pręcie'], ['none', 'brak']], wide: true, re: true, show: s => !ROUND(s) },
+    { k: 'stir.rk', t: 'sel', l: 'Zbrojenie poprzeczne', o: [['hoop', 'strzemiona okrągłe (zamknięte, z zakładem końców)'], ['spiral', 'spirala (uzwojenie ciągłe o skoku s)']], wide: true, re: true, show: s => ROUND(s) },
+    { k: 'stir.kind', t: 'sel', l: 'Rodzaj strzemion', o: () => Object.entries(E.STIR_KIND), wide: true, re: true, show: s => RECT(s) },
+    { k: 'stir.pins', t: 'sel', l: 'Utrzymanie prętów pośrednich', o: [['auto', 'gdzie wymagane (≤ 150 mm od pręta utrzymanego)'], ['all', 'każdy pręt pośredni'], ['none', 'brak (tylko strzemię obwodowe)']], wide: true, re: true, show: s => !ROUND(s) },
     { k: 'stir.hookA', t: 'sel', l: 'Haki strzemion', o: [[135, '135° (zalecane)'], [90, '90°']], num: true },
-    { t: 'hint', h: () => R && R.ties ? `Wymagane: ⌀<sub>t</sub> ≥ ${fmt(R.ties.dtReq, 1)} mm; s ≤ ${fmt(R.ties.scl, 0)} mm (strefy przy stropach i zakładach ≤ ${fmt(R.ties.sclRed, 0)} mm)${isFinite(R.ties.sShear) ? `; ze ścinania s ≤ ${fmt(R.ties.sShear, 0)} mm` : ''}.` : '' },
+    { k: 'stir.ext', t: 'num', auto: true, l: 'Prosty odcinek haka strzemion', u: 'mm', list: ['auto', 50, 60, 70, 75, 80, 100, 120, 150], ph: 'auto', min: 0 },
+    { t: 'sub', l: 'Szpilki i strzemiona wewnętrzne (wartości domyślne elementów)', show: s => !ROUND(s) },
+    { k: 'stir.pinD', t: 'sel', l: 'Średnica szpilek', o: [['', 'jak strzemion'], ...E.TIE_DIAS.map(d => [d, '⌀' + d])], show: s => !ROUND(s) },
+    { k: 'stir.pinHook', t: 'sel', l: 'Haki szpilek', o: () => Object.entries(E.PIN_HOOK), show: s => !ROUND(s) },
+    { k: 'stir.pinExt', t: 'num', auto: true, l: 'Prosty odcinek haka szpilek', u: 'mm', list: ['auto', 50, 60, 70, 75, 80, 100, 120, 150], ph: 'auto', min: 0, show: s => !ROUND(s) },
+    { t: 'hint', h: () => R && R.ties ? `Wymagane: ⌀<sub>t</sub> ≥ ${fmt(R.ties.dtReq, 1)} mm; s ≤ ${fmt(R.ties.scl, 0)} mm (strefy przy stropach i zakładach ≤ ${fmt(R.ties.sclRed, 0)} mm)${isFinite(R.ties.sShear) ? `; ze ścinania s ≤ ${fmt(R.ties.sShear, 0)} mm` : ''}. Hak: 135° – prosty odcinek ≥ max(5⌀; 50 mm), 90° – ≥ max(10⌀; 70 mm) (rys. 8.5); „auto” = max(10⌀; 75 mm).` : '' },
   ],
   geo: [
     { k: 'geom.shape', t: 'sel', l: 'Kształt przekroju', o: () => Object.entries(E.SHAPES), wide: true, re: true },
@@ -627,6 +634,8 @@ function gotoCheck(c) {
   if (id === 'tied') return go('sec', () => inPop(() => tiePopup(), ['[data-k="stir.pins"]']));
   if (id === 'vib') return go('sec', () => { hlg(['#vibOn', '#p-sec .inz']); });
   if (id === 'phit') return go('sec', () => inPop(() => tiePopup(), ['[data-k="stir.d"]']));
+  if (id === 'phip') return go('sec', () => inPop(() => tiePopup(), ['[data-k="stir.pinD"]', '.tpcs']));
+  if (id === 'hook') return go('sec', () => inPop(() => tiePopup(), ['[data-k="stir.ext"]', '[data-k="stir.pinExt"]']));
   if (id === 'st' || id === 'st2' || /^V[yz]$/.test(id)) return go('sec', () => inPop(() => tiePopup(), ['[data-k="stir.s"]', '[data-k="stir.d"]']));
   if (/^Vmax/.test(id)) return dat(dims);
   if (id === 'Lmax') return dat(['#inputs [data-k="det.Lmax"]']);
@@ -1042,7 +1051,109 @@ function rebPopup() { fieldPopup('Zbrojenie podłużne', POP.reb, 'reb', () => `
   bind(); const pr = popRedraw; popRedraw = () => { pr(); bind(); };
   if (!S.reb.set) { S.reb.set = true; changed(false); }
 }
-function tiePopup() { fieldPopup('Strzemiona', POP.tie, 'tie'); }
+// ---- okno „Strzemiona i szpilki”: parametry + edytor elementów (jak w BelkaŻB 2.18 – spinki ręcznie): klik w pręt – szpilka,
+// dwa pręty – strzemię wewnętrzne, romb, usuwanie; lista elementów ze średnicą i hakami; każda zmiana przełącza na układ ręczny
+const tieUI = { tool: 'pin', pick: null, sel: null };
+const PC_N = { pin: 'Szpilka', inner: 'Strzemię wewnętrzne', diamond: 'Romb' };
+function barNm(key) {
+  const C = { cTL: 'narożny lewy górny', cTR: 'narożny prawy górny', cBL: 'narożny lewy dolny', cBR: 'narożny prawy dolny' };
+  if (C[key]) return C[key];
+  const m = /^(top|bot|lft|rgt)(\d+)$/.exec(key || ''); if (m) return `${{ top: 'górny', bot: 'dolny', lft: 'lewy', rgt: 'prawy' }[m[1]]} ${m[2]}`;
+  const b = R && R.lay ? R.lay.bars.find(q => q.key === key) : null; return b ? `pręt (${fmt(b.x, 0)}; ${fmt(b.y, 0)})` : String(key || '');
+}
+const tiePcs = () => (R && R.lay && R.lay.pcs ? R.lay.pcs : []).map(p => Object.assign({}, p, Array.isArray(p.a) ? { a: p.a.slice() } : {}));
+function tieSet(pcs, msg) { S.stir.man = true; S.stir.pcs = pcs; changed(false); if (msg) toast(msg); }
+// indeks elementu obejmującego pręt (szpilka – pręty skrajne A/B, strzemię wewnętrzne – pary prętów, romb – pręty środkowe)
+function pcOfBar(key, types) {
+  const L = R.lay;
+  return (L.pcs || []).findIndex((p, i) => {
+    if (types && !types.includes(p.t)) return false;
+    if (p.t === 'pin') { const q = L.pins.find(x => x.pi === i); return p.a === key || (q && ((q.A && q.A.key === key) || (q.B && q.B.key === key) || q.key === key || (q.keys && q.keys.includes(key)))); }
+    if (p.t === 'inner') { const q = (L.inner || []).find(x => x.pi === i); return p.a === key || p.b === key || (q && q.keys.includes(key)); }
+    if (p.t === 'diamond') return Array.isArray(p.a) && p.a.includes(key);
+    return false;
+  });
+}
+const sideGrp = b => (b.side === 'top' || b.side === 'bot' ? 'h' : b.side === 'lft' || b.side === 'rgt' ? 'b' : null);
+function tieTogglePin(bis) {
+  const L = R.lay, pcs = tiePcs(); let add = 0, del = 0, cor = 0;
+  bis.map(i => L.bars[i]).filter(Boolean).forEach(b => {
+    if (b.corner) { cor++; return; }
+    const i = pcOfBar(b.key, ['pin']); if (i >= 0) { const k = pcs.findIndex(p => p.t === 'pin' && p.a === L.pcs[i].a); if (k >= 0) { pcs.splice(k, 1); del++; } return; }
+    if (pcs.some(p => p.t === 'pin' && p.a === b.key)) return;
+    pcs.push({ t: 'pin', a: b.key, d: '', hk: '' }); add++;
+  });
+  if (!add && !del) { toast(cor ? 'Pręty narożne są utrzymane strzemieniem obwodowym.' : 'Brak zmian.'); return; }
+  tieUI.sel = add && !del ? pcs.length - 1 : null;
+  tieSet(pcs, [add ? `dodano ${add === 1 ? 'szpilkę' : add + ' szpilki'}` : '', del ? `usunięto ${del === 1 ? 'szpilkę' : del + ' szpilki'}` : ''].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()) + ' – układ strzemion ręczny.');
+}
+function tieAddInner(b1, b2) {
+  if (!b1 || !b2 || b1.key === b2.key) return false;
+  if (b1.corner || b2.corner) { toast('Strzemię wewnętrzne obejmuje pręty pośrednie (narożne są w strzemieniu obwodowym).'); return false; }
+  const g1 = sideGrp(b1), g2 = sideGrp(b2);
+  if (!g1 || g1 !== g2) { toast('Strzemię wewnętrzne łączy dwa pręty boków górnego / dolnego (ramiona równoległe do h) albo lewego / prawego (ramiona równoległe do b).', 5000); return false; }
+  const pcs = tiePcs(); pcs.push({ t: 'inner', a: b1.key, b: b2.key, d: '', hk: '' }); tieUI.sel = pcs.length - 1;
+  tieSet(pcs, 'Dodano strzemię wewnętrzne – układ strzemion ręczny.'); return true;
+}
+function tieDiamond() {
+  const L = R.lay, pcs = tiePcs(), k = pcs.findIndex(p => p.t === 'diamond');
+  if (k >= 0) { pcs.splice(k, 1); tieUI.sel = null; tieSet(pcs, 'Usunięto romb.'); return; }
+  if (!E.FACES.every(q => L.faces[q] && L.faces[q].nm > 0)) { toast('Romb wymaga prętów pośrednich na wszystkich czterech bokach.'); return; }
+  pcs.push({ t: 'diamond', d: '', hk: '' }); tieUI.sel = pcs.length - 1; tieSet(pcs, 'Dodano romb (pręty środkowe boków) – układ strzemion ręczny.');
+}
+function tieDel(i) { const pcs = tiePcs(); if (!pcs[i]) return; const t = pcs[i].t; pcs.splice(i, 1); tieUI.sel = null; tieSet(pcs, `Usunięto: ${PC_N[t].toLowerCase()}.`); }
+function tieExtra() {
+  if (!R || !R.lay || !R.lay.n || R.errors.length) return '<p class="hint">Brak zbrojenia podłużnego – dodaj pręty, aby rozmieścić strzemiona i szpilki.</p>';
+  const L = R.lay, g = R.g;
+  if (g.round) return `<div class="tprev"><div class="tsvg">${Dw.sectionSVG(R, { W: 320, H: 320 })}</div><p class="hint">${S.stir.rk === 'spiral' ? 'Spirala: uzwojenie ciągłe o skoku równym rozstawowi strzemion w strefach (przy stropach i zakładach – zagęszczonym), na końcach po jednym zwoju zamykającym.' : 'Strzemiona okrągłe zamknięte z zakładem końców i hakami.'}</p></div>`;
+  const rect = !g.isPoly, tools = rect ? [['pin', '⟂ Szpilka', 'kliknij pręt pośredni – dodaj lub usuń szpilkę'], ['inner', '▭ Strzemię wewnętrzne', 'kliknij kolejno dwa pręty tego samego kierunku (boki górny / dolny albo lewy / prawy)'], ['del', '✕ Usuń', 'kliknij element (szpilkę, strzemię, romb) albo pręt – usuń element']] : [['pin', '⟂ Szpilka', 'kliknij pręt – dodaj lub usuń szpilkę'], ['del', '✕ Usuń', 'kliknij szpilkę albo pręt – usuń szpilkę']];
+  if (!tools.some(t => t[0] === tieUI.tool)) tieUI.tool = 'pin';
+  const tip = { pin: 'kliknij – szpilka (dodaj / usuń)', inner: tieUI.pick === null ? 'kliknij – pierwszy pręt strzemienia wewnętrznego' : 'kliknij – drugi pręt strzemienia wewnętrznego', del: 'kliknij – usuń element obejmujący pręt' }[tieUI.tool];
+  const help = tools.find(t => t[0] === tieUI.tool)[2] + (tieUI.tool === 'inner' && tieUI.pick !== null ? ` · wybrano: <b>${esc(barNm(L.bars[tieUI.pick] ? L.bars[tieUI.pick].key : ''))}</b> (Esc – anuluj)` : '');
+  let h = `<div class="tprev"><div class="ttools">${tools.map(([id, n, d]) => `<button class="btn sm${tieUI.tool === id ? ' on' : ''}" data-ttool="${id}" title="${esc(d)}">${n}</button>`).join('')}${rect ? `<button class="btn sm" data-tdia="1" title="Dodaj lub usuń romb obejmujący pręty środkowe czterech boków">◇ Romb</button>` : ''}</div>`;
+  h += `<div class="tsvg">${Dw.sectionSVG(R, { W: 340, H: 340, pick: true, pickTip: tip, pickSel: tieUI.pick !== null ? [tieUI.pick] : [], selPc: tieUI.sel })}</div><p class="hint" style="margin:4px 0 0">${help}</p></div>`;
+  const dDef = +S.stir.pinD > 0 ? +S.stir.pinD : L.dt, hDef = E.PIN_HOOK[S.stir.pinHook || ''];
+  const desc = (p, i) => {
+    if (p.t === 'pin') { const q = L.pins.find(x => x.pi === i); return q && q.A ? `${esc(barNm(q.A.virt ? '' : q.A.key) || 'strzemię')} – ${esc(q.B.virt ? 'strzemię' : barNm(q.B.key))}${q.dir ? ` <small>(w kierunku ${q.dir === 'h' ? 'h' : 'b'})</small>` : ''}` : esc(barNm(p.a)); }
+    if (p.t === 'inner') return `${esc(barNm(p.a))} + ${esc(barNm(p.b))}`;
+    return Array.isArray(p.a) ? p.a.map(k => esc(barNm(k))).join(', ') : 'pręty środkowe boków';
+  };
+  const pcs = L.pcs || [];
+  h += `<div class="tlist"><div class="tstat ${L.stirMan ? 'man' : ''}">${L.stirMan ? '✎ Układ strzemion <b>zadany ręcznie</b> – rodzaj strzemion i opcja utrzymania prętów nie zmieniają elementów.' : '⚙ Układ <b>automatyczny</b> (wg rodzaju strzemion i wymagań 9.5.3(6)) – każda zmiana elementów przełącza na układ ręczny.'}${L.stirMan ? ' <button class="btn sm" id="tAuto">Przywróć automatyczny</button>' : ''}</div>`;
+  if (pcs.length) h += `<table class="kv tpcs"><thead><tr><th>#</th><th>element</th><th>pręty</th><th>⌀</th><th>haki</th><th></th></tr></thead><tbody>${pcs.map((p, i) => `<tr data-tprow="${i}" class="${tieUI.sel === i ? 'sel' : ''}"><td>${i + 1}</td><td>${PC_N[p.t]}</td><td>${desc(p, i)}</td><td><select data-tpd="${i}"><option value="">⌀${dDef} (domyśl.)</option>${E.TIE_DIAS.map(d => `<option value="${d}" ${+p.d === d ? 'selected' : ''}>⌀${d}</option>`).join('')}</select></td><td><select data-tph="${i}">${Object.entries(E.PIN_HOOK).map(([v, n]) => `<option value="${v}" ${String(p.hk || '') === v ? 'selected' : ''}>${v === '' ? `${p.t === 'pin' ? hDef : (S.stir.hookA === 90 ? '90°' : '135°')} (domyśl.)` : n}</option>`).join('')}</select></td><td><button class="btn sm" data-tpx="${i}" title="Usuń element">✕</button></td></tr>`).join('')}</tbody></table>`;
+  else h += `<p class="hint">Brak elementów wewnętrznych – pręty pośrednie ${L.restrained > 4 ? '' : 'nie są '}utrzymane wyłącznie strzemieniem obwodowym. Wybierz narzędzie i kliknij pręty na rysunku.</p>`;
+  const iss = L.issues.filter(t => /strzemion|szpilk/.test(t)); if (iss.length) h += `<p class="hint" style="color:var(--red)">${iss.map(esc).join('; ')}</p>`;
+  const far = g.isPoly ? L.far : Math.max(L.faces.b.far, L.faces.h.far);
+  h += `<p class="hint">Ramiona strzemion: ${L.legs ? `${fmt(L.legs.y, 2)} (równoległe do h) × ${fmt(L.legs.z, 2)} (równoległe do b)` : '—'} · pręt najdalej od utrzymanego: ${fmt(far, 0)} mm ${far <= 150 ? '≤' : '>'} 150 mm (9.5.3(6)) ${far <= 150 ? '<span class="ok">✔</span>' : '<span class="fail">✖</span>'}</p></div>`;
+  return h;
+}
+function tieBind() {
+  const m = $('#modal'); if (!$('.tiepop', m)) return;
+  $$('[data-ttool]', m).forEach(b => b.onclick = () => { tieUI.tool = b.dataset.ttool; tieUI.pick = null; popRedraw(); });
+  const dia = $('[data-tdia]', m); if (dia) dia.onclick = () => tieDiamond();
+  const sv = $('.tsvg', m);
+  if (sv && !R.g.round) sv.onclick = e => {
+    const hb = e.target.closest('.barhit'), pc = e.target.closest('[data-z^="pc:"]');
+    if (hb) { const bi = +hb.dataset.bi, b = R.lay.bars[bi];
+      if (tieUI.tool === 'pin') return tieTogglePin([bi]);
+      if (tieUI.tool === 'inner') { if (tieUI.pick === null || !R.lay.bars[tieUI.pick]) { if (b.corner) { toast('Wybierz pręt pośredni.'); return; } tieUI.pick = bi; popRedraw(); return; } const a = R.lay.bars[tieUI.pick]; tieUI.pick = null; if (!tieAddInner(a, b)) popRedraw(); return; }
+      if (tieUI.tool === 'del') { const i = pcOfBar(b.key); if (i >= 0) tieDel(i); else toast('Pręt nie jest objęty szpilką ani strzemieniem wewnętrznym.'); return; } }
+    if (pc) { const i = +pc.dataset.z.slice(3); if (tieUI.tool === 'del') tieDel(i); else { tieUI.sel = tieUI.sel === i ? null : i; popRedraw(); } }
+  };
+  const setPc = (i, f) => { const pcs = tiePcs(); if (!pcs[i]) return; f(pcs[i]); tieUI.sel = i; tieSet(pcs); };
+  $$('[data-tpd]', m).forEach(el => el.onchange = () => setPc(+el.dataset.tpd, p => { p.d = el.value === '' ? '' : +el.value; }));
+  $$('[data-tph]', m).forEach(el => el.onchange = () => setPc(+el.dataset.tph, p => { p.hk = el.value; }));
+  $$('[data-tpx]', m).forEach(el => el.onclick = ev => { ev.stopPropagation(); tieDel(+el.dataset.tpx); });
+  $$('[data-tprow]', m).forEach(tr => tr.onclick = ev => { if (ev.target.closest('select, button')) return; const i = +tr.dataset.tprow; tieUI.sel = tieUI.sel === i ? null : i; popRedraw(); });
+  const au = $('#tAuto', m); if (au) au.onclick = () => { S.stir.man = false; S.stir.pcs = []; tieUI.sel = null; tieUI.pick = null; changed(false); toast('Przywrócono automatyczny układ strzemion i szpilek.'); };
+}
+function tiePopup(opt) {
+  opt = opt || {}; tieUI.pick = null; tieUI.sel = opt.sel !== undefined ? opt.sel : null;
+  fieldPopup('Strzemiona i szpilki', POP.tie, 'tie', tieExtra, 'tiepop');
+  tieBind(); const pr = popRedraw; popRedraw = () => { pr(); tieBind(); };
+}
+U.tiePopup = o => tiePopup(o);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && tieUI.pick !== null && $('#modal .tiepop')) { tieUI.pick = null; e.stopPropagation(); e.preventDefault(); if (popRedraw) popRedraw(); } }, true);
 function geoPopup() { fieldPopup('Wymiary przekroju i otulina', POP.geo, 'geo', null, 'rebpop'); }
 function schPopup(d) { fieldPopup(`Warunki podparcia – płaszczyzna ${PL(d)} (zginanie M<sub>${d}</sub>)`, d === 'y' ? POP.schY : POP.schZ, d === 'y' ? 'schY' : 'schZ', () => R && R.buck ? `<p class="hint">l₀ = <b>${fmt(R.buck[d].l0 / 1000, 2)} m</b>, λ = ${fmt(R.buck[d].lam, 1)}${R.buck[d].eqn ? ` (wzór ${R.buck[d].eqn})` : ''}. ${S.buck.same ? 'Zmiana dotyczy obu płaszczyzn.' : ''}</p>` : '');
   // przy wspólnych warunkach – edycja płaszczyzny z, gdy same=true, przenosi się na y
@@ -1534,6 +1645,7 @@ function facesTableHTML() {
 function zoneClick(z) {
   if (z === 'bars') return rebPopup();
   if (z === 'ties') return tiePopup();
+  if (z.startsWith('pc:')) return tiePopup({ sel: +z.slice(3) });
   if (z === 'dims') return geoPopup();
   if (z === 'cov') return covPopup();
   if (z === 'corner') return cornerPopup();
@@ -1687,7 +1799,9 @@ function barSelPaint() {
   barSel.forEach(i => { const c = $(`.barhit[data-bi="${i}"]`, svg); if (c) c.classList.add('on'); });
   const ds = barSel.map(i => { const b = R.lay.bars[i]; return `⌀${b.d}${b.corner ? ' narożny' : ''}`; });
   const bar = document.createElement('div'); bar.className = 'barbar';
-  bar.innerHTML = `<span>Zaznaczono ${barSel.length === 1 ? 'pręt' : barSel.length + ' pręty'}: <b>${esc(ds.join(', '))}</b></span><button class="btn sm dng" data-bdel="1" title="Usuń zaznaczone pręty (klawisz Delete)">Usuń (Delete)</button><button class="btn sm" data-besc="1" title="Anuluj zaznaczenie (Esc)">Anuluj</button>`;
+  const selB = barSel.map(i => R.lay.bars[i]), inner = !R.g.round && !R.g.isPoly && selB.length === 2 && selB.every(b => !b.corner) && sideGrp(selB[0]) && sideGrp(selB[0]) === sideGrp(selB[1]);
+  const pinBtn = !R.g.round && selB.some(b => !b.corner) ? `<button class="btn sm" data-bpin="1" title="Dodaj lub usuń szpilki przy zaznaczonych prętach (klawisz S) – układ strzemion ręczny">⟂ Szpilka (S)</button>` : '';
+  bar.innerHTML = `<span>Zaznaczono ${barSel.length === 1 ? 'pręt' : barSel.length + ' pręty'}: <b>${esc(ds.join(', '))}</b></span>${pinBtn}${inner ? `<button class="btn sm" data-binner="1" title="Strzemię wewnętrzne obejmujące zaznaczone pręty (i pręty naprzeciw)">▭ Strzemię wewnętrzne</button>` : ''}<button class="btn sm dng" data-bdel="1" title="Usuń zaznaczone pręty (klawisz Delete)">Usuń (Delete)</button><button class="btn sm" data-besc="1" title="Anuluj zaznaczenie (Esc)">Anuluj</button>`;
   svg.parentElement.insertAdjacentElement('afterend', bar);
 }
 function deleteSelBars() {
@@ -1709,6 +1823,8 @@ document.addEventListener('click', e => {
     else barSel = i >= 0 && barSel.length === 1 ? [] : [bi];
     barSelPaint(); return; }
   if (e.target.closest && e.target.closest('[data-bdel]')) { e.preventDefault(); deleteSelBars(); return; }
+  if (e.target.closest && e.target.closest('[data-bpin]')) { e.preventDefault(); const s0 = barSel.slice(); barSel = []; tieTogglePin(s0); return; }
+  if (e.target.closest && e.target.closest('[data-binner]')) { e.preventDefault(); const [a, b] = barSel.map(i => R.lay.bars[i]); barSel = []; tieAddInner(a, b); return; }
   if (e.target.closest && e.target.closest('[data-besc]')) { e.preventDefault(); barSel = []; barSelPaint(); return; }
   if (e.target.closest && e.target.closest('[data-edgeclr]')) { e.preventDefault(); S.reb.edge = {}; changed(true); }
 }, true);
@@ -1716,6 +1832,7 @@ document.addEventListener('keydown', e => {
   if (!barSel.length) return;
   if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelBars(); }
+  else if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && R && R.g && !R.g.round) { e.preventDefault(); const s0 = barSel.slice(); barSel = []; tieTogglePin(s0); }
   else if (e.key === 'Escape') { barSel = []; barSelPaint(); e.stopPropagation(); }
 }, true);
 
@@ -2489,27 +2606,62 @@ function draw3D(cv) {
   const hoopP = Rr => { const t0 = 250, t1 = 250 + 400, P = arcS([cx0, cy0], Rr, t0, t1, 6), ins = (p, s) => { const vx = cx0 - p[0], vy = cy0 - p[1], l = Math.hypot(vx, vy) || 1; return [p[0] + (vx / l * 0.7 + s[0] * 0.7) * eH, p[1] + (vy / l * 0.7 + s[1] * 0.7) * eH]; };
     const s0 = [Math.sin(t0 * rad), -Math.cos(t0 * rad)], s1 = [-Math.sin(t1 * rad), Math.cos(t1 * rad)];
     return along([ins(P[0], s0), ...P, ins(P[P.length - 1], s1)], dt); };
-  // szpilka między prętami A i B (środki, promienie osi łuków RA, RB) – jak D.pinPath
-  const pinP = (cA, cB, RA, RB) => { const ux0 = cB[0] - cA[0], uy0 = cB[1] - cA[1], ul = Math.hypot(ux0, uy0) || 1, u = [ux0 / ul, uy0 / ul], fn = Math.atan2(u[0], -u[1]) / rad;
-    const aA = fn + hA, aB = fn - hA, pA = [cA[0] + RA * Math.cos(aA * rad), cA[1] + RA * Math.sin(aA * rad)], pB = [cB[0] + RB * Math.cos(aB * rad), cB[1] + RB * Math.sin(aB * rad)];
-    const eA = [pA[0] - Math.sin(aA * rad) * eH, pA[1] + Math.cos(aA * rad) * eH], eB = [pB[0] + Math.sin(aB * rad) * eH, pB[1] - Math.cos(aB * rad) * eH];
+  // szpilka między prętami A i B (środki, promienie osi łuków RA, RB, haki ha / hb, prosty odcinek e) – jak D.pinPath
+  const pinP = (cA, cB, RA, RB, ha, hb, e) => { const ux0 = cB[0] - cA[0], uy0 = cB[1] - cA[1], ul = Math.hypot(ux0, uy0) || 1, u = [ux0 / ul, uy0 / ul], fn = Math.atan2(u[0], -u[1]) / rad;
+    ha = ha || hA; hb = hb || ha; e = e || eH;
+    const aA = fn + ha, aB = fn - hb, pA = [cA[0] + RA * Math.cos(aA * rad), cA[1] + RA * Math.sin(aA * rad)], pB = [cB[0] + RB * Math.cos(aB * rad), cB[1] + RB * Math.sin(aB * rad)];
+    const eA = [pA[0] - Math.sin(aA * rad) * e, pA[1] + Math.cos(aA * rad) * e], eB = [pB[0] + Math.sin(aB * rad) * e, pB[1] - Math.cos(aB * rad) * e];
     return along([eA, ...arcS(cA, RA, aA, fn), ...arcS(cB, RB, fn, aB), eB], 0); };
-  const cfT = lay.cf || { top: c, bot: c, lft: c, rgt: c }, shapes = [];
-  if (g.round) { shapes.push(hoopP(lay.Rt)); if (lay.Rti) shapes.push(hoopP(lay.Rti)); }
+  // strzemię zamknięte o zadanym promieniu naroży, hakach i średnicy (strzemiona wewnętrzne)
+  const closedQ = (u0, u1, v0, v1, rc, ha, hb, e, d) => { const cTL = [u0 + rc, v0 + rc], tg = t => [Math.sin(t * rad), -Math.cos(t * rad)];
+    const a1 = arcS(cTL, rc, 180 + ha, 180), a5 = arcS(cTL, rc, 270, 270 - hb), t1 = tg(180 + ha), t5 = tg(270 - hb), zz = a5[a5.length - 1];
+    return along([[a1[0][0] - e * t1[0], a1[0][1] - e * t1[1]], ...a1, ...arcS([u0 + rc, v1 - rc], rc, 180, 90), ...arcS([u1 - rc, v1 - rc], rc, 90, 0), ...arcS([u1 - rc, v0 + rc], rc, 0, -90), ...a5, [zz[0] + e * t5[0], zz[1] + e * t5[1]]], d); };
+  // romb: łuki wokół prętów środkowych boków (kolejność: górny, prawy, dolny, lewy), haki przy pręcie górnym skierowane do wnętrza
+  const diamondQ = (C4, rr, ha, hb, e, d) => { const Tt = Dw.wrapPath(C4, rr).T, P0 = C4[0], deg = a => a / rad, pt = t => [P0[0] + rr * Math.cos(t * rad), P0[1] + rr * Math.sin(t * rad)];
+    const a0 = deg(Tt[0].an), a3 = deg(Tt[3].an), t0 = a0 - ha, t1 = a3 + hb, s1 = pt(t0), s2 = pt(t1);
+    const out = [[s1[0] + e * Math.sin(t0 * rad), s1[1] - e * Math.cos(t0 * rad)], ...arcS(P0, rr, t0, a0)];
+    for (let k = 1; k <= 3; k++) { const ai = deg(Tt[k - 1].an); let b = deg(Tt[k].an); while (b < ai) b += 360; out.push(...arcS(C4[k], rr, ai, b)); }
+    out.push(...arcS(P0, rr, a3, t1), [s2[0] - e * Math.sin(t1 * rad), s2[1] + e * Math.cos(t1 * rad)]);
+    return along(out, d); };
+  const cfT = lay.cf || { top: c, bot: c, lft: c, rgt: c }, shapes = [], inners = [];
+  const spiral = g.round && S.stir.rk === 'spiral';
+  if (g.round) { if (!spiral) { shapes.push(hoopP(lay.Rt)); if (lay.Rti) shapes.push(hoopP(lay.Rti)); } }
   else if (g.isPoly) g.ties.forEach(t => shapes.push(closedP(t.x0 + c + dt / 2, t.x1 - c - dt / 2, t.y0 + c + dt / 2, t.y1 - c - dt / 2)));
   else shapes.push(closedP(cfT.lft + dt / 2, g.b - cfT.rgt - dt / 2, cfT.top + dt / 2, g.h - cfT.bot - dt / 2));
-  const rinP = E.mandrelMin(dt) / 2, pins = [];
+  const extOf = (d, man) => (man !== 'auto' && +man > 0 ? +man : Math.max(10 * d, 75)), pins = [];
+  if (!g.round && !g.isPoly) {
+    const KB = {}; lay.bars.forEach(b => { KB[b.key] = b; });
+    (lay.inner || []).forEach(q => { const off = (dt + q.dp) / 2 * 0.75, x0 = q.dir === 'h' ? q.x0 : q.x0 + off, x1 = q.dir === 'h' ? q.x1 : q.x1 - off, y0 = q.dir === 'h' ? q.y0 + off : q.y0, y1 = q.dir === 'h' ? q.y1 - off : q.y1;
+      inners.push({ P: closedQ(x0, x1, y0, y1, Math.min(q.r, (x1 - x0) / 2, (y1 - y0) / 2), q.hA, q.hB, extOf(q.dp, S.stir.ext), q.dp), w: Math.max(1, q.dp / 7) }); });
+    (lay.diamond || []).forEach(q => { const C4 = q.keys.map(k2 => KB[k2]); if (C4.some(b => !b)) return; inners.push({ P: diamondQ(C4.map(b => [b.x, b.y]), q.r, q.hA, q.hB, extOf(q.dp, S.stir.ext), q.dp), w: Math.max(1, q.dp / 7) }); });
+  }
   lay.pins.forEach(p => {
+    const dp = p.dp || dt, rinP = E.mandrelMin(dp) / 2, eP = extOf(dp, S.stir.pinExt), w = Math.max(1, dp / 7);
+    if (p.A && p.B) { pins.push({ P: pinP([p.A.x, p.A.y], [p.B.x, p.B.y], p.A.R, p.B.R, p.hA, p.hB, eP), w }); return; }
     const hz = g.isPoly ? p.dir !== 'v' : p.dir !== 'h';     // szpilka wzdłuż b (pozioma na rysunku przekroju)
-    const near = g.isPoly ? (p.dir === 'v' ? lay.bars.filter(q => Math.abs(q.x - (p.x - (p.d + dt) / 2)) < 1.5 && q.y >= p.y0 - 80 && q.y <= p.y1 + 80) : lay.bars.filter(q => Math.abs(q.y - (p.y - (p.d + dt) / 2)) < 1.5 && q.x >= p.x0 - 80 && q.x <= p.x1 + 80))
+    const near = g.isPoly ? (p.dir === 'v' ? lay.bars.filter(q => Math.abs(q.x - (p.x - (p.d + dp) / 2)) < 1.5 && q.y >= p.y0 - 80 && q.y <= p.y1 + 80) : lay.bars.filter(q => Math.abs(q.y - (p.y - (p.d + dp) / 2)) < 1.5 && q.x >= p.x0 - 80 && q.x <= p.x1 + 80))
       : (p.dir === 'h' ? lay.bars.filter(q => Math.abs(q.x - p.x) < 1.5) : lay.bars.filter(q => Math.abs(q.y - p.y) < 1.5));
     if (near.length >= 2) { const A2 = hz ? near.reduce((m, q) => (q.x < m.x ? q : m)) : near.reduce((m, q) => (q.y < m.y ? q : m)), B2 = hz ? near.reduce((m, q) => (q.x > m.x ? q : m)) : near.reduce((m, q) => (q.y > m.y ? q : m));
-      pins.push(pinP([A2.x, A2.y], [B2.x, B2.y], Math.max(rinP, A2.d / 2) + dt / 2, Math.max(rinP, B2.d / 2) + dt / 2)); }
-    else if (g.isPoly) pins.push(p.dir === 'v' ? [[p.x, p.y0, 0], [p.x, p.y1, 0]] : [[p.x0, p.y, 0], [p.x1, p.y, 0]]);
-    else pins.push(p.dir === 'h' ? [[p.x, c + dt, 0], [p.x, g.h - c - dt, 0]] : [[c + dt, p.y, 0], [g.b - c - dt, p.y, 0]]);
+      pins.push({ P: pinP([A2.x, A2.y], [B2.x, B2.y], Math.max(rinP, A2.d / 2) + dp / 2, Math.max(rinP, B2.d / 2) + dp / 2, p.hA, p.hB, eP), w }); }
+    else if (g.isPoly) pins.push({ P: p.dir === 'v' ? [[p.x, p.y0, 0], [p.x, p.y1, 0]] : [[p.x0, p.y, 0], [p.x1, p.y, 0]], w });
+    else pins.push({ P: p.dir === 'h' ? [[p.x, c + dt, 0], [p.x, g.h - c - dt, 0]] : [[c + dt, p.y, 0], [g.b - c - dt, p.y, 0]], w });
   });
   const strip3 = (P, z, col, w) => { for (let i = 0; i < P.length - 1; i++) lines.push([[P[i][0], z + P[i][2], P[i][1]], [P[i + 1][0], z + P[i + 1][2], P[i + 1][1]], col, w]); };
-  T.pos.forEach(z => { shapes.forEach(P => strip3(P, z, COL.tie, tw)); pins.forEach(P => strip3(P, z + 1.6 * dt, COL.pin, tw)); });
+  T.pos.forEach(z => { shapes.forEach(P => strip3(P, z, COL.tie, tw)); inners.forEach((q, i) => strip3(q.P, z + 1.6 * dt * (i % 2 ? 2 : 1), COL.tie, q.w)); pins.forEach(q => strip3(q.P, z + 1.6 * dt, COL.pin, q.w)); });
+  // spirala (słup okrągły): zwoje o skoku jak rozstaw strzemion w strefach, na końcach zwoje zamykające (płaskie) i haki do wnętrza
+  if (spiral && T.pos.length > 1) {
+    [lay.Rt].concat(lay.Rti ? [lay.Rti] : []).forEach(Rr => {
+      const P = [], ang0 = 270; let a = ang0;
+      const at = (an, z) => [cx0 + Rr * Math.cos(an * rad), z, cy0 + Rr * Math.sin(an * rad)];
+      const z0 = T.pos[0], zN = T.pos[T.pos.length - 1];
+      { const q = at(a, z0), hx = cx0 - q[0], hy = cy0 - q[2], hl = Math.hypot(hx, hy) || 1; P.push([q[0] + hx / hl * eH * 0.7, z0, q[2] + hy / hl * eH * 0.7]); }
+      for (let k = 0; k <= 24; k++) P.push(at(a + 15 * k, z0)); a += 360;
+      for (let i = 0; i < T.pos.length - 1; i++) { const za = T.pos[i], zb = T.pos[i + 1]; for (let k = 1; k <= 24; k++) P.push(at(a + 15 * k, za + (zb - za) * k / 24)); a += 360; }
+      for (let k = 1; k <= 24; k++) P.push(at(a + 15 * k, zN)); a += 360;
+      { const q = at(a, zN), hx = cx0 - q[0], hy = cy0 - q[2], hl = Math.hypot(hx, hy) || 1; P.push([q[0] + hx / hl * eH * 0.7, zN, q[2] + hy / hl * eH * 0.7]); }
+      for (let i = 0; i < P.length - 1; i++) lines.push([P[i], P[i + 1], COL.tie, tw]);
+    });
+  }
   const xc = bw / 2, yc = (zTop + zBot) / 2, zc = bh / 2;
   const base = Math.min((H - 70) / (zTop - zBot), (W - 60) / Math.max(bw + 520, 1));
   const render = () => {
@@ -2527,7 +2679,7 @@ function draw3D(cv) {
       else { ctx.beginPath(); ctx.moveTo(it.line[0][0], it.line[0][1]); ctx.lineTo(it.line[1][0], it.line[1][1]); ctx.strokeStyle = it.c; ctx.lineWidth = it.w; ctx.lineCap = 'round'; ctx.stroke(); }
     });
     ctx.fillStyle = dark ? '#c9d4e6' : '#3d4656'; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'start';
-    ctx.fillText(`${lay.n}⌀${lay.dmax} (granatowe), pręty startowe (niebieskie), strzemiona ⌀${lay.dt} (${T.sets} szt.)`, 10, H - 26);
+    ctx.fillText(`${lay.n}⌀${lay.dmax} (granatowe), pręty startowe (niebieskie), ${spiral ? `spirala ⌀${lay.dt}, skok ${T.s} mm` : `strzemiona ⌀${lay.dt} (${T.sets} szt.)`}${lay.pins.length ? ', szpilki (pomarańczowe)' : ''}${(lay.inner || []).length ? ', strzemiona wewnętrzne' : ''}${(lay.diamond || []).length ? ', romb' : ''}`, 10, H - 26);
     ctx.fillText(`obrót ${Math.round(V3.yaw * 180 / Math.PI)}°, pochylenie ${Math.round(V3.pitch * 180 / Math.PI)}°, powiększenie ${Math.round(V3.k * 100)}% · tryb: ${V3.mode === 'pan' ? 'przesuw' : 'obrót'}`, 10, H - 10);
   };
   render();
@@ -3174,7 +3326,7 @@ async function cloudDelete(id) {
 
 function about() {
   const m = $('#modal');
-  m.innerHTML = `<div class="dlg"><h3>SłupŻB 1.5 – słupy żelbetowe wg Eurokodu 2</h3>
+  m.innerHTML = `<div class="dlg"><h3>SłupŻB 1.6 – słupy żelbetowe wg Eurokodu 2</h3>
   <p>Wymiarowanie i sprawdzanie słupów żelbetowych wg PN-EN 1992-1-1 (parametry krajowe wg Załącznika Krajowego PL: γ<sub>c</sub> = 1,4, γ<sub>s</sub> = 1,15, α<sub>cc</sub> = 1,0, ⌀<sub>min</sub> = 12 mm), kombinacje wg PN-EN 1990, odporność ogniowa wg PN-EN 1992-1-2 (metoda A).</p>
   <ul>
   <li><b>Przekroje</b> – prostokątne b × h, okrągłe ⌀D, pierścieniowe ⌀D × t (jedna lub dwie warstwy prętów), teowe (T) i kątowe (L); pręty narożne i pośrednie o różnych średnicach, strzemiona dla każdego prostokąta składowego, szpilki z warunku 9.5.3(6); dla T i L nośność w płaszczyźnie z osią obojętną obróconą (drugi moment = 0) i osie główne bezwładności.</li>
@@ -3184,6 +3336,7 @@ function about() {
   <li><b>Nośność</b> – zgodność odkształceń (parabola-prostokąt lub prostokąt), krzywe interakcji N–M w obu płaszczyznach, zginanie ukośne wg 5.8.9 (5.38a,b i 5.39) oraz kontur M<sub>y</sub>–M<sub>z</sub> metodą włókien; ścinanie 6.2 z wpływem siły ściskającej.</li>
   <li><b>SGU</b> – naprężenia 7.2 i szerokość rys 7.3.4; <b>konstrukcja</b> – rozdz. 9.5 (A<sub>s,min</sub>, A<sub>s,max</sub>, ⌀<sub>min</sub>, strzemiona, rozstaw, strefy zagęszczenia, szpilki), 8.2, zakłady 8.7 i zakotwienia 8.4; <b>pożar</b> – tab. 5.2a i wzór (5.7).</li>
   <li><b>Obciążenia</b> – kafelki rodzajów (siła pionowa z mimośrodem, siła pozioma, rozłożone, trapezowe, trójkątne, moment skupiony, siły z analizy ramy, temperatura), okno z podglądem na żywo, grupy obciążeń (zmienne – jedno oddziaływanie, stałe – osobne źródło γ<sub>G,sup</sub>/γ<sub>G,inf</sub>); obwiednie M, V, N (max/min) i reakcje podporowe.</li>
+  <li><b>Strzemiona i szpilki</b> – rodzaj strzemion (obwodowe + szpilki, strzemiona wewnętrzne zamknięte, romb), spirala w słupach okrągłych; układ automatyczny wg 9.5.3(6) albo zadany ręcznie: kliknij pręt – szpilka, dwa pręty – strzemię wewnętrzne, romb; średnica i haki (135°, 90°, 135° + 90°) każdego elementu, długości prostych odcinków haków; ramiona i A<sub>sw</sub> do ścinania z rzeczywistego układu.</li>
   <li><b>Dobór i optymalizacja</b> – zbrojenia (najmniejsza masa stali), przekroju i wszystkiego; zakładka Optymalizacja – wariantowanie wymiarów, klasy betonu i średnic (koszt, masa stali, η, ranking).</li>
   <li><b>Rysunki</b> – widok słupa z osią i kotami wysokościowymi, przekroje z osiami, 2D / 3D (strzemiona i szpilki o rzeczywistym kształcie), wyciągi prętów jak w programach zbrojarskich, zestawienie stali, eksport DXF; raport z pełnym tokiem obliczeń (HTML, .odt, PDF).</li></ul>
   <p>Nowy projekt jest pusty (bez obciążeń i zbrojenia): dodaj obciążenia w zestawieniu po prawej stronie zakładki Dane albo wczytaj przykład; w zakładce Przekrój i zbrojenie program pokaże zbrojenie wymagane.</p>

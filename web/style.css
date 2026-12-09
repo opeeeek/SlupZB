@@ -932,3 +932,26 @@ table.otab td.nw { white-space: nowrap; }
 .axpop .dbtn { display: flex; gap: 8px; margin-top: 12px; }
 .axpop .dbtn .sp { flex: 1; }
 .elevwrap g.level:hover text, .elevwrap g.axel:hover text { fill: var(--acc); }
+/* okno „Strzemiona i szpilki” – parametry, edytor elementów na przekroju, lista elementów */
+#modal .dlg.fpop.tiepop { max-width: 1000px; display: grid; grid-template-columns: minmax(280px, 1fr) minmax(340px, 1.15fr); column-gap: 20px; align-items: start; }
+.tiepop > h3, .tiepop > .dbtn, .tiepop > .tlist, .tiepop > p.hint { grid-column: 1 / -1; }
+.tiepop > .fields { grid-column: 1; grid-row: 2; }
+.tiepop > .tprev { grid-column: 2; grid-row: 2; }
+.ttools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.ttools .btn.on { background: color-mix(in srgb, var(--acc) 16%, var(--panel)); border-color: var(--acc); color: var(--acc); font-weight: 600; }
+.tsvg { display: flex; justify-content: center; }
+.tsvg svg { max-width: 100%; height: auto; }
+.secsvg .pch { cursor: pointer; }
+.secsvg .pch:hover path { stroke: rgba(29, 91, 184, 0.32) !important; }
+.tstat { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--acc) 6%, var(--panel)); font-size: 12.5px; }
+.tstat.man { background: color-mix(in srgb, #b5651d 9%, var(--panel)); border-color: color-mix(in srgb, #b5651d 35%, var(--line)); }
+.tpcs { width: 100%; font-size: 12.5px; }
+.tpcs th { text-align: left; font-weight: 600; color: var(--mut); }
+.tpcs tr[data-tprow] { cursor: pointer; }
+.tpcs tr.sel td { background: color-mix(in srgb, var(--acc) 12%, transparent); }
+.tpcs select { font-size: 12px; padding: 2px 4px; max-width: 150px; }
+@media (max-width: 760px) {
+  #modal .dlg.fpop.tiepop { grid-template-columns: 1fr; }
+  .tiepop > .fields, .tiepop > .tprev { grid-column: 1; grid-row: auto; }
+}
+.tpcs td, .tpcs th { text-align: left !important; padding: 3px 6px; }

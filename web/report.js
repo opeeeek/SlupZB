@@ -1,6 +1,14 @@
 /* SłupŻB – raport obliczeniowy (notka obliczeniowa z pełnym tokiem obliczeń) */
 (function () {
 'use strict';
+// opis elementów wewnętrznych układu strzemion (szpilki, strzemiona wewnętrzne, romb), z oznaczeniem układu zadanego ręcznie
+function pcsDesc(R) {
+  const lay = R.lay, a = [], ds = arr => [...new Set(arr.map(q => q.dp))].map(d => '⌀' + d).join('/');
+  if (lay.pins && lay.pins.length) a.push(`szpilki: ${lay.pins.length} (${ds(lay.pins)})`);
+  if (lay.inner && lay.inner.length) a.push(`strzemiona wewnętrzne: ${lay.inner.length} (${ds(lay.inner)})`);
+  if (lay.diamond && lay.diamond.length) a.push(`romb (${ds(lay.diamond)})`);
+  return (a.length ? '; ' + a.join(', ') : '') + (lay.stirMan ? ' – układ strzemion zadany ręcznie' : '');
+}
 const SZR = window.SZR = {};
 const PLN = d => d === 'y' ? 'h' : 'b';
 const SECN = { base: 'podstawa', mid: 'strefa środkowa', top: 'głowica' };
@@ -54,7 +62,7 @@ function partData(R, S, h, full) {
   const rebT = E.rebText(R);
   if (lay.n) o += line(`Zbrojenie podłużne: ${rebT}; A<sub>s</sub> = ${f(lay.As, 0)} mm², ρ = ${f(lay.As / g.Ac * 100, 2)}%`);
   else o += line('<b>Zbrojenie podłużne nie zostało zadane</b> – sprawdzenia nośności dotyczą przekroju niezbrojonego.');
-  if (lay.n) o += line(`Strzemiona ⌀${lay.dt}, rozstaw s = ${R.ties.s} mm, przy stropach i w strefie zakładu s = ${R.ties.sRed} mm${lay.pins.length ? `; szpilki: ${lay.pins.length} w przekroju` : ''}`);
+  if (lay.n) o += line(`${g.round && S.stir.rk === 'spiral' ? `Spirala ⌀${lay.dt}, skok` : `Strzemiona ⌀${lay.dt}, rozstaw`} s = ${R.ties.s} mm, przy stropach i w strefie zakładu s = ${R.ties.sRed} mm${pcsDesc(R)}`);
   o += line(`Metoda analizy efektów II rzędu: ${{ nc: 'nominalnej krzywizny (5.8.8)', ns: 'nominalnej sztywności (5.8.7)', gen: 'ogólna – analiza nieliniowa (5.8.6)' }[S.sec2.method]}; zginanie ukośne: ${S.sec2.biax === 'fiber' ? 'kontur nośności (metoda włókien)' : 'wzór (5.39)'}`);
   o += H2('Parametry materiałowe');
   o += H3(`Beton ${esc(S.mat.concrete)}`);
@@ -296,7 +304,8 @@ SZR.build = function (R, S) {
     s += eq('V_{Rd,c}', '[C_{Rd,c}·k·(100ρ_{l}f_{ck})^{1/3} + k_{1}σ_{cp}]·b_{w}·d ≥ (v_{min} + k_{1}σ_{cp})·b_{w}·d', `max(${f(q.VRdc1 / 1e3, 1)}; ${f(q.VRdc2 / 1e3, 1)})`, f(q.VRdc / 1e3, 1), 'kN', '(6.2)');
     if (!q.needs) s += cmp(q.VEd / 1e3, '≤', q.VRdc / 1e3, 'kN', 1, 'zbrojenie na ścinanie obliczeniowo zbędne – strzemiona wg 9.5.3');
     else {
-      s += eq('A_{sw}', `${q.legs}·π·⌀_{t}²/4`, '', f(q.Asw, 1), 'mm²') + eq('cot θ', '', '', f(q.cot, 2), '');
+      const uni = Math.abs(q.Asw - q.legs * Math.PI * lay.dt * lay.dt / 4) < 0.5;
+      s += eq('A_{sw}', uni ? `${q.legs}·π·⌀_{t}²/4` : `Σ n_{i}·π·⌀_{i}²/4 (${q.legs} ramion: strzemię obwodowe, szpilki, strzemiona wewnętrzne, romb – rzut ramion na kierunek siły)`, '', f(q.Asw, 1), 'mm²') + eq('cot θ', '', '', f(q.cot, 2), '');
       s += eq('V_{Rd,s}', 'A_{sw}/s·z·f_{ywd}·cot θ', `${f(q.Asw, 1)}/${q.s}·${f(q.z, 0)}·${f(m.fywd, 1)}·${f(q.cot, 2)}`, f(q.VRds / 1e3, 1), 'kN', '(6.8)');
       s += cmp(q.VEd / 1e3, '≤', q.VRds / 1e3, 'kN', 1);
     }
@@ -339,7 +348,9 @@ SZR.build = function (R, S) {
     t += eq('⌀_{t}', '≥ max(6 mm; ⌀_{max}/4)', `max(6; ${lay.dmax}/4)`, f(T.dtReq, 1), 'mm', '9.5.3(1)') + cmp(lay.dt, '≥', T.dtReq, 'mm (przyjęto ⌀' + lay.dt + ')', 1);
     t += eq('s_{cl,tmax}', 'min(20·⌀_{min}; b_{min}; 400 mm)', `min(20·${lay.dmin}; ${g.dmin}; 400)`, f(T.scl, 0), 'mm', '9.5.3(3)') + cmp(T.s, '≤', T.scl, 'mm (przyjęto s = ' + T.s + ' mm)', 0);
     t += eq('0,6·s_{cl,tmax}', '', '', f(T.sclRed, 0), 'mm', '9.5.3(4)') + cmp(T.sRed, '≤', T.sclRed, 'mm – strefy przy stropach (długość ' + f(T.zB0, 0) + ' mm) i zakładu', 0);
-    if (!g.round) { const far = g.isPoly ? lay.far : Math.max(lay.faces.b.far, lay.faces.h.far); t += line(`Największa odległość w świetle pręta od pręta utrzymanego strzemieniem lub szpilką: ${f(far, 0)} mm ≤ 150 mm ${far <= 150 ? '<span class="ok">✔</span>' : '<span class="fail">✖</span>'}; szpilek w przekroju: ${lay.pins.length}`, '9.5.3(6)'); }
+    if (!g.round) { const far = g.isPoly ? lay.far : Math.max(lay.faces.b.far, lay.faces.h.far); t += line(`Największa odległość w świetle pręta od pręta utrzymanego strzemieniem lub szpilką: ${f(far, 0)} mm ≤ 150 mm ${far <= 150 ? '<span class="ok">✔</span>' : '<span class="fail">✖</span>'}; ${pcsDesc(R)}`, '9.5.3(6)'); }
+    if (g.round && S.stir.rk === 'spiral') t += line(`Spirala ciągła: skok jak rozstaw strzemion w strefach, na końcach po jednym zwoju zamykającym; długość pręta l = ${f(R.sched.rows.find(r => r.spiral) ? R.sched.rows.find(r => r.spiral).len : 0, 0)} mm`, '9.5.3(1)');
+    if (R.sched) { const hr = R.sched.rows.filter(r => (r.kind === 'tie' || r.kind === 'pin') && r.hook); if (hr.length) t += line('Haki: ' + hr.map(r => `poz. ${r.pos} ${esc(r.name)} ⌀${r.d} – ${r.hA && r.hB && r.hA !== r.hB ? r.hA + '° + ' + r.hB + '°' : (r.hA || (S.stir.hookA === 90 ? 90 : 135)) + '°'}, prosty odcinek ${f(r.hook, 0)} mm (min. ${f(r.hookMin, 0)} mm)`).join('; '), '8.5, rys. 8.5'); }
     if (isFinite(T.sShear)) t += line(`Rozstaw wymagany ze ścinania s ≤ ${f(T.sShear, 0)} mm`, '6.2.3');
     t += line(`Rozmieszczenie: strefa dolna ${f(T.zBot, 0)} mm co ${T.sRed} mm${T.lapZone ? ` (obejmuje zakład l₀ + 4⌀ = ${f(T.lapZone, 0)} mm, ⌀ > 14 mm)` : ''}, część środkowa ${f(T.zMid, 0)} mm co ${T.s} mm, strefa górna ${f(T.zTop, 0)} mm co ${T.sRed} mm; razem ${T.sets} strzemion.`);
     o += sec('ties', t);

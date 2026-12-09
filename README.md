@@ -1,4 +1,4 @@
-# SłupŻB 1.5 – obliczenia słupów żelbetowych wg PN-EN 1992-1-1
+# SłupŻB 1.6 – obliczenia słupów żelbetowych wg PN-EN 1992-1-1
 
 Program analogiczny do BelkaŻB (ten sam układ, wygląd i sposób pracy), przeznaczony do wymiarowania i sprawdzania słupów żelbetowych.
 
@@ -6,6 +6,17 @@ Trzy postacie tej samej aplikacji (wspólny kod z katalogu `web/`):
 - `SlupZB.exe` – program dla Windows 10/11 (jeden plik, bez instalacji, WebView2); projekty `*.slup`, autozapis w `%LOCALAPPDATA%\SlupZB`,
 - `app/app.html` – plik do otwarcia w dowolnej przeglądarce (offline),
 - `webapp/slupzb.html` – wersja do publikacji jako strona claude.ai (artefakt): „Moje projekty” na koncie, pobieranie projektu i raportu.
+
+## Poprawki 1.6 – strzemiona i szpilki zadawane ręcznie
+
+- **Okno „Strzemiona i szpilki”** (kliknięcie wnętrza przekroju, przycisk strzemion, wyciąg strzemienia, widok słupa, sprawdzenia w Podsumowaniu): obok parametrów przekrój z narzędziami **⟂ Szpilka** (klik w pręt – dodaj / usuń), **▭ Strzemię wewnętrzne** (klik w dwa pręty tego samego kierunku – boki górny / dolny albo lewy / prawy), **◇ Romb** (pręty środkowe czterech boków) i **✕ Usuń** (klik w element albo pręt). Pod rysunkiem lista elementów: rodzaj, pręty, **średnica** i **haki** każdego elementu (135°, 90°, 135° + 90°), usuwanie; kliknięcie elementu na rysunku zaznacza wiersz.
+- **Układ automatyczny albo ręczny:** automatycznie elementy wynikają z **rodzaju strzemion** (obwodowe + szpilki, obwodowe + strzemiona wewnętrzne zamknięte – pary prętów, obwodowe + romb + szpilki) i opcji utrzymania prętów (gdzie wymagane wg 9.5.3(6), każdy pręt, brak). Pierwsza zmiana elementu kopiuje układ automatyczny i przełącza na ręczny; „Przywróć automatyczny” wraca do rodzaju. Elementy zadane przy prętach, których już nie ma, są pomijane z komunikatem; dobór zbrojenia i optymalizacja przywracają układ automatyczny.
+- **Zakładka Przekrój:** szpilki, strzemiona wewnętrzne i romb są klikalne (okno z zaznaczonym elementem); na pasku zaznaczonych prętów przyciski **⟂ Szpilka (S)** i **▭ Strzemię wewnętrzne** (dla dwóch prętów tego samego kierunku), klawisz S – szpilki przy zaznaczonych prętach.
+- **Parametry:** średnica szpilek (domyślnie jak strzemion), haki szpilek, długości prostych odcinków haków strzemion i szpilek (auto = max(10⌀; 75 mm) albo zadane) ze sprawdzeniem minimum wg rys. 8.5 (135° – max(5⌀; 50 mm), 90° – max(10⌀; 70 mm)); sprawdzenie średnicy szpilek i strzemion wewnętrznych wg 9.5.3(1).
+- **Spirala w słupach okrągłych i pierścieniowych:** uzwojenie ciągłe o skoku równym rozstawowi strzemion w strefach, zwoje zamykające na końcach; w zestawieniu jeden pręt o długości Σ√((π·D<sub>t</sub>)² + s²) + 2 zwoje + haki; na widoku słupa, w 3D, na wyciągu i w DXF.
+- **Ścinanie z rzeczywistego układu strzemion:** liczba ramion i A<sub>sw</sub> w każdej płaszczyźnie z elementów (szpilki i strzemiona wewnętrzne – własne średnice, romb – rzut ramion na kierunek siły).
+- **Rysunki:** szpilki owinięte wokół prętów skrajnych (albo wokół strzemienia) z własnymi hakami, strzemiona wewnętrzne, romb z łukami wokół prętów i hakami; zestawienie stali i wyciągi (strzemiona wewnętrzne, romb, spirala, szpilki 135° + 90°), DXF (przekrój z elementami, wyciągi), widok 3D, raport (opis elementów, haki z minimum, A<sub>sw</sub> jako suma ramion).
+- Przekroje T i L: jedna szpilka obejmuje pręty obu boków na tej samej linii; szpilki zadawane ręcznie klikiem w pręt.
 
 ## Poprawki 1.5 – funkcje z BelkaŻB 2.11–2.18
 

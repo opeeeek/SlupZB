@@ -37,7 +37,7 @@ D.C = C;
 // o: {W, H, edit, marks, fail:{bars, ties, sp}, axes, small}
 D.sectionSVG = function (R, o) {
   o = o || {};
-  const g = R.g, lay = R.lay, cov = R.cov, S = R.S;
+  const g = R.g, lay = R.lay, cov = R.cov, S = R.S; let pcHits = '';
   const axSec = !!(S && S.axes && S.axes.on && S.axes.sec && !o.small), W = o.W || 360, H = o.H || 360, m = o.small ? 22 : axSec ? 72 : 48;
   const k = Math.min((W - 2 * m) / g.b, (H - 2 * m - (o.small ? 0 : 14)) / g.h);
   const bw = g.b * k, bh = g.h * k, ox = (W - bw) / 2, oy = m + (o.small ? 0 : 6);
@@ -76,12 +76,14 @@ D.sectionSVG = function (R, o) {
         s += `<path d="M${x0 + rr},${y0} H${x1 - rr} A${rr},${rr} 0 0 1 ${x1},${y0 + rr} V${y1 - rr} A${rr},${rr} 0 0 1 ${x1 - rr},${y1} H${x0 + rr} A${rr},${rr} 0 0 1 ${x0},${y1 - rr} V${y0 + rr} A${rr},${rr} 0 0 1 ${x0 + rr},${y0} Z" fill="none" stroke="${tieCol}" stroke-width="${tw}" ${o.edit ? 'data-z="ties" class="zhit tieh"' : ''}/>`;
         if (!o.small && ti === 0) s += D.cornerHooks([x0 + rr, y0 + rr], rr, Math.min(Math.max(10 * dt, 75) * k, (y1 - y0) * 0.4), S.stir.hookA === 90 ? 90 : 135, tieCol, tw);
       });
-      { const hA = S.stir.hookA === 90 ? 90 : 135, rinP = (dt <= 16 ? 4 : 7) * dt / 2, hL = (R.sched ? R.sched.hook : Math.max(10 * dt, 75)) * k;
-        lay.pins.forEach(p => {
+      { const pe = d => (S.stir.pinExt !== 'auto' && +S.stir.pinExt > 0 ? +S.stir.pinExt : Math.max(10 * d, 75));
+        lay.pins.forEach((p, pi) => {
+          const dp = p.dp || dt, hA = p.hA || (S.stir.hookA === 90 ? 90 : 135), hB = p.hB || hA, rinP = (dp <= 16 ? 4 : 7) * dp / 2, hL = pe(dp) * k;
           const bx = p.dir === 'v' ? p.x - (p.d + dt) / 2 : null, by = p.dir === 'v' ? null : p.y - (p.d + dt) / 2;
           const near = p.dir === 'v' ? lay.bars.filter(q => Math.abs(q.x - bx) < 1.5 && q.y >= p.y0 - 80 && q.y <= p.y1 + 80) : lay.bars.filter(q => Math.abs(q.y - by) < 1.5 && q.x >= p.x0 - 80 && q.x <= p.x1 + 80);
           if (near.length >= 2) { const A2 = p.dir === 'v' ? near.reduce((m, q) => (q.y < m.y ? q : m)) : near.reduce((m, q) => (q.x < m.x ? q : m)), B2 = p.dir === 'v' ? near.reduce((m, q) => (q.y > m.y ? q : m)) : near.reduce((m, q) => (q.x > m.x ? q : m));
-            s += D.pinPath([X(A2.x), Y(A2.y)], [X(B2.x), Y(B2.y)], (Math.max(rinP, A2.d / 2) + dt / 2) * k, (Math.max(rinP, B2.d / 2) + dt / 2) * k, hA, o.small ? 5 : Math.min(hL, 40), tieCol, tw * 0.9, `Szpilka ⌀${dt}: haki ${hA}°`); }
+            const pth = D.pinPath([X(A2.x), Y(A2.y)], [X(B2.x), Y(B2.y)], (Math.max(rinP, A2.d / 2) + dp / 2) * k, (Math.max(rinP, B2.d / 2) + dp / 2) * k, hA, o.small ? 5 : Math.min(hL, 40), tieCol, Math.max(1.1, dp * k) * 0.9, `Szpilka ⌀${dp}: haki ${hA === hB ? hA + '°' : hA + '° + ' + hB + '°'}${p.man ? ' (zadana ręcznie)' : ''}${o.edit ? ' – kliknij, aby zmienić' : ''}`, hB);
+            s += pth; if ((o.edit || o.pick) && !o.small) pcHits += D.pcHit(pth, pi, o.selPc === pi); }
           else if (p.dir === 'v') s += `<line x1="${X(p.x)}" y1="${Y(p.y0)}" x2="${X(p.x)}" y2="${Y(p.y1)}" stroke="${tieCol}" stroke-width="${tw * 0.9}"/>`; else s += `<line x1="${X(p.x0)}" y1="${Y(p.y)}" x2="${X(p.x1)}" y2="${Y(p.y)}" stroke="${tieCol}" stroke-width="${tw * 0.9}"/>`;
         }); }
       s += barsSVG();
@@ -94,8 +96,9 @@ D.sectionSVG = function (R, o) {
       (lay.edges || []).forEach(e => { const a = e.lo + lay.offC + 4, b = e.hi - lay.offC - 4; if (b - a < 10) return; const th = Math.max(14, (e.d + 22) * k), L = (b - a) * k;
         s += e.hz ? `<rect x="${X(a)}" y="${Y(e.cc) - th / 2}" width="${L}" height="${th}" fill="transparent" data-z="e:${e.ei}" class="zhit facez"><title>Krawędź – pręty pośrednie: ${e.n}⌀${e.d}${e.man ? ' (zadane)' : ' (wg rozstawu)'} – kliknij, aby zmienić</title></rect>` : `<rect x="${X(e.cc) - th / 2}" y="${Y(a)}" width="${th}" height="${L}" fill="transparent" data-z="e:${e.ei}" class="zhit facez"><title>Krawędź – pręty pośrednie: ${e.n}⌀${e.d}${e.man ? ' (zadane)' : ' (wg rozstawu)'} – kliknij, aby zmienić</title></rect>`; });
       lay.bars.filter(q => q.corner).forEach(q => { s += `<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="${Math.max(9, (q.d / 2 + 12) * k)}" fill="transparent" data-z="corner" class="zhit cornz"><title>Pręty w narożach i przecięciach strzemion ⌀${q.d} – kliknij, aby zmienić</title></circle>`; });
-      s += D.barHits(lay, X, Y, k);
+      s += pcHits + D.barHits(lay, X, Y, k);
     }
+    if (o.pick && lay.n) s += pcHits + D.barHits(lay, X, Y, k, o.pickTip, o.pickSel);
     if (!lay.n && o.edit) s += tx(X(g.xc), Y(g.yc), 'brak zbrojenia – kliknij', { fs: 11, c: C.mut });
     if (!o.small) {
       const G = S.geom;
@@ -103,7 +106,7 @@ D.sectionSVG = function (R, o) {
       if (g.shape === 'T') { const q = G.tee, xl = (q.bf - q.bw) / 2; s += dimH(ox, ox + bw, oy - 16, `b_f = ${q.bf}`) + dimV(ox - 18, oy, oy + bh, `h = ${q.h}`) + dimV(ox + bw + 16, oy, Y(q.hf), `h_f = ${q.hf}`, { fs: 9.5 }) + dimH(X(xl), X(xl + q.bw), oy + bh + 14, `b_w = ${q.bw}`, { below: true }); }
       else { const q = G.ang; s += dimH(ox, ox + bw, oy + bh + 14, `b = ${q.b}`, { below: true }) + dimV(ox - 18, oy, oy + bh, `h = ${q.h}`) + dimH(ox, X(q.th), oy - 16, `t = ${q.th}`) + dimV(ox + bw + 16, Y(q.h - q.tb), oy + bh, `t = ${q.tb}`, { fs: 9.5 }); }
       s += '</g>';
-      if (lay.n) s += D.covLbl(o, ox, oy + bh + 40, c, 'start', '', ` · ${lay.n}⌀${lay.dmax}${lay.dmin !== lay.dmax ? '/' + lay.dmin : ''} · strz. ⌀${dt}${lay.pins.length ? ' · szpilki ' + lay.pins.length : ''}`);
+      if (lay.n) s += D.covLbl(o, ox, oy + bh + 40, c, 'start', '', ` · ${lay.n}⌀${lay.dmax}${lay.dmin !== lay.dmax ? '/' + lay.dmin : ''} · strz. ⌀${dt}${D.pcsTxt(lay)}`);
     }
   } else if (g.circ) {
     const cx = X(g.D / 2), cy = Y(g.D / 2), r = g.D / 2 * k;
@@ -128,15 +131,8 @@ D.sectionSVG = function (R, o) {
       s += `<path d="M${x0 + rr},${y0} H${x1 - rr} A${rr},${rr} 0 0 1 ${x1},${y0 + rr} V${y1 - rr} A${rr},${rr} 0 0 1 ${x1 - rr},${y1} H${x0 + rr} A${rr},${rr} 0 0 1 ${x0},${y1 - rr} V${y0 + rr} A${rr},${rr} 0 0 1 ${x0 + rr},${y0} Z" fill="none" stroke="${tieCol}" stroke-width="${tw}" ${o.edit ? 'data-z="ties" class="zhit tieh"' : ''}><title>Strzemię ⌀${dt}: łuki wokół prętów narożnych, φ_m = ${dt <= 16 ? 4 : 7}⌀ = ${(dt <= 16 ? 4 : 7) * dt} mm (tab. 8.1N)</title></path>`;
       // haki w lewym górnym narożu – owinięte wokół pręta narożnego (jak w BelkaŻB)
       if (!o.small) s += D.cornerHooks([x0 + rr, y0 + rr], rr, Math.min(hL, (y1 - y0) * 0.4), hA, tieCol, tw);
-      // szpilki: haki owinięte wokół prętów skrajnych (ramię styczne do prętów)
-      const rinP = (dt <= 16 ? 4 : 7) * dt / 2;
-      lay.pins.forEach(p => {
-        const near = p.dir === 'h' ? lay.bars.filter(q => Math.abs(q.x - p.x) < 1.5) : lay.bars.filter(q => Math.abs(q.y - p.y) < 1.5);
-        if (near.length < 2) return;
-        const A2 = p.dir === 'h' ? near.reduce((m, q) => (q.y < m.y ? q : m)) : near.reduce((m, q) => (q.x < m.x ? q : m)), B2 = p.dir === 'h' ? near.reduce((m, q) => (q.y > m.y ? q : m)) : near.reduce((m, q) => (q.x > m.x ? q : m));
-        const RA = Math.max(rinP, A2.d / 2) + dt / 2, RB = Math.max(rinP, B2.d / 2) + dt / 2;
-        s += D.pinPath([X(A2.x), Y(A2.y)], [X(B2.x), Y(B2.y)], RA * k, RB * k, hA, o.small ? Math.min(6, hL * 0.5) : Math.min(hL, 0.3 * (p.dir === 'h' ? bw : bh)), tieCol, tw * 0.9, `Szpilka ⌀${dt}: haki ${hA}° owinięte wokół prętów ⌀${A2.d}, φ_m = ${2 * rinP} mm`);
-      });
+      // elementy wewnętrzne: strzemiona wewnętrzne, romb, szpilki (haki owinięte wokół prętów; średnica i haki każdego elementu)
+      const pcR = D.rectPieces(S, R, lay, X, Y, k, { small: o.small, edit: (o.edit || o.pick) && !o.small, col: tieCol, dt, bw, bh, sel: o.selPc }); s += pcR.s; pcHits = pcR.hits;
       lay.bars.forEach(b => { s += `<circle cx="${X(b.x)}" cy="${Y(b.y)}" r="${Math.max(2, b.d / 2 * k)}" fill="${fail.bars ? C.red : C.bar}" ${!b.corner && !b.rest && !o.small ? `stroke="${C.warn}" stroke-width="1.2"` : ''}/>`; });
       if (o.edit && o.small) s += `<rect x="${ox + 2}" y="${oy + 2}" width="${bw - 4}" height="${bh - 4}" fill="transparent" data-z="bars" class="zhit barsh"/>`;
       if (o.edit && !o.small) {
@@ -152,8 +148,9 @@ D.sectionSVG = function (R, o) {
           if (L < 6) return;
           s += f.hz ? `<rect x="${X(a)}" y="${Y(f.c0) - th / 2}" width="${L}" height="${th}" fill="transparent" data-z="f:${q}" class="zhit facez">${t}</rect>` : `<rect x="${X(f.c0) - th / 2}" y="${Y(a)}" width="${th}" height="${L}" fill="transparent" data-z="f:${q}" class="zhit facez">${t}</rect>`; });
         lay.bars.filter(q => q.corner).forEach(q => { s += `<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="${Math.max(9, (q.d / 2 + 12) * k)}" fill="transparent" data-z="corner" class="zhit cornz"><title>Pręty narożne 4⌀${q.d} – kliknij, aby zmienić</title></circle>`; });
-        s += D.barHits(lay, X, Y, k);
+        s += pcHits + D.barHits(lay, X, Y, k);
       }
+      if (o.pick) s += pcHits + D.barHits(lay, X, Y, k, o.pickTip, o.pickSel);
     } else if (o.edit) s += `<rect x="${ox}" y="${oy}" width="${bw}" height="${bh}" fill="transparent" data-z="bars" class="zhit"/>` + tx(ox + bw / 2, oy + bh / 2, 'brak zbrojenia – kliknij', { fs: 11, c: C.mut });
     if (!o.small) {
       s += `<g ${o.edit ? 'data-z="dims" class="zdim"' : ''}>` + dimH(ox, ox + bw, oy - 16, `b = ${g.b}`) + dimV(ox - 18, oy, oy + bh, `h = ${g.h}`) + '</g>';
@@ -168,7 +165,7 @@ D.sectionSVG = function (R, o) {
         if (F.lft.nm && !same(F.lft, F.rgt) && bh > 120) s += dimV(ox - 34, Y(F.lft.pos[0]), Y(F.lft.pos[F.lft.n - 1]), lbl(F.lft), { fs: 9.5, c: bad(F.lft) ? C.red : undefined });
         ['top', 'bot', 'lft', 'rgt'].forEach(q => { const f = F[q]; if (!bad(f)) return; const p = f.hz ? [ox + bw / 2, Y(f.c0) + (q === 'top' ? 16 : -10)] : [X(f.c0) + (q === 'lft' ? 10 : -10), oy + bh / 2];
           s += tx(p[0], p[1], `s_cl = ${fmt(f.clear, 0)} < ${fmt(sm, 0)}`, { fs: 9.5, c: C.red, w: 600, a: f.hz ? 'middle' : (q === 'lft' ? 'start' : 'end') }); });
-        s += D.covLbl(o, ox, oy + bh + 40, lay.cf && S.env.cf && ['top', 'bot', 'lft', 'rgt'].some(q => S.env.cf[q] !== 'auto') ? `${lay.cf.top}/${lay.cf.bot}/${lay.cf.lft}/${lay.cf.rgt}` : c, 'start', '', ` · ${lay.n}⌀${lay.dmax}${lay.dmin !== lay.dmax ? '/' + lay.dmin : ''} · strz. ⌀${dt}`);
+        s += D.covLbl(o, ox, oy + bh + 40, lay.cf && S.env.cf && ['top', 'bot', 'lft', 'rgt'].some(q => S.env.cf[q] !== 'auto') ? `${lay.cf.top}/${lay.cf.bot}/${lay.cf.lft}/${lay.cf.rgt}` : c, 'start', '', ` · ${lay.n}⌀${lay.dmax}${lay.dmin !== lay.dmax ? '/' + lay.dmin : ''} · strz. ⌀${dt}${D.pcsTxt(lay)}`);
         // znaczniki otuliny przy krawędziach (do strzemion): dół, lewa, góra, prawa
         { const cf = lay.cf || { top: c, bot: c, lft: c, rgt: c }; s += `<g stroke="${C.acc}" stroke-width="1"><line x1="${ox}" y1="${oy + bh + 5}" x2="${ox + cf.lft * k}" y2="${oy + bh + 5}"/><line x1="${ox + bw + 5}" y1="${oy + bh}" x2="${ox + bw + 5}" y2="${oy + bh - cf.bot * k}"/><line x1="${ox + bw + 5}" y1="${oy}" x2="${ox + bw + 5}" y2="${oy + cf.top * k}"/><line x1="${ox + bw}" y1="${oy - 5}" x2="${ox + bw - cf.rgt * k}" y2="${oy - 5}"/></g>`; }
       }
@@ -203,8 +200,13 @@ D.sectionSVG = function (R, o) {
 };
 
 // pręty do zaznaczania (klik – zaznacz, Ctrl/Shift + klik – kilka, Delete – usuń)
-D.barHits = function (lay, X, Y, k) {
-  return `<g class="bhits">${lay.bars.map((b, i) => `<circle cx="${X(b.x)}" cy="${Y(b.y)}" r="${Math.max(4, (b.d / 2 + 2) * k)}" fill="transparent" class="barhit" data-bi="${i}"><title>Pręt ⌀${b.d}${b.corner ? ' (narożny)' : ''} – kliknij, aby zaznaczyć (Delete – usuń)</title></circle>`).join('')}</g>`;
+D.barHits = function (lay, X, Y, k, tip, sel) {
+  return `<g class="bhits">${lay.bars.map((b, i) => `<circle cx="${X(b.x)}" cy="${Y(b.y)}" r="${Math.max(4, (b.d / 2 + 2) * k)}" fill="transparent" class="barhit${sel && sel.includes(i) ? ' on' : ''}" data-bi="${i}"><title>Pręt ⌀${b.d}${b.corner ? ' (narożny)' : b.rest ? ' (utrzymany)' : ''} – ${tip || 'kliknij, aby zaznaczyć (Delete – usuń)'}</title></circle>`).join('')}</g>`;
+};
+// strefa kliknięcia elementu strzemion (kopia ścieżek z przezroczystą, szeroką linią); sel – wyróżnienie
+D.pcHit = function (body, i, sel) {
+  const b = body.replace(/stroke-opacity="[^"]*"/g, '').replace(/stroke-dasharray="[^"]*"/g, '').replace(/stroke="[^"]*"/g, `stroke="${sel ? 'rgba(29,91,184,0.45)' : 'transparent'}"`).replace(/stroke-width="[^"]*"/g, 'stroke-width="9"');
+  return `<g data-z="pc:${i}" class="zhit pch${sel ? ' sel' : ''}" style="pointer-events:stroke">${b}</g>`;
 };
 
 /* ---------------------------------------------- odkształcenia i naprężenia (SGN) */
@@ -269,12 +271,72 @@ D.cornerHooks = function (c, R, L, ang, col, w, qx, qy) {
   return `<path d="M${f(P(Math.PI))} A${R.toFixed(2)},${R.toFixed(2)} 0 0 ${sw(-1)} ${f(p1)} l${(d1[0] * L).toFixed(1)},${(d1[1] * L).toFixed(1)} M${f(P(1.5 * Math.PI))} A${R.toFixed(2)},${R.toFixed(2)} 0 0 ${sw(1)} ${f(p2)} l${(d2[0] * L).toFixed(1)},${(d2[1] * L).toFixed(1)}" stroke="${col}" stroke-width="${w.toFixed(2)}" stroke-linecap="round" fill="none"><title>haki 135° owinięte wokół pręta narożnego</title></path>`;
 };
 // szpilka (strzemię jednocięte) między prętami A i B: ramię styczne do obu prętów, haki owinięte wokół prętów (135° / 90°)
-D.pinPath = function (cA, cB, RA, RB, ang, L, col, w, tip) {
-  const ux0 = cB[0] - cA[0], uy0 = cB[1] - cA[1], ul = Math.hypot(ux0, uy0) || 1, u = [ux0 / ul, uy0 / ul], n = [-u[1], u[0]], fn = Math.atan2(n[1], n[0]), a = ang * Math.PI / 180;
+D.pinPath = function (cA, cB, RA, RB, ang, L, col, w, tip, angB) {
+  const ux0 = cB[0] - cA[0], uy0 = cB[1] - cA[1], ul = Math.hypot(ux0, uy0) || 1, u = [ux0 / ul, uy0 / ul], n = [-u[1], u[0]], fn = Math.atan2(n[1], n[0]), a = ang * Math.PI / 180, b = (angB || ang) * Math.PI / 180;
   const f = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`, on = (c, R, t) => [c[0] + R * Math.cos(t), c[1] + R * Math.sin(t)];
-  const tA = on(cA, RA, fn), tB = on(cB, RB, fn), aA = fn + a, aB = fn - a, pA = on(cA, RA, aA), pB = on(cB, RB, aB);
+  const tA = on(cA, RA, fn), tB = on(cB, RB, fn), aA = fn + a, aB = fn - b, pA = on(cA, RA, aA), pB = on(cB, RB, aB);
   const eA = [pA[0] - Math.sin(aA) * L, pA[1] + Math.cos(aA) * L], eB = [pB[0] + Math.sin(aB) * L, pB[1] - Math.cos(aB) * L];
   return `<path d="M${f(eA)} L${f(pA)} A${RA.toFixed(2)},${RA.toFixed(2)} 0 0 0 ${f(tA)} L${f(tB)} A${RB.toFixed(2)},${RB.toFixed(2)} 0 0 0 ${f(pB)} L${f(eB)}" fill="none" stroke="${col}" stroke-width="${w.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round">${tip ? `<title>${tip}</title>` : ''}</path>`;
+};
+// opis elementów wewnętrznych pod przekrojem
+D.pcsTxt = function (lay) {
+  const a = [], np = (lay.pins || []).length, ni = (lay.inner || []).length, nd = (lay.diamond || []).length;
+  if (np) a.push(`szpilki ${np}`); if (ni) a.push(`strz. wewn. ${ni}`); if (nd) a.push('romb');
+  return (a.length ? ' · ' + a.join(' · ') : '') + (lay.stirMan ? ' (ręcznie)' : '');
+};
+// haki zamknięcia strzemienia w wierzchołku (łuk wokół pręta c o promieniu R): a1, a2 – kąty normalnych zewnętrznych w punktach
+// styczności ramion schodzących się w wierzchołku; haki 135° – do wnętrza wzdłuż dwusiecznej, 90° – wzdłuż ramion
+D.vertexHooks = function (c, R, a1, a2, L, angA, angB, col, w, tip) {
+  const nx = -(Math.cos(a1) + Math.cos(a2)), ny = -(Math.sin(a1) + Math.sin(a2)), th = Math.atan2(ny, nx), dI = [Math.cos(th), Math.sin(th)];
+  const P = a => [c[0] + R * Math.cos(a), c[1] + R * Math.sin(a)], f = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`, nrm = a => { while (a <= -Math.PI) a += 2 * Math.PI; while (a > Math.PI) a -= 2 * Math.PI; return a; };
+  const end = (a, ang) => {
+    if (ang === 90) { const t1 = [-Math.sin(a), Math.cos(a)], dir = t1[0] * dI[0] + t1[1] * dI[1] >= 0 ? t1 : [-t1[0], -t1[1]], p0 = P(a), tk = 2;
+      return `M${f(p0)} l${(dir[0] * L).toFixed(1)},${(dir[1] * L).toFixed(1)} m${(-dir[1] * tk).toFixed(1)},${(dir[0] * tk).toFixed(1)} l${(2 * dir[1] * tk).toFixed(1)},${(-2 * dir[0] * tk).toFixed(1)}`; }
+    const tg1 = th + Math.PI / 2, tg2 = th - Math.PI / 2, d1 = nrm(tg1 - a), d2 = nrm(tg2 - a), dd = Math.abs(d1) <= Math.abs(d2) ? d1 : d2, t = a + dd, p1 = P(t);
+    return `M${f(P(a))} A${R.toFixed(2)},${R.toFixed(2)} 0 0 ${dd > 0 ? 1 : 0} ${f(p1)} l${(dI[0] * L).toFixed(1)},${(dI[1] * L).toFixed(1)}`;
+  };
+  return `<path d="${end(a1, angA)} ${end(a2, angB || angA)}" stroke="${col}" stroke-width="${w.toFixed(2)}" stroke-linecap="round" fill="none"${angA === 90 && (angB || angA) === 90 ? ' stroke-opacity="0.6"' : ''}>${tip ? `<title>${tip}</title>` : ''}</path>`;
+};
+// zamknięty obrys wokół prętów (środki P, promień osi R, kolejność zgodna z ruchem wskazówek zegara na ekranie): odcinki styczne + łuki
+D.wrapPath = function (P, R) {
+  const n = P.length, f = p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`, T = [];
+  for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], ux = b[0] - a[0], uy = b[1] - a[1], l = Math.hypot(ux, uy) || 1, nx = uy / l, ny = -ux / l; T.push({ p0: [a[0] + nx * R, a[1] + ny * R], p1: [b[0] + nx * R, b[1] + ny * R], an: Math.atan2(ny, nx) }); }
+  let d = `M${f(T[0].p0)}`;
+  for (let i = 0; i < n; i++) { const t = T[i], t2 = T[(i + 1) % n]; d += ` L${f(t.p1)} A${R.toFixed(2)},${R.toFixed(2)} 0 0 1 ${f(t2.p0)}`; }
+  return { d: d + ' Z', T };
+};
+// elementy wewnętrzne przekroju prostokątnego: strzemiona wewnętrzne (zamknięte, rysowane z odsunięciem od obwodowego),
+// romb (łuki wokół prętów środkowych boków) i szpilki; w trybie edycji klikalne (data-z="pc:i" – element listy lay.pcs)
+D.rectPieces = function (S, R, lay, X, Y, k, o) {
+  let s = '';
+  const dt = o.dt, col = o.col, K = {}, ext = d => (S.stir.ext !== 'auto' && +S.stir.ext > 0 ? +S.stir.ext : Math.max(10 * d, 75)), pext = d => (S.stir.pinExt !== 'auto' && +S.stir.pinExt > 0 ? +S.stir.pinExt : Math.max(10 * d, 75));
+  lay.bars.forEach(b => { K[b.key] = b; });
+  const hk = (a, b) => (a === b ? `${a}°` : `${a}° + ${b}°`), man = q => (q.man ? ' (zadane ręcznie)' : ''), cl = o.edit && !o.small ? ' – kliknij, aby zmienić' : '';
+  let hits = '';
+  const wrap = (q, body) => { if (o.edit && !o.small) hits += D.pcHit(body, q.pi, o.sel === q.pi); return body; };
+  (lay.inner || []).forEach(q => {
+    const w = Math.max(1.1, q.dp * k), off = (dt + q.dp) / 2 * 0.75, x0 = X(q.dir === 'h' ? q.x0 : q.x0 + off), x1 = X(q.dir === 'h' ? q.x1 : q.x1 - off), y0 = Y(q.dir === 'h' ? q.y0 + off : q.y0), y1 = Y(q.dir === 'h' ? q.y1 - off : q.y1);
+    const rr = Math.min(q.r * k, (x1 - x0) / 2, (y1 - y0) / 2), tip = `Strzemię wewnętrzne ⌀${q.dp} (${q.dir === 'h' ? 'ramiona równoległe do h' : 'ramiona równoległe do b'}) – pręty ${q.keys.join(', ')}, haki ${hk(q.hA, q.hB)}${man(q)}${cl}`;
+    let b = `<path d="M${x0 + rr},${y0} H${x1 - rr} A${rr},${rr} 0 0 1 ${x1},${y0 + rr} V${y1 - rr} A${rr},${rr} 0 0 1 ${x1 - rr},${y1} H${x0 + rr} A${rr},${rr} 0 0 1 ${x0},${y1 - rr} V${y0 + rr} A${rr},${rr} 0 0 1 ${x0 + rr},${y0} Z" fill="none" stroke="${col}" stroke-width="${w.toFixed(2)}" stroke-dasharray="${o.small ? '' : ''}"><title>${tip}</title></path>`;
+    if (!o.small) b += D.vertexHooks([x0 + rr, y0 + rr], rr, Math.PI, 1.5 * Math.PI, Math.min(ext(q.dp) * k, (y1 - y0) * 0.3, (x1 - x0) * 0.6), q.hA, q.hB, col, w, tip);
+    s += wrap(q, b);
+  });
+  (lay.diamond || []).forEach(q => {
+    const w = Math.max(1.1, q.dp * k), C4 = q.keys.map(kk => K[kk]).filter(Boolean);
+    if (C4.length !== 4) return;
+    const P = C4.map(b => [X(b.x), Y(b.y)]), Rr = q.r * k, W = D.wrapPath(P, Rr), tip = `Strzemię – romb ⌀${q.dp}: pręty ${q.keys.join(', ')}, haki ${hk(q.hA, q.hB)}${man(q)}${cl}`;
+    // ramiona schodzące się przy górnym pręcie: odcinek z lewego (T[3]) i do prawego (T[0])
+    let b = `<path d="${W.d}" fill="none" stroke="${col}" stroke-width="${w.toFixed(2)}" stroke-linejoin="round"><title>${tip}</title></path>`;
+    if (!o.small) b += D.vertexHooks(P[0], Rr, W.T[3].an, W.T[0].an, Math.min(ext(q.dp) * k, Math.abs(P[2][1] - P[0][1]) * 0.25), q.hA, q.hB, col, w, tip);
+    s += wrap(q, b);
+  });
+  lay.pins.forEach(p => {
+    if (!p.A || !p.B) return;
+    const dp = p.dp || dt, w = Math.max(1.1, dp * k) * 0.9, hL = pext(dp) * k, Ld = p.dir === 'h' ? o.bh : o.bw;
+    const tip = `Szpilka ⌀${dp} (${p.dir === 'h' ? 'w kierunku h' : 'w kierunku b'}): haki ${hk(p.hA, p.hB)} owinięte wokół ${p.A.virt ? 'strzemienia' : 'pręta ⌀' + p.A.d}${p.B.key !== p.A.key ? ' i ' + (p.B.virt ? 'strzemienia' : 'pręta ⌀' + p.B.d) : ''}, φ_m = ${(dp <= 16 ? 4 : 7) * dp} mm${p.man ? ' (zadana ręcznie)' : ''}${cl}`;
+    s += wrap(p, D.pinPath([X(p.A.x), Y(p.A.y)], [X(p.B.x), Y(p.B.y)], p.A.R * k, p.B.R * k, p.hA, o.small ? Math.min(6, hL * 0.5) : Math.min(hL, 0.3 * Ld), col, w, tip, p.hB));
+  });
+  return { s, hits };
 };
 /* ------------------------------------------------------------ schemat słupa */
 // kolory obciążeń (jak w legendzie)
@@ -771,7 +833,13 @@ D.elevationSVG = function (R, S, o) {
   if (crk) { const xq = X(depth) + 6, yq = (Y(CK.z0) + Y(CK.z1)) / 2; s += tx(X(0) - 8, Y(CK.z0) + 3, `1:6`, { fs: 8.5, a: 'end', c: C.bar, w: 600 }); void xq; void yq; }
   if (sepUp) s += tx(cx, Y(L + hTop) - 6, `zmiana przekroju ${fmt(CK.red, 0)} mm > 75 – osobne pręty startowe`, { fs: 8.5, c: C.red });
   // strzemiona
-  T.pos.forEach(z => { const rd = redAt(z); s += `<line x1="${X(rd) + 3}" y1="${Y(z)}" x2="${X(depth - rd) - 3}" y2="${Y(z)}" stroke="${C.tie}" stroke-width="1.2"/>`; });
+  if ((R.S.geom.shape === 'circ' || R.S.geom.shape === 'ring') && R.S.stir.rk === 'spiral' && T.pos.length > 1) {
+    // spirala: zwoje – przód linią ciągłą, tył przerywaną; na końcach zwoje zamykające (płaskie)
+    const P = T.pos, xa = z => X(redAt(z)) + 3, xb = z => X(depth - redAt(z)) - 3;
+    let d1 = `M${xa(P[0])},${Y(P[0])} L${xb(P[0])},${Y(P[0])} M${xa(P[P.length - 1])},${Y(P[P.length - 1])} L${xb(P[P.length - 1])},${Y(P[P.length - 1])}`, d2 = '';
+    for (let i = 0; i < P.length - 1; i++) { const zm = (P[i] + P[i + 1]) / 2; d1 += ` M${xa(P[i])},${Y(P[i])} L${xb(zm)},${Y(zm)}`; d2 += ` M${xb(zm)},${Y(zm)} L${xa(P[i + 1])},${Y(P[i + 1])}`; }
+    s += `<path d="${d1}" fill="none" stroke="${C.tie}" stroke-width="1.2"/><path d="${d2}" fill="none" stroke="${C.tie}" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 2"/>`;
+  } else T.pos.forEach(z => { const rd = redAt(z); s += `<line x1="${X(rd) + 3}" y1="${Y(z)}" x2="${X(depth - rd) - 3}" y2="${Y(z)}" stroke="${C.tie}" stroke-width="1.2"/>`; });
   if (crk && !CK.inSlab) { const zz = Math.max(0, CK.z0 - 20); s += `<line x1="${X(0) + 3}" y1="${Y(zz)}" x2="${X(depth) - 3}" y2="${Y(zz)}" stroke="${C.tie}" stroke-width="2"><title>Dodatkowe strzemię w miejscu odgięcia (siła odchylająca ≈ F/6)</title></line>`; }
   // wymiary – lewa strona
   const xl = cx - wcol / 2 - 70;
@@ -795,7 +863,8 @@ D.elevationSVG = function (R, S, o) {
   const items = [];
   items.push({ pos: main.pos, txt: `${main.n}⌀${main.d} l = ${fmt(main.len, 0)}`, t: tgt.main });
   if (start) items.push({ pos: start.pos, txt: `${start.n}⌀${start.d} l = ${fmt(start.len, 0)}`, t: tgt.startUp });
-  const zT1 = zNear(L * 0.4); items.push({ pos: tie.pos, txt: `${tie.n} szt. ⌀${tie.d} l = ${fmt(tie.len, 0)}`, t: [X(depth * 0.72), Y(zT1)] });
+  const zT1 = zNear(L * 0.4); items.push({ pos: tie.pos, txt: tie.spiral ? `spirala ⌀${tie.d} l = ${fmt(tie.len, 0)}` : `${tie.n} szt. ⌀${tie.d} l = ${fmt(tie.len, 0)}`, t: [X(depth * 0.72), Y(zT1)] });
+  sch.rows.filter(r => r.kind === 'tie' && r !== tie).forEach((r, i) => { const zq = zNear(L * (0.5 + i * 0.06)); items.push({ pos: r.pos, txt: `${r.n} szt. ⌀${r.d} l = ${fmt(r.len, 0)}`, t: [X(depth * (0.6 - i * 0.08)), Y(zq)] }); });
   pins.forEach((p, i) => { const zp = zNear(L * (0.3 - i * 0.06)); items.push({ pos: p.pos, txt: `${p.n} szt. ⌀${p.d} l = ${fmt(p.len, 0)}`, t: [X(depth * (0.4 - i * 0.1)), Y(zp)] }); });
   const xLab = xr + 46, rowH = 22;
   items.sort((a, b2) => a.t[1] - b2.t[1]);
@@ -916,8 +985,9 @@ D.extractsSVG = function (R, S, o) {
     s += `<g data-pos="${r.pos}" data-kind="${r.kind}" class="xrow xstir"><title>${esc(r.name)} – kliknij, aby zmienić średnicę, rozstaw i haki</title><rect x="${cx0}" y="${cy0}" width="${cw - 10}" height="${chh - 4}" rx="4" fill="transparent"/></g>`;
     s += pos(cx0 + 12, cy0 + 12, r, col) + tx(cx0 + 26, cy0 + 16, `${r.n} szt. ⌀${r.d} · l = ${fmt(r.len, 0)}`, { fs: 10, a: 'start', w: 650, c: col }) + tx(cx0 + 26, cy0 + 28, r.name.slice(0, 38), { fs: 8.5, a: 'start', c: C.mut });
     let l2 = 'l – w osi pręta (z hakami)';
+    const hA1 = r.hA || hA, hB1 = r.hB || hA1, hkT = hA1 === hB1 ? `2×${hA1}°` : `${hA1}° + ${hB1}°`;
     if (r.shape === 'S') {
-      const Bs = r.bt + r.d, Hs = r.ht + r.d, k = Math.min(110 / Bs, 130 / Hs, 0.32), bx = cx0 + 70, by = cy0 + 46, bw = Math.max(Bs * k, 54), bhh = Math.max(Hs * k, 54), rad = Math.max(2.5, (phm / 2 + r.d / 2) * k);
+      const hA = hA1, Bs = r.bt + r.d, Hs = r.ht + r.d, k = Math.min(110 / Bs, 130 / Hs, 0.32), bx = cx0 + 70, by = cy0 + 46, bw = Math.max(Bs * k, 54), bhh = Math.max(Hs * k, 54), rad = Math.max(2.5, (phm / 2 + r.d / 2) * k);
       const hl = Math.max(12, Math.min(r.hook * k * 1.15, bw * 0.45, 30)), G = D.stirSkew(bw, bhh, hA, hl), F2 = p => `${F(bx + p[0])},${F(by + p[1])}`;
       let dP = `M${F2(G.pts[0])}`; D.filletGeom(G.pts, rad).forEach(q => { if (q.L) dP += ` L${F2(q.L[1])}`; else dP += ` L${F2(q.A.t1)} A${F(q.A.r)},${F(q.A.r)} 0 0 ${q.A.cr > 0 ? 1 : 0} ${F2(q.A.t2)}`; });
       s += `<path d="${dP}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -925,18 +995,18 @@ D.extractsSVG = function (R, S, o) {
       const P = G.labs.map(([M, dir, ns, kk]) => { const fsz = kk === 'e' ? 9 : 10; return Object.assign(D.segLabPos([bx + M[0], by + M[1]], dir, ns, fsz, kk === 'e' ? 2.5 : 3), { kk, fsz }); });
       const he = P.filter(q => q.kk === 'e'), tight = he.length === 2 && Math.hypot(he[0].x - he[1].x, he[0].y - he[1].y) < 9 + val.e.length * 6;
       P.forEach((q, j) => { if (tight && j === 4) return; s += tx(q.x, q.y, tight && j === 5 ? '2×' + val.e : val[q.kk], { fs: q.fsz, rot: q.rot, c: q.kk === 'e' ? col : C.ink, w: q.kk === 'e' ? 400 : 650 }); });
-      s += tx(cx0 + 10, cy0 + chh - 22, `haki 2×${hA}° · φ_m = ${fmt(phm, 0)} (${km(r.d)}⌀), r = ${fmt(phm / 2, 0)} · wym. zewn.`, { fs: 8.5, a: 'start', c: C.mut });
+      s += tx(cx0 + 10, cy0 + chh - 22, `haki ${hkT} · φ_m = ${fmt(phm, 0)} (${km(r.d)}⌀), r = ${fmt(phm / 2, 0)} · wym. zewn.`, { fs: 8.5, a: 'start', c: C.mut });
       l2 = `l w osi: 2×(${fmt(r.bt, 0)} + ${fmt(r.ht, 0)}) + haki 2×${fmt(r.hook, 0)}`;
     } else if (r.shape === 'P') {
       // szpilka: odcinek prosty między prętami, haki owinięte wokół prętów (trzpień φm)
-      const Hs = r.len - 2 * r.hook, k = Math.min(130 / Math.max(Hs, 1), 0.32), xx = cx0 + 90, by = cy0 + 46, bhh = Math.max(40, Hs * k), aR = hA * Math.PI / 180;
+      const Hs = r.len - 2 * r.hook, k = Math.min(130 / Math.max(Hs, 1), 0.32), xx = cx0 + 90, by = cy0 + 46, bhh = Math.max(40, Hs * k), aR = hA1 * Math.PI / 180, bR = hB1 * Math.PI / 180;
       const Rk = Math.max(3.5, (phm / 2 + r.d / 2) * k * 1.6), eT = Math.max(9, r.hook * k * 1.2), cT = [xx + Rk, by + Rk], cB = [xx + Rk, by + bhh - Rk];
-      const t1 = [cT[0] + Rk * Math.cos(Math.PI - aR), cT[1] - Rk * Math.sin(Math.PI - aR)], b1 = [cB[0] + Rk * Math.cos(Math.PI - aR), cB[1] + Rk * Math.sin(Math.PI - aR)];
-      const t2 = [t1[0] + eT * Math.sin(Math.PI - aR), t1[1] + eT * Math.cos(Math.PI - aR)], b2 = [b1[0] + eT * Math.sin(Math.PI - aR), b1[1] - eT * Math.cos(Math.PI - aR)];
+      const t1 = [cT[0] + Rk * Math.cos(Math.PI - aR), cT[1] - Rk * Math.sin(Math.PI - aR)], b1 = [cB[0] + Rk * Math.cos(Math.PI - bR), cB[1] + Rk * Math.sin(Math.PI - bR)];
+      const t2 = [t1[0] + eT * Math.sin(Math.PI - aR), t1[1] + eT * Math.cos(Math.PI - aR)], b2 = [b1[0] + eT * Math.sin(Math.PI - bR), b1[1] - eT * Math.cos(Math.PI - bR)];
       s += `<path d="M${F(t2[0])},${F(t2[1])} L${F(t1[0])},${F(t1[1])} A${F(Rk)},${F(Rk)} 0 0 0 ${F(xx)},${F(cT[1])} L${F(xx)},${F(cB[1])} A${F(Rk)},${F(Rk)} 0 0 0 ${F(b1[0])},${F(b1[1])} L${F(b2[0])},${F(b2[1])}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
       s += `<circle cx="${F(cT[0])}" cy="${F(cT[1])}" r="${F(Math.max(2, Rk - 1.8))}" fill="none" stroke="#9aa3b2" stroke-width="0.8" stroke-dasharray="2 1.5"/><circle cx="${F(cB[0])}" cy="${F(cB[1])}" r="${F(Math.max(2, Rk - 1.8))}" fill="none" stroke="#9aa3b2" stroke-width="0.8" stroke-dasharray="2 1.5"/>`;
       s += dimV(xx - 18, by, by + bhh, fmt(Hs, 0), { fs: 9.5 });
-      s += tx(xx + 2 * Rk + 8, by + bhh / 2, `szpilka ⌀${r.d}`, { fs: 9, a: 'start', c: C.mut }) + tx(xx + 2 * Rk + 8, by + 10, `hak ${hA}° · ${fmt(r.hook, 0)}`, { fs: 8.5, a: 'start', c: col }) + tx(xx + 2 * Rk + 8, by + bhh - 2, `hak ${hA}° · ${fmt(r.hook, 0)}`, { fs: 8.5, a: 'start', c: col });
+      s += tx(xx + 2 * Rk + 8, by + bhh / 2, `szpilka ⌀${r.d}`, { fs: 9, a: 'start', c: C.mut }) + tx(xx + 2 * Rk + 8, by + 10, `hak ${hA1}° · ${fmt(r.hook, 0)}`, { fs: 8.5, a: 'start', c: col }) + tx(xx + 2 * Rk + 8, by + bhh - 2, `hak ${hB1}° · ${fmt(r.hook, 0)}`, { fs: 8.5, a: 'start', c: col });
       s += tx(cx0 + 10, cy0 + chh - 22, `φ_m = ${fmt(phm, 0)} (${km(r.d)}⌀), r = ${fmt(phm / 2, 0)} · wymiar w osi prętów`, { fs: 8.5, a: 'start', c: C.mut });
       l2 = `l w osi: ${fmt(Hs, 0)} + haki 2×${fmt(r.hook, 0)}`;
     } else if (r.shape === 'O') {
@@ -949,6 +1019,28 @@ D.extractsSVG = function (R, S, o) {
       s += tx(cx + Rc + 8, cy0 + 60, `haki ${fmt(r.hook, 0)}`, { fs: 8.5, a: 'start', c: col });
       s += tx(cx0 + 10, cy0 + chh - 22, `⌀ w osi pręta · φ_m = ${fmt(phm, 0)} (${km(r.d)}⌀) · zakład końców z hakami`, { fs: 8.5, a: 'start', c: C.mut });
       l2 = `l w osi: π·${fmt(r.Dt, 0)} + haki 2×${fmt(r.hook, 0)}`;
+    } else if (r.shape === 'D') {
+      // romb: wierzchołki przy prętach środkowych boków, łuki wokół prętów, haki przy pręcie górnym
+      const k = Math.min(150 / Math.max(r.dw, 1), 130 / Math.max(r.dh, 1), 0.32), w2 = Math.max(60, r.dw * k) / 2, h2 = Math.max(50, r.dh * k) / 2, cx = cx0 + 118, cy = cy0 + 48 + h2, rad = Math.max(3, (phm / 2 + r.d / 2) * k);
+      const C4 = [[cx, cy - h2 + rad], [cx + w2 - rad, cy], [cx, cy + h2 - rad], [cx - w2 + rad, cy]], Wp = D.wrapPath(C4, rad);
+      s += `<path d="${Wp.d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>` + D.vertexHooks(C4[0], rad, Wp.T[3].an, Wp.T[0].an, Math.max(10, Math.min(r.hook * k * 1.2, h2 * 0.6)), hA1, hB1, col, 2.2);
+      s += `<line x1="${F(cx - w2)}" y1="${F(cy)}" x2="${F(cx + w2)}" y2="${F(cy)}" stroke="#9aa3b2" stroke-width="0.8" stroke-dasharray="4 2"/><line x1="${F(cx)}" y1="${F(cy - h2)}" x2="${F(cx)}" y2="${F(cy + h2)}" stroke="#9aa3b2" stroke-width="0.8" stroke-dasharray="4 2"/>`;
+      s += tx(cx + w2 / 2, cy - 4, fmt(r.dw, 0), { fs: 9.5, w: 650 }) + tx(cx + 4, cy + h2 / 2, fmt(r.dh, 0), { fs: 9.5, w: 650, a: 'start' });
+      const sideL = Math.hypot(r.dw / 2, r.dh / 2); s += tx(cx - w2 / 2 - 8, cy - h2 / 2 - 4, fmt(sideL, 0), { fs: 9.5, c: C.ink, rot: -Math.atan2(h2, w2) * 180 / Math.PI });
+      s += tx(cx0 + 10, cy0 + chh - 22, `haki ${hkT} · φ_m = ${fmt(phm, 0)} (${km(r.d)}⌀) · przekątne zewn.`, { fs: 8.5, a: 'start', c: C.mut });
+      l2 = `l w osi: 4×${fmt(sideL, 0)} + haki 2×${fmt(r.hook, 0)}`;
+    } else if (r.shape === 'H') {
+      // spirala: widok z boku – zwoje o skoku s (przy stropach s_red), zwoje zamykające na końcach, haki
+      const bw = 120, bx = cx0 + 60, by = cy0 + 46, nS = 5, pt = 26, ys = i => by + 6 + i * pt;
+      let d1 = `M${F(bx)},${F(ys(0))} L${F(bx + bw)},${F(ys(0))}`, d2 = '';
+      for (let i = 0; i < nS; i++) { d1 += ` M${F(bx)},${F(ys(i))} L${F(bx + bw)},${F(ys(i) + pt / 2)}`; d2 += ` M${F(bx + bw)},${F(ys(i) + pt / 2)} L${F(bx)},${F(ys(i + 1))}`; }
+      d1 += ` M${F(bx)},${F(ys(nS))} L${F(bx + bw)},${F(ys(nS))}`;
+      s += `<path d="${d1}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/><path d="${d2}" fill="none" stroke="${col}" stroke-opacity="0.45" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+      s += `<path d="M${F(bx)},${F(ys(0))} l${F(14)},${F(10)} M${F(bx + bw)},${F(ys(nS))} l${F(-14)},${F(-10)}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>`;
+      s += dimH(bx, bx + bw, by - 2, `⌀ ${fmt(r.Dt, 0)} (oś)`, { fs: 9.5 }) + dimV(bx + bw + 14, ys(1), ys(2), `s = ${fmt(r.pitch, 0)}`, { right: true, fs: 9.5 });
+      s += tx(cx0 + 10, cy0 + chh - 34, `zwojów ≈ ${r.turns} · skok s = ${fmt(r.pitch, 0)}${r.pitchRed && r.pitchRed !== r.pitch ? `, przy stropach ${fmt(r.pitchRed, 0)}` : ''}`, { fs: 8.5, a: 'start', c: col });
+      s += tx(cx0 + 10, cy0 + chh - 22, `zwoje zamykające na końcach · haki ${fmt(r.hook, 0)} · φ_m = ${fmt(phm, 0)}`, { fs: 8.5, a: 'start', c: C.mut });
+      l2 = `l w osi: Σ√((π·${fmt(r.Dt, 0)})² + s²) + 2 zwoje + haki`;
     }
     s += tx(cx0 + 10, cy0 + chh - 10, l2, { fs: 8, a: 'start', c: C.mut });
   });
